@@ -16,27 +16,95 @@ export interface GriffinChatResponse {
   choices?: Array<{ index?: number; message?: GriffinChatMessage; finish_reason?: string | null }>;
   [key: string]: unknown;
 }
-
-export interface GriffinUploadResponse {
-  job_id: string;
-  status: string;
-  project_id?: string;
-  report_id?: string;
+export interface GriffinWorkspaceResponse {
+  id: string;
+  title?: string;
+}
+export interface GriffinCurriculumResponse {
+  id: string;
+  workspace_id: string;
+  title: string;
+  filename: string;
+  total_units: number;
+  total_topics: number;
+  uploaded_at?: string;
+}
+export interface GriffinReportResponse {
+  id: string;
+  workspace_id: string;
+  filename: string;
+  student_name?: string | null;
+  uploaded_at?: string;
 }
 export interface GriffinEvaluationEvent {
+  id?: string;
   job_id?: string;
-  step: string;
-  progress: number;
-  detail: string;
+  status?: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | string;
+  progress?: number;
+  progress_percentage?: number;
+  current_step?: string;
+  step?: string;
+  detail?: string;
+  latest_event?: unknown;
   [key: string]: unknown;
+}
+export interface GriffinEvaluationStatus extends GriffinEvaluationEvent {
+  job_id: string;
+  status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | string;
 }
 export interface GriffinResultsResponse {
   job_id?: string;
-  results: unknown[];
+  workspace_id?: string;
+  status?: string;
+  total_results?: number;
+  results: Array<{
+    id: string | number;
+    report_id: string;
+    report_name: string;
+    student_name?: string | null;
+    coverage_pct: number;
+    confidence_score: number;
+    overall_verdict: string;
+    griffin_result: Record<string, unknown> | null;
+    [key: string]: unknown;
+  }>;
   [key: string]: unknown;
+}
+export interface GriffinCurriculumPreview {
+  id: string;
+  title: string;
+  filename: string;
+  total_units: number;
+  total_topics: number;
+  syllabus_tree?: Record<string, unknown>;
+  units: Array<{
+    id: number;
+    unit_number: number;
+    unit_title: string;
+    description?: string | null;
+    topics: Array<{ id: number; code?: string | null; title: string }>;
+  }>;
 }
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
+
+async function griffinFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init, headers, credentials: "include", cache: "no-store",
+  });
+  if (!response.ok) {
+    let message = `Griffin request failed (${response.status})`;
+    try {
+      const payload = await response.json();
+      if (typeof payload.detail === "string") message = payload.detail;
+    } catch { /* keep status message */ }
+    throw new Error(message);
+  }
+  return response.json() as Promise<T>;
+}
 
 export const griffinApi = {
   status: () => apiRequest<Record<string, unknown>>("/griffin/status"),
@@ -46,20 +114,37 @@ export const griffinApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  uploadReport: async (file: File): Promise<GriffinUploadResponse> => {
+  createWorkspace: (title: string) => {
     const form = new FormData();
-    form.append("file", file, file.name);
-    return apiRequest<GriffinUploadResponse>("/griffin/core/reports", {
-      method: "POST",
-      body: form,
-    });
+    form.append("title", title);
+    return griffinFetch<GriffinWorkspaceResponse>("/griffin/core/workspaces", { method: "POST", body: form });
   },
-  startEvaluation: (jobId: string) =>
-    apiRequest<Record<string, unknown>>(`/griffin/core/evaluate/${encodeURIComponent(jobId)}`, {
-      method: "POST",
-    }),
+  uploadCurriculum: (workspaceId: string, file: File, title: string) => {
+    const form = new FormData();
+    form.append("workspace_id", workspaceId);
+    form.append("title", title);
+    form.append("file", file, file.name);
+    return griffinFetch<GriffinCurriculumResponse>("/griffin/core/curriculum", { method: "POST", body: form });
+  },
+  uploadReports: (workspaceId: string, files: File[], studentName?: string) => {
+    const form = new FormData();
+    form.append("workspace_id", workspaceId);
+    if (studentName?.trim()) form.append("student_name", studentName.trim());
+    files.forEach((file) => form.append("files", file, file.name));
+    return griffinFetch<{ items: GriffinReportResponse[]; count: number }>("/griffin/core/reports", { method: "POST", body: form });
+  },
+  startEvaluation: (workspaceId: string, reportIds: string[]) => {
+    const form = new FormData();
+    form.append("workspace_id", workspaceId);
+    reportIds.forEach((id) => form.append("report_ids", id));
+    return griffinFetch<{ success?: boolean; job_id: string; evaluation?: Record<string, unknown> }>("/griffin/core/evaluations", { method: "POST", body: form });
+  },
+  getEvaluationStatus: (jobId: string) =>
+    griffinFetch<GriffinEvaluationStatus>(`/griffin/core/evaluations/${encodeURIComponent(jobId)}/status`),
+  getEvaluationLogs: (jobId: string) =>
+    griffinFetch<{ events: Array<Record<string, unknown>>; current_step?: string }>(`/griffin/core/evaluations/${encodeURIComponent(jobId)}/logs`),
   getResults: (jobId: string) =>
-    apiRequest<GriffinResultsResponse>(`/griffin/core/results/${encodeURIComponent(jobId)}`),
+    griffinFetch<GriffinResultsResponse>(`/griffin/core/evaluations/${encodeURIComponent(jobId)}/results`),
   listenEvaluationEvents: async (
     jobId: string,
     onEvent: (event: GriffinEvaluationEvent) => void,
@@ -72,11 +157,11 @@ export const griffinApi = {
       const token = getAccessToken();
       if (token) headers.set("Authorization", `Bearer ${token}`);
       const response = await fetch(
-        `${API_BASE}/griffin/core/evaluate/${encodeURIComponent(jobId)}/events`,
+        `${API_BASE}/griffin/core/evaluations/${encodeURIComponent(jobId)}/stream`,
         { headers, credentials: "include", cache: "no-store", signal },
       );
       if (!response.ok) {
-        let detail = `Griffin progress request failed (${response.status})`;
+        let detail = `Griffin progress stream failed (${response.status})`;
         try {
           const body = await response.json();
           if (typeof body.detail === "string") detail = body.detail;
@@ -99,8 +184,10 @@ export const griffinApi = {
           if (!data) continue;
           const event = JSON.parse(data) as GriffinEvaluationEvent;
           onEvent(event);
-          if (event.step === "error") throw new Error(event.detail || "Griffin evaluation failed");
-          if (event.step === "complete" || event.progress >= 100) {
+          if (event.status === "FAILED" || event.step === "error") {
+            throw new Error(String(event.detail || event.current_step || "Griffin evaluation failed"));
+          }
+          if (event.status === "COMPLETED" || event.step === "complete" || Number(event.progress_percentage ?? event.progress) >= 100) {
             await reader.cancel().catch(() => undefined);
             onComplete();
             return;
