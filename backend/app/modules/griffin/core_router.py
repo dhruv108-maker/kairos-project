@@ -136,6 +136,12 @@ async def upload_reports(
     files: list[UploadFile] = File(...),
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    can_batch = bool(roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}))
+    if "STUDENT" in roles and not can_batch:
+        if len(files) > 1:
+            raise HTTPException(status_code=403, detail="Student accounts can submit only their own report")
+        student_name = account.full_name
     if not files or len(files) > MAX_REPORT_COUNT:
         raise HTTPException(status_code=422, detail=f"Upload between 1 and {MAX_REPORT_COUNT} report PDFs")
     prepared: list[tuple[str, bytes]] = []
