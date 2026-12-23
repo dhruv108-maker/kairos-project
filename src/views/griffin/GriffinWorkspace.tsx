@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowUp, BookOpen, BrainCircuit, Check, ChevronDown, FileText, FolderOpen,
   GraduationCap, Layers3, MessageSquare, MessageSquarePlus, Paperclip, Plus,
@@ -30,6 +30,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import Aurora from "@/components/Aurora";
+import { griffinApi, type GriffinChatMessage } from "@/api/griffin";
 
 type SessionKind = "curriculum" | "course-review" | "report-analysis";
 type Session = { id: string; title: string; kind: SessionKind; updatedAt: string };
@@ -58,8 +59,18 @@ export default function GriffinWorkspace() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
+  const [messages, setMessages] = useState<GriffinChatMessage[]>([]);
+  const [sending, setSending] = useState(false);
+  const [connection, setConnection] = useState<"checking" | "connected" | "unavailable">("checking");
   const [contextOpen, setContextOpen] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    griffinApi.status().then(() => { if (active) setConnection("connected"); })
+      .catch(() => { if (active) setConnection("unavailable"); });
+    return () => { active = false; };
+  }, []);
 
   const activeSession = sessions.find((session) => session.id === activeSessionId) ?? null;
   const filteredSessions = useMemo(
@@ -75,6 +86,7 @@ export default function GriffinWorkspace() {
     setSessionKind(kind);
     setPrompt("");
     setAttachments([]);
+    setMessages([]);
     setNotice("");
   };
 
@@ -99,10 +111,33 @@ export default function GriffinWorkspace() {
 
   const removeAttachment = (id: string) => setAttachments((current) => current.filter((item) => item.id !== id));
 
-  const submitPrompt = (event: FormEvent<HTMLFormElement>) => {
+  const submitPrompt = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!prompt.trim()) return;
-    setNotice("The Kairos conversation endpoint is not connected yet. Your message and files have not been sent to Griffin.");
+    const content = prompt.trim();
+    if (!content || sending) return;
+    if (attachments.length) {
+      setNotice("File upload is not supported by the current Griffin chat API. Remove attachments before sending your message.");
+      return;
+    }
+    const nextMessages: GriffinChatMessage[] = [...messages, { role: "user", content }];
+    setMessages(nextMessages);
+    setPrompt("");
+    setNotice("");
+    setSending(true);
+    try {
+      const response = await griffinApi.chat({ messages: nextMessages, temperature: 0.2, max_tokens: 1024 });
+      const answer = response.choices?.[0]?.message;
+      if (!answer?.content) throw new Error("Griffin returned an empty response.");
+      setMessages([...nextMessages, answer]);
+      setConnection("connected");
+    } catch (error) {
+      setMessages(messages);
+      setPrompt(content);
+      setConnection("unavailable");
+      setNotice(error instanceof Error ? error.message : "Unable to reach Griffin. Your message was not delivered.");
+    } finally {
+      setSending(false);
+    }
   };
 
   const selectedKind = sessionKinds.find((item) => item.id === sessionKind)!;
@@ -143,8 +178,8 @@ export default function GriffinWorkspace() {
 
         <div className="mt-auto border-t border-border p-3">
           <div className="rounded-xl border border-border/80 bg-background px-3 py-2.5">
-            <div className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-amber-500" /><span className="text-[11px] font-medium">Griffin unavailable</span></div>
-            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">Live inference and saved sessions are not connected.</p>
+            <div className="flex items-center gap-2"><span className={`size-1.5 rounded-full ${connection === "connected" ? "bg-emerald-500" : "bg-amber-500"}`} /><span className="text-[11px] font-medium">{connection === "connected" ? "Griffin connected" : connection === "checking" ? "Checking Griffin…" : "Griffin unavailable"}</span></div>
+            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">Live inference {connection === "connected" ? "is reachable." : "connection is being checked."}</p>
           </div>
         </div>
       </aside>
@@ -159,7 +194,7 @@ export default function GriffinWorkspace() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-1.5 rounded-full border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1 text-[10px] font-medium text-amber-700 dark:text-amber-400"><span className="size-1.5 rounded-full bg-amber-500" /> Not connected</Badge>
+            <Badge variant="outline" className={`gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium ${connection === "connected" ? "border-emerald-500/25 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400" : "border-amber-500/25 bg-amber-500/[0.06] text-amber-700 dark:text-amber-400"}`}><span className={`size-1.5 rounded-full ${connection === "connected" ? "bg-emerald-500" : "bg-amber-500"}`} />{connection === "connected" ? "Connected" : connection === "checking" ? "Connecting…" : "Not connected"}</Badge>
           </div>
         </header>
 
@@ -179,7 +214,7 @@ export default function GriffinWorkspace() {
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
-          <div className="relative isolate mx-auto flex min-h-[480px] w-full max-w-5xl flex-col justify-center overflow-hidden px-5 py-12 sm:px-10">
+          {messages.length > 0 ? <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-5 py-8 sm:px-10">{messages.map((message, index) => <div key={`${index}-${message.role}`} className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "mr-auto border border-border bg-card text-foreground"}`}><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide opacity-65">{message.role === "user" ? "You" : "Griffin"}</p><p className="whitespace-pre-wrap">{message.content}</p></div>)}{sending && <div className="mr-auto rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">Griffin is thinking…</div>}</div> : <div className="relative isolate mx-auto flex min-h-[480px] w-full max-w-5xl flex-col justify-center overflow-hidden px-5 py-12 sm:px-10">
             <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[340px] opacity-75" aria-hidden="true">
               <Aurora
                 colorStops={["#7C6CFF", "#63C8E8", "#B6A0FF"]}
@@ -218,7 +253,7 @@ export default function GriffinWorkspace() {
               })}
             </div>
             </div>
-          </div>
+          </div>}
         </ScrollArea>
 
         <div className="border-t border-border bg-background px-4 pb-4 pt-3 sm:px-7 sm:pb-5">
@@ -237,8 +272,8 @@ export default function GriffinWorkspace() {
                 <InputGroupAddon align="block-end" className="border-t border-border/70 px-0 pb-1 pt-2">
                   <input ref={fileInput} type="file" multiple className="hidden" onChange={chooseFiles} />
                   <InputGroupButton type="button" size="icon-sm" variant="outline" className="size-8 rounded-lg" aria-label="Attach files" onClick={() => fileInput.current?.click()}><Paperclip className="size-4" /></InputGroupButton>
-                  <span className="ml-2 hidden text-[10px] text-muted-foreground sm:inline">Attach context · upload not connected</span>
-                  <InputGroupButton type="submit" size="icon-sm" variant="default" disabled={!prompt.trim()} className="ml-auto size-8 rounded-lg" aria-label="Send message"><ArrowUp className="size-4" /></InputGroupButton>
+                  <span className="ml-2 hidden text-[10px] text-muted-foreground sm:inline">Text chat connected · file upload unavailable</span>
+                  <InputGroupButton type="submit" size="icon-sm" variant="default" disabled={!prompt.trim() || sending || connection !== "connected"} className="ml-auto size-8 rounded-lg" aria-label="Send message"><ArrowUp className="size-4" /></InputGroupButton>
                 </InputGroupAddon>
               </InputGroup>
             </form>
