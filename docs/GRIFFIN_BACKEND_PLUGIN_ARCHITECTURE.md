@@ -1,150 +1,195 @@
-# Griffin Backend Plugin Architecture for Kairos
+# Kairos Griffin API Integration Architecture
 
-**Status:** Architecture foundation proposal
-**Target:** dhruv108-maker/kairos-project
-**Branch:** feat/griffin-backend-plugin-foundation
-**Base:** master
+**Status:** API-consumer architecture proposal  
+**Repository:** `dhruv108-maker/kairos-project`  
+**Branch:** `feat/griffin-backend-plugin-foundation`  
 **Date:** 23 December 2026
 
-## 1. Purpose
+## 1. Core decision
 
-Define a reusable, independently installable Griffin backend plugin suite for Kairos. Integrate Griffin capabilities without copying Griffin's complete backend into Kairos, coupling Kairos domain records to Griffin internals, or exposing Griffin credentials to the browser.
+Kairos must consume Griffin as a separately deployed AI service. Kairos must not embed Griffin weights, duplicate its model runtime, training pipeline, tokenizer, parser/semantic intelligence implementation, or MLOps stack.
 
-This document is a design contract. It does not claim that proposed plugins, API routes, model capabilities, or persistence tables already exist.
+**Griffin owns intelligence. Kairos owns institutional workflows and records.**
 
-## 2. Verified repository constraints
+The intended Kairos-side Griffin integration is a thin, server-side API adapter with typed request/response contracts, authentication, error handling, capability discovery and workflow orchestration. The word "plugin" refers to an installable API integration package, not a copy of Griffin backend modules.
 
-The inspected Kairos repository currently has React 19 + TypeScript + Vite 8, React Router, Tailwind CSS v4, Base UI/shadcn-style primitives, SWR, MSW, and a static frontend deployment via Docker + Nginx or Netlify. A small backend/app/models area contains SQLAlchemy models. The repository's AGENTS.md says there is no established production backend API.
+When Griffin exposes a capability through a stable, documented endpoint, Kairos calls that endpoint. Kairos should not reimplement the same capability locally.
 
-The frontend Dockerfile builds static Vite assets and serves them with Nginx. Do not put Griffin API credentials or direct Griffin calls into React code. Establish a separately deployed Python API service, or connect to an authoritative Kairos backend maintained outside this repository.
+## 2. Verified Kairos repository constraints
+
+The inspected repository currently contains:
+- React 19 + TypeScript + Vite 8 frontend.
+- React Router, Tailwind CSS v4 and Base UI/shadcn-style primitives.
+- SWR for fetching and MSW for mocked API responses.
+- Static frontend deployment through Docker + Nginx or Netlify.
+- A small `backend/app/models/` area with SQLAlchemy models.
+- No established production backend API, according to the repository's `AGENTS.md`.
+
+The current Dockerfile builds static frontend assets. It is not a trusted server for Griffin credentials. Therefore:
+- React must call Kairos-owned API endpoints only.
+- Griffin credentials must remain in a trusted server-side environment.
+- If the authoritative Kairos backend is maintained elsewhere, integrate there rather than creating a competing backend in this repository.
+- If no authoritative backend exists, establish a small independently deployed Kairos API service. Confirm framework, database and deployment conventions before creating entrypoints or migrations.
 
 ## 3. System ownership
 
-Kairos remains the system of record for student/faculty/institution identities, academic records, curriculum versions, assignments, rubrics, report uploads, submissions, jobs, applications, recruiter decisions, faculty reviews, final grades, audit history and permissions.
+### Griffin owns
+- Model serving, tokenizer and inference runtime.
+- Model weights, model versions and inference configuration.
+- Training, fine-tuning, checkpoint selection and MLOps.
+- Document intelligence and parsing when exposed through Griffin APIs.
+- Curriculum extraction and normalization when exposed through Griffin APIs.
+- Semantic mapping and report evaluation when exposed through validated Griffin APIs.
+- Griffin-side request telemetry and model health.
 
-Griffin is an intelligence provider. It receives purpose-limited snapshots and returns analysis, proposed structured outputs, model/version/task metadata and evidence references. Griffin must not directly access or mutate the Kairos database.
+### Kairos owns
+- Authentication, tenant isolation and role permissions.
+- Student, faculty, institution and academic records.
+- Canonical curriculum, assignments and rubric versions.
+- Uploaded file storage, immutable submissions and student/report association.
+- Conversations and task history as Kairos application records.
+- Faculty review, approval, final marks and audit history.
+- Context selection and data minimisation before sending requests to Griffin.
+- Validating, storing and displaying Griffin responses.
 
-AI outputs remain drafts until validated, persisted and approved through Kairos workflows.
+Kairos remains the system of record. Griffin must not connect directly to Kairos's database or mutate Kairos records.
 
-## 4. Plugin suite
+## 4. Kairos Griffin integration packages
 
-### P0: Required foundation
+Only create thin API-consumer packages in Kairos:
 
-1. **griffin-core**: shared Pydantic contracts, error taxonomy, versioned interfaces, plugin metadata/lifecycle, typed configuration, capability representation and correlation IDs.
-2. **griffin-inference**: authenticated HTTP client, health/readiness, model/version discovery, chat/generation, streaming only when supported, timeout/retry/idempotency and safe errors.
-3. **griffin-context**: bounded context assembly from Kairos-authorised data, source IDs/versions/checksums/provenance, selection and token-budget policies. Distinguish semantic concepts from model token IDs. Griffin applies its own tokenizer internally.
+1. **griffin-api-client**
+   - Base URL and server-side API-key configuration.
+   - HTTP transport, authentication, timeout and retry policy.
+   - Health/readiness, model/version and capability discovery.
+   - Typed errors and correlation/request IDs.
 
-### P1: Academic intelligence
+2. **griffin-chat-adapter**
+   - Chat-completion request/response mapping.
+   - Conversation context assembly from Kairos-owned messages and authorised records.
+   - Streaming adapter only when both deployed ends support it.
+   - Does not persist conversations inside Griffin as the sole source of truth.
 
-4. **griffin-document-intelligence**: document adapters, validation, metadata, checksums, extraction state, report-family detection and curriculum hierarchy extraction. Add evidence location fields; never fabricate page locations.
-5. **griffin-curriculum**: normalize programmes, courses, semesters, units, topics and learning outcomes; produce versioned drafts with source provenance. Kairos approval is required before a draft becomes canonical.
-6. **griffin-semantic-mapping**: map extracted report evidence to supplied curriculum topics/outcomes; return matches, gaps, rationale and source references. Confidence is not correctness.
-7. **griffin-evaluation**: task orchestration, rubric/criterion snapshots, criterion feedback and proposed marks only where supported by a validated provider schema; preserve insufficient-evidence and limitations. Faculty approval remains mandatory.
+3. **griffin-document-api-adapter**
+   - Calls Griffin document parsing/extraction endpoints once they exist.
+   - Sends secure file references or extracted text according to the agreed contract.
+   - Validates returned structured data and provenance.
+   - Does not copy Griffin's parser implementation into Kairos.
 
-### P2: Operations
+4. **griffin-curriculum-api-adapter**
+   - Calls Griffin curriculum extraction/analysis endpoints once they exist.
+   - Maps versioned requests/results to Kairos curriculum draft workflows.
+   - Kairos controls approval and publication.
 
-8. **griffin-model-management**: model ID/version, capability/deployment metadata, readiness and artifact approval. No model training or checkpoint mutation inside Kairos.
-9. **griffin-observability**: request IDs, latency, errors, usage and provider health. Do not store raw student/report content in operational logs.
+5. **griffin-evaluation-api-adapter**
+   - Calls Griffin report evaluation and outcome-mapping endpoints once they exist.
+   - Sends a scoped report, rubric and curriculum snapshot.
+   - Receives structured draft results and evidence references.
+   - Kairos controls faculty review and final approval.
 
-## 5. Python package layout
+6. **griffin-ops-adapter**
+   - Reads model/version, readiness, usage and health endpoints.
+   - Exposes safe operational status to authorised Kairos administrators.
+   - Does not host or operate Griffin training/MLOps.
 
-Each module is an installable Python distribution, initially developed in a monorepo under plugins/griffin and later publishable independently.
+These can initially be one Python distribution, `kairos-griffin-client`, with optional feature modules. Split into separately published packages only if independent release/dependency needs justify it. Avoid a plugin marketplace or arbitrary runtime code loader.
 
-```text
-plugins/griffin/
-  core/pyproject.toml + src/griffin_core/{contracts,errors,plugin,capabilities,config}.py
-  inference/pyproject.toml + src/griffin_inference/{client,provider,config}.py
-  context/pyproject.toml + src/griffin_context/{builder,provenance,budget}.py
-  document_intelligence/pyproject.toml + src/griffin_document_intelligence/
-  curriculum/pyproject.toml + src/griffin_curriculum/
-  semantic_mapping/pyproject.toml + src/griffin_semantic_mapping/
-  evaluation/pyproject.toml + src/griffin_evaluation/
-  model_management/pyproject.toml + src/griffin_model_management/
-  observability/pyproject.toml + src/griffin_observability/
-```
+## 5. Suggested Kairos-side layout
 
-Dependency rules:
-- griffin-core has no model-runtime dependency.
-- Inference client uses a standard HTTP transport such as httpx.
-- Parser dependencies belong only to document-intelligence.
-- Parser plugins must not import PyTorch or load Griffin weights.
-- Optional dependencies are declared as extras and versions are compatibility-tested.
-
-## 6. Plugin interface
-
-Use a small lifecycle protocol, not dynamic arbitrary-code loading:
-
-```python
-from typing import Protocol, Any
-
-class GriffinPlugin(Protocol):
-    name: str
-    version: str
-
-    def initialize(self, config: dict[str, Any], context: Any) -> None: ...
-    def health_check(self) -> dict[str, Any]: ...
-    def shutdown(self) -> None: ...
-```
-
-Domain capabilities use dedicated typed protocols such as DocumentParser, ContextBuilder, InferenceProvider, CurriculumNormalizer and EvaluationProvider. Avoid a generic execute(dict) interface.
-
-Registry rules: explicit installed-plugin allowlist; startup configuration validation; dependency/version checks; disabled plugins do not block core Kairos workflows; no import path from HTTP input; isolated/observable failures; server-side secret injection.
-
-## 7. Kairos backend boundary
-
-Proposed logical structure, subject to backend framework confirmation:
+Adapt paths to the actual authoritative backend framework:
 
 ```text
-backend/app/
-  core/
-  api/v1/
-  integrations/griffin/{client,provider,config,registry,schemas,adapters}/
-  domains/{conversations,curriculum,document_intelligence,report_evaluation,job_matching,faculty_review}/
+kairos backend service/
+  integrations/
+    griffin/
+      client.py
+      config.py
+      errors.py
+      capabilities.py
+      contracts/
+        common.py
+        chat.py
+        documents.py
+        curriculum.py
+        evaluation.py
+      adapters/
+        chat.py
+        documents.py
+        curriculum.py
+        evaluation.py
+        operations.py
+  domains/
+    conversations/
+    submissions/
+    curriculum/
+    faculty_review/
   workers/
-  repositories/
-  models/
-  tests/{contract,integration,unit}/
+  tests/
+    unit/
+    contract/
+    integration/
 ```
 
-Do not treat the existing backend/app/models folder as proof of an established FastAPI application. Confirm the authoritative backend framework and database deployment before creating application entrypoints or migrations.
+This is a proposed layout, not a claim that these directories or routes already exist. Do not put server secrets in `src/` or Vite environment variables prefixed with `VITE_`.
 
-## 8. Provider abstraction
+## 6. Current Griffin API endpoints
 
-Kairos domain services depend on a provider protocol. Implement MockGriffinProvider with deterministic fixtures and HttpGriffinProvider as the authenticated HTTP adapter. Both implement the same interface.
+The inspected Griffin inference runtime exposes these generic endpoints:
 
-Provider operations should cover health/capability discovery and chat/generation. Job matching and report-evaluation submission/status operations are capability-gated until Griffin exposes documented schemas. Cancellation is exposed only if the remote provider supports it.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Process health |
+| GET | `/ready` | Model readiness |
+| GET | `/v1/models` | Model discovery |
+| GET | `/v1/version` | Runtime/model version |
+| POST | `/v1/generate` | Text generation |
+| POST | `/v1/chat/completions` | Conversational inference |
+| GET | `/v1/admin/usage` | Usage metadata |
+| GET | `/v1/admin/requests` | Request metadata |
+| GET | `/metrics` | Prometheus metrics |
 
-Do not assume generic chat supports file uploads, durable conversations, task queues, rubric evaluation, structured semantic mapping or streaming.
+The inspected runtime requires the configured API key for `/v1/*`. Health/readiness are separate.
 
-## 9. Current Griffin API boundary
+**Important:** these are generic inference/operations endpoints. They do not currently establish dedicated document parsing, curriculum extraction, report evaluation, semantic mapping, durable task submission/status, or file upload contracts. Do not pretend those specialised capabilities are available through generic chat.
 
-The inspected Griffin inference runtime exposes generic endpoints: GET /health, GET /ready, GET /v1/models, GET /v1/version, POST /v1/generate, POST /v1/chat/completions, GET /v1/admin/usage, GET /v1/admin/requests and GET /metrics. The /v1/* routes require the configured API key.
+## 7. Future Griffin endpoints to agree and implement
 
-Generic generation does not itself constitute validated job-matching, semantic-alignment or academic-evaluation services. Specialised capabilities remain unavailable until Griffin provides documented schemas, tests and measured quality.
+The following are proposed Griffin API endpoints, not currently confirmed or deployed:
 
-## 10. Task and persistence principles
+| Proposed endpoint | Responsibility |
+|---|---|
+| `POST /v1/documents/parse` | Parse supported curriculum/report documents |
+| `POST /v1/curriculum/extract` | Extract structured curriculum |
+| `POST /v1/curriculum/analyze` | Analyze supplied curriculum context |
+| `POST /v1/reports/evaluate` | Evaluate a report against supplied rubric/context |
+| `POST /v1/reports/map-outcomes` | Map report evidence to learning outcomes |
+| `POST /v1/students/analyze` | Analyze a purpose-limited student snapshot |
+| `GET /v1/tasks/{task_id}` | Retrieve asynchronous task status, if tasks are asynchronous |
+| `GET /v1/capabilities` | Discover supported task types and schema versions |
 
-Kairos owns durable task lifecycle and persistence. For batch report evaluation, use a parent batch and child task per report. Tasks include Kairos task ID, tenant, actor, type, subject, correlation/idempotency keys, provider/task ID, schema versions, model/policy versions, input record/document/rubric/curriculum versions, state history, timestamps, retry count, safe error metadata, result reference and review state.
+Griffin should publish OpenAPI or JSON Schema contracts, versioning rules, authentication, limits, error codes, idempotency semantics, evidence-reference format, retention policy and capability discovery before Kairos enables each specialised adapter.
 
-Suggested states: QUEUED, SUBMITTED, PROCESSING, COMPLETED, PARTIALLY_COMPLETED, FAILED, CANCELLED, EXPIRED. Never fabricate progress. Reconcile remote state after network interruption before resubmission.
+## 8. Request/response flow
 
-## 11. Security and governance
+1. User acts in Kairos UI.
+2. React calls a Kairos-owned endpoint.
+3. Kairos authenticates the user and checks tenant/role permissions.
+4. Kairos builds a minimal, versioned context snapshot from records the user is allowed to access.
+5. Kairos backend calls the appropriate Griffin endpoint using a server-held credential.
+6. Kairos validates the response against a versioned schema.
+7. Kairos persists the response as an AI draft/task result with model and input-version metadata.
+8. Kairos displays the result and evidence to the user/faculty.
+9. An authorised faculty member reviews and approves any academic outcome.
+10. Kairos writes canonical records and audit events.
 
-- Griffin key remains server-side.
-- Enforce tenant/role permission checks before building context.
-- Minimise transmitted data and use private file storage.
-- Validate content type, size, page count and archive expansion limits.
-- Treat uploaded files and extracted text as untrusted input.
-- Preserve provenance and checksums.
-- Do not log report/student content or credentials.
-- Define retention/deletion policies and training-use restrictions.
-- AI cannot approve curriculum, publish feedback, release marks or make hiring decisions.
+Griffin never writes to Kairos database. Natural-language chat is not authorisation to create tasks, change curriculum or release marks.
 
-## 12. Configuration
+## 9. API client configuration
+
+Server-side configuration only:
 
 ```env
 GRIFFIN_ENABLED=false
-GRIFFIN_PROVIDER=mock
 GRIFFIN_BASE_URL=
 GRIFFIN_API_KEY=
 GRIFFIN_MODEL_ID=griffin-gstm2-mini-500m
@@ -152,70 +197,85 @@ GRIFFIN_MODEL_VERSION=
 GRIFFIN_CONNECT_TIMEOUT_SECONDS=5
 GRIFFIN_READ_TIMEOUT_SECONDS=120
 GRIFFIN_MAX_RETRIES=2
-GRIFFIN_DOCUMENT_INTELLIGENCE_ENABLED=false
+GRIFFIN_CHAT_ENABLED=false
+GRIFFIN_DOCUMENTS_ENABLED=false
 GRIFFIN_CURRICULUM_ENABLED=false
-GRIFFIN_SEMANTIC_MAPPING_ENABLED=false
 GRIFFIN_EVALUATION_ENABLED=false
 ```
 
-Never commit real values. Production must never silently fall back to mock. Missing secrets keep AI features unavailable.
+Never commit real values. Production must not silently fall back to a mock. Keep features disabled when configuration or provider capabilities are missing.
 
-## 13. Frontend boundary
+## 10. Reliability and security
 
-React calls only Kairos-owned endpoints. It never calls Griffin directly. Retain SWR/MSW for frontend development while backend services are built. Mock states must be visibly identified and restricted to development/test.
+- Use server-side credentials and TLS.
+- Apply connect/read timeouts and bounded retries only for safe/retryable failures.
+- Use idempotency keys for task submission when supported by Griffin.
+- Do not retry non-idempotent work blindly after a timeout; reconcile provider task state first.
+- Validate payload and response size, schema and content.
+- Enforce tenant and role checks before building the context.
+- Minimise personal/student data sent to Griffin.
+- Treat uploaded documents and extracted text as untrusted.
+- Do not log credentials, report contents or sensitive student data.
+- Preserve input versions, hashes, model version and provenance.
+- Keep AI output separate from faculty-approved records.
+- A model-generated integrity flag is not proof of misconduct.
 
-Show honest integration, connection, queue, processing, partial, failure, extraction, mapping and faculty-review states. Require explicit confirmation before a proposed workflow action creates evaluation tasks or changes canonical records.
+## 11. Kairos workflows remain Kairos-owned
 
-## 14. Delivery sequence
+Kairos still needs its own application workflows, because these are not inference responsibilities:
+- Conversation history and permissions.
+- Upload manifests and secure file storage.
+- Mapping each report to the correct student/submission.
+- Batch tracking, partial failures and retries.
+- Saving AI drafts against student/submission records.
+- Faculty preview and approval.
+- Audit history and final academic record changes.
 
-### Phase A: Core SDK
-- Shared contracts, errors, plugin metadata and capability model.
-- Explicit plugin registry and contract tests.
+These are application orchestration and system-of-record responsibilities, not duplicated Griffin intelligence modules.
 
-### Phase B: Inference and context
-- Mock and HTTP provider.
-- Health/readiness/capabilities.
-- Bounded context with provenance.
-- Test auth, timeout, retry, malformed responses and provider unavailable states.
+## 12. Delivery plan
 
-### Phase C: Document intelligence and curriculum
-- Adapt inspected Griffin parser source rather than substitute implementations.
-- Add representative curriculum/report fixtures.
-- Implement reliable page/span provenance and scanned-PDF support before claiming evidence-level citations.
-- Normalize and preview curriculum drafts.
+### Phase A: Thin API client
+- Implement typed HTTP client for confirmed generic Griffin endpoints.
+- Implement API-key auth, health/readiness, version/model discovery.
+- Add contract tests using mocked HTTP responses.
+- Keep all calls server-side.
 
-### Phase D: Semantic mapping and evaluation
-- Versioned schemas and test fixtures.
-- Gate unsupported capabilities.
-- Preserve evidence and insufficient-evidence outputs.
-- Keep outputs as drafts pending faculty approval.
+### Phase B: Kairos backend boundary
+- Confirm authoritative backend and database.
+- Implement authenticated Kairos-owned routes that call the client.
+- Persist conversation/task/result state in Kairos.
+- Add queue/worker only for long-running tasks that require it.
 
-### Phase E: Kairos backend and workspace
-- Confirm backend framework and database authority.
-- Implement auth, persistence, task worker and APIs.
-- Connect React workspace through Kairos-owned endpoints.
-- Test batch partial failures, retries, permissions and faculty approval.
+### Phase C: Specialised endpoint adapters
+- Add document, curriculum, evaluation and mapping adapters only when Griffin endpoints and schemas are available.
+- Do not implement duplicate parser/model logic in Kairos.
+- Validate evidence references and versioned result contracts.
 
-## 15. Acceptance criteria
+### Phase D: UI connection
+- Replace selected MSW fixtures with Kairos API fetchers behind environment-controlled configuration.
+- Keep MSW for tests/development.
+- Clearly label mock, connected, unavailable and production-validated states.
+- Do not expose Griffin keys or call Griffin directly from the browser.
 
-- Each plugin installs independently and declares dependencies.
-- Core imports without PyTorch or document-parser extras.
-- Mock and HTTP providers implement the same protocols.
-- No Griffin credential in browser bundle, source control or logs.
-- Registry uses explicit allowlisting and lifecycle handling.
-- Disabled/unavailable Griffin does not break ordinary Kairos workflows.
-- Context retains provenance and version identifiers.
-- Parser never claims page accuracy when unavailable.
-- Unsupported provider capabilities are reported as unavailable.
-- Kairos tasks are idempotent and persisted.
-- Faculty approval is required before results become canonical.
-- Unit, contract and integration tests pass.
+## 13. Acceptance criteria
 
-## 16. Non-goals
+- Kairos contains no Griffin model weights or inference runtime.
+- Griffin API credentials are never shipped to the browser.
+- Kairos has a single provider-neutral client boundary.
+- Only confirmed Griffin endpoints are called.
+- Unsupported capabilities are reported as unavailable, not simulated as real.
+- Request and response contracts are versioned and validated.
+- Tenant/role permissions are enforced before context construction.
+- AI outputs are persisted as drafts and require human approval where appropriate.
+- Normal Kairos workflows continue when Griffin is unavailable.
+- Unit, API contract and integration tests pass.
 
-- Do not embed Griffin weights in Kairos.
-- Do not train/fine-tune Griffin inside Kairos.
-- Do not let Griffin write directly to Kairos tables.
-- Do not let chat bypass permissions.
-- Do not represent generic language generation as validated grading or matching.
-- Do not build a plugin marketplace or arbitrary third-party code loader in the first release.
+## 14. Explicit non-goals
+
+- Do not duplicate Griffin parsers, semantic models, evaluation engines or training code in Kairos when those capabilities are provided by Griffin APIs.
+- Do not embed model weights or load PyTorch in Kairos.
+- Do not train or fine-tune Griffin from Kairos.
+- Do not connect Griffin directly to Kairos databases.
+- Do not call Griffin directly from React.
+- Do not treat proposed specialised endpoints as already deployed.
