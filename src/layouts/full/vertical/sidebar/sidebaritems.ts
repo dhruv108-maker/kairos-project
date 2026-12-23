@@ -58,6 +58,7 @@ const sidebarItems: MenuItem[] = [
     heading: "Faculty",
     items: [
       { id: "faculty-progress", name: "Student Progress", icon: Users, roles: ["FACULTY"], url: "/faculty/progress" },
+      { id: "faculty-applications", name: "Student Applications", icon: FileText, roles: ["FACULTY"], url: "/faculty/applications" },
     ],
   },
   {
@@ -73,7 +74,7 @@ const sidebarItems: MenuItem[] = [
     items: [
       { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, items: [
         { id: "job-discovery", name: "Discover Jobs", icon: BriefcaseBusiness, url: "/jobs" },
-        { id: "my-applications", name: "My Applications", icon: FileText, url: "/jobs/applications", roles: studentRoles },
+        { id: "my-applications", name: "My Applications", icon: FileText, url: "/student/applications", roles: studentRoles },
         { id: "saved-jobs", name: "Saved Jobs", icon: Bookmark, url: "/jobs/saved", roles: studentRoles },
         { id: "campus-recruitment", name: "Campus Recruitment", icon: Users, url: "/jobs/campus", roles: studentRoles },
       ] },
