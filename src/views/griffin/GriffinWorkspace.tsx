@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import Aurora from "@/components/Aurora";
 import { griffinApi, type GriffinChatMessage } from "@/api/griffin";
 
