@@ -74,11 +74,9 @@ export default function ApplicationTrackerPage() {
     setLoading(true); setError("");
     try {
       if (isFaculty) {
-        const result = await apiRequest<{ items: RecordItem[] }>("/modules/applications/tracker/mentor/students");
+        const result = await apiRequest<{ items: RecordItem[]; students: Student[] }>("/modules/applications/tracker/mentor/students");
         setItems(result.items);
-        const map = new Map<number, Student>();
-        result.items.forEach((item) => { if (item.student) map.set(item.student.id, item.student); });
-        setStudents([...map.values()]);
+        setStudents(result.students || []);
       } else {
         const result = await apiRequest<{ items: RecordItem[] }>("/modules/applications/tracker/me");
         setItems(result.items);
