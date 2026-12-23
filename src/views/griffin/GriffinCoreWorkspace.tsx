@@ -217,7 +217,7 @@ export default function GriffinCoreWorkspace() {
       if (!activeReports.length) {
         setPhase("reports");
         setStep(`Uploading ${reportFiles.length} student report${reportFiles.length === 1 ? "" : "s"}`);
-        const uploaded = await griffinApi.uploadReports(activeWorkspaceId, reportFiles, studentOnly ? account?.full_name : studentName);
+        const uploaded = await griffinApi.uploadReports(activeWorkspaceId, reportFiles, studentOnly ? account?.full_name : reportFiles.length === 1 ? studentName : undefined);
         if (!uploaded.items?.length) throw new Error("Griffin did not return uploaded report records.");
         activeReports = uploaded.items;
         setReports(activeReports);
@@ -322,7 +322,7 @@ export default function GriffinCoreWorkspace() {
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-title" className="text-sm font-medium">Evaluation title <span className="text-destructive">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science curriculum alignment" disabled={Boolean(workspaceId)} /></div>
                 <div className="space-y-2"><label htmlFor="griffin-institution" className="text-sm font-medium">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" /></div>
-                <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly} placeholder="Candidate name for report labels" /></div>
+                <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly || reportFiles.length > 1} placeholder={reportFiles.length > 1 ? "Candidate identity extracted per report" : "Candidate name for report labels"} /></div>
               </CardContent>
             </Card>
 
