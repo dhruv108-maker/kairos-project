@@ -1,34 +1,62 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, Clock3, FileText, FolderKanban, LoaderCircle, ShieldCheck, UploadCloud, X } from "lucide-react";
+import {
+  Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, Clock3, FileText,
+  FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, Trash2, UploadCloud, X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { griffinApi, type GriffinEvaluationEvent, type GriffinResultsResponse } from "@/api/griffin";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  griffinApi,
+  type GriffinCurriculumResponse,
+  type GriffinEvaluationEvent,
+  type GriffinEvaluationStatus,
+  type GriffinReportResponse,
+  type GriffinResultsResponse,
+} from "@/api/griffin";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-type Tab = "new" | "overview" | "history";
+const MAX_REPORTS = 30;
+type Tab = "setup" | "curriculum" | "results";
 
 function formatSize(size: number) {
   return size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
+function readObject(value: unknown): Record<string, any> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
+}
+function asNumber(value: unknown): number | null {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
 
 export default function GriffinCoreWorkspace() {
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("Academic Curriculum and Report Evaluation");
+  const [description, setDescription] = useState("");
   const [institution, setInstitution] = useState("");
-  const [report, setReport] = useState<File | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [tab, setTab] = useState<Tab>("new");
+  const [studentName, setStudentName] = useState("");
+  const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
+  const [reportFiles, setReportFiles] = useState<File[]>([]);
+  const [dragTarget, setDragTarget] = useState<"curriculum" | "reports" | null>(null);
+  const [tab, setTab] = useState<Tab>("setup");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<"idle" | "uploading" | "processing" | "complete" | "error">("idle");
+  const [phase, setPhase] = useState<"idle" | "workspace" | "curriculum" | "reports" | "evaluation" | "processing" | "complete" | "error">("idle");
   const [progress, setProgress] = useState(0);
-  const [step, setStep] = useState("Waiting for a report");
+  const [step, setStep] = useState("Ready to prepare an evaluation");
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);
+  const [reports, setReports] = useState<GriffinReportResponse[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [evaluationStatus, setEvaluationStatus] = useState<GriffinEvaluationStatus | null>(null);
   const [results, setResults] = useState<GriffinResultsResponse | null>(null);
   const [notice, setNotice] = useState("");
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [events, setEvents] = useState<GriffinEvaluationEvent[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const curriculumInput = useRef<HTMLInputElement>(null);
+  const reportsInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -37,110 +65,200 @@ export default function GriffinCoreWorkspace() {
     return () => { active = false; abortRef.current?.abort(); };
   }, []);
 
-  const ready = Boolean(name.trim() && report);
-  const readiness = useMemo(() => [
-    { label: "Evaluation name provided", done: Boolean(name.trim()) },
-    { label: "Student report attached", done: Boolean(report) },
-    { label: "Griffin service reachable", done: connected === true },
-  ], [name, report, connected]);
+  useEffect(() => {
+    if (!jobId || phase !== "processing") return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const status = await griffinApi.getEvaluationStatus(jobId);
+        if (!active) return;
+        setEvaluationStatus(status);
+        const nextProgress = asNumber(status.progress_percentage ?? status.progress);
+        if (nextProgress !== null) setProgress(Math.max(0, Math.min(100, nextProgress)));
+        setStep(status.current_step || "Griffin is processing the evaluation");
+        if (status.status === "COMPLETED") {
+          const payload = await griffinApi.getResults(jobId);
+          if (!active) return;
+          setResults(payload);
+          setProgress(100);
+          setPhase("complete");
+          setStep("Evaluation completed");
+        } else if (status.status === "FAILED") {
+          setPhase("error");
+          setNotice("Griffin reported that this evaluation failed. Review the processing events and retry after resolving the issue.");
+        }
+      } catch (error) {
+        if (active) setNotice(error instanceof Error ? error.message : "Unable to refresh Griffin evaluation status.");
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [jobId, phase]);
 
-  const selectFile = (file?: File) => {
+  const readiness = useMemo(() => [
+    { label: "Evaluation details", done: Boolean(title.trim()) },
+    { label: "Curriculum PDF", done: Boolean(curriculum || curriculumFile) },
+    { label: "At least one report PDF", done: reports.length > 0 || reportFiles.length > 0 },
+    { label: "Griffin service reachable", done: connected === true },
+  ], [title, curriculum, curriculumFile, reports, reportFiles, connected]);
+
+  const acceptFiles = (files: File[], kind: "curriculum" | "reports") => {
     setNotice("");
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf" && file.type !== "application/octet-stream")) {
-      setNotice("Only PDF reports are accepted.");
-      return;
+    const valid: File[] = [];
+    for (const file of files) {
+      if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf" && file.type !== "application/octet-stream")) {
+        setNotice(`${file.name}: only PDF documents are accepted.`);
+        continue;
+      }
+      if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
+        setNotice(`${file.name}: PDF must be larger than 0 bytes and no more than 25 MB.`);
+        continue;
+      }
+      valid.push(file);
     }
-    if (file.size > MAX_FILE_BYTES) {
-      setNotice("The PDF report must be 25 MB or smaller.");
-      return;
+    if (kind === "curriculum") {
+      if (valid[0]) {
+        setCurriculumFile(valid[0]);
+        setCurriculum(null);
+      }
+      if (files.length > 1) setNotice("One curriculum PDF is supported per evaluation. The first valid file was selected.");
+    } else {
+      setReportFiles((previous) => {
+        const additions = valid.filter((file) => !previous.some((item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified));
+        const merged = [...previous, ...additions];
+        if (merged.length > MAX_REPORTS) setNotice(`A maximum of ${MAX_REPORTS} reports can be evaluated in one batch.`);
+        return merged.slice(0, MAX_REPORTS);
+      });
     }
-    setReport(file);
-    setResults(null);
-    setJobId(null);
-    setStatus("idle");
-    setProgress(0);
   };
 
-  const onChoose = (event: ChangeEvent<HTMLInputElement>) => {
-    selectFile(event.target.files?.[0]);
+  const onCurriculumChange = (event: ChangeEvent<HTMLInputElement>) => {
+    acceptFiles(Array.from(event.target.files ?? []), "curriculum");
     event.target.value = "";
   };
-  const onDrop = (event: DragEvent<HTMLLabelElement>) => {
+  const onReportsChange = (event: ChangeEvent<HTMLInputElement>) => {
+    acceptFiles(Array.from(event.target.files ?? []), "reports");
+    event.target.value = "";
+  };
+  const onDrop = (event: DragEvent<HTMLLabelElement>, kind: "curriculum" | "reports") => {
     event.preventDefault();
-    setDragging(false);
-    selectFile(event.dataTransfer.files?.[0]);
+    setDragTarget(null);
+    acceptFiles(Array.from(event.dataTransfer.files), kind);
   };
 
-  const submit = async () => {
-    if (!ready || busy || !report) return;
+  const totalBytes = reportFiles.reduce((total, file) => total + file.size, curriculumFile?.size ?? 0);
+  const canStart = Boolean(title.trim() && curriculumFile && reportFiles.length && connected !== false && !busy && phase !== "processing");
+
+  const startEvaluation = async () => {
+    if (!canStart || !curriculumFile || busy) return;
     setBusy(true);
     setNotice("");
-    setStatus("uploading");
-    setStep("Uploading report to Griffin");
-    setProgress(2);
+    setProgress(0);
+    setEvents([]);
+    setResults(null);
     try {
-      const uploaded = await griffinApi.uploadReport(report);
-      if (!uploaded.job_id) throw new Error("Griffin did not return an evaluation job ID.");
-      setJobId(uploaded.job_id);
-      setStatus("processing");
-      setStep("Starting evaluation");
-      setProgress(5);
-      await griffinApi.startEvaluation(uploaded.job_id);
+      let activeWorkspaceId = workspaceId;
+      if (!activeWorkspaceId) {
+        setPhase("workspace");
+        setStep("Creating secure evaluation workspace");
+        const created = await griffinApi.createWorkspace(title.trim());
+        if (!created.id) throw new Error("Griffin did not return a workspace identifier.");
+        activeWorkspaceId = created.id;
+        setWorkspaceId(created.id);
+      }
+
+      let activeCurriculum = curriculum;
+      if (!activeCurriculum) {
+        setPhase("curriculum");
+        setStep("Uploading and extracting curriculum structure");
+        activeCurriculum = await griffinApi.uploadCurriculum(activeWorkspaceId, curriculumFile, title.trim());
+        if (!activeCurriculum.id) throw new Error("Griffin did not return the extracted curriculum record.");
+        setCurriculum(activeCurriculum);
+        setProgress(18);
+      }
+
+      let activeReports = reports;
+      if (!activeReports.length) {
+        setPhase("reports");
+        setStep(`Uploading ${reportFiles.length} student report${reportFiles.length === 1 ? "" : "s"}`);
+        const uploaded = await griffinApi.uploadReports(activeWorkspaceId, reportFiles, studentName);
+        if (!uploaded.items?.length) throw new Error("Griffin did not return uploaded report records.");
+        activeReports = uploaded.items;
+        setReports(activeReports);
+        setProgress(32);
+      }
+
+      setPhase("evaluation");
+      setStep("Starting curriculum-to-report evidence alignment");
+      const started = await griffinApi.startEvaluation(activeWorkspaceId, activeReports.map((item) => item.id));
+      if (!started.job_id) throw new Error("Griffin did not return an evaluation job identifier.");
+      setJobId(started.job_id);
+      setPhase("processing");
+      setStep("Griffin evaluation is running");
+      setProgress(1);
       const controller = new AbortController();
       abortRef.current = controller;
-      await griffinApi.listenEvaluationEvents(
-        uploaded.job_id,
-        (event: GriffinEvaluationEvent) => {
-          setProgress(Math.max(0, Math.min(100, Number(event.progress) || 0)));
-          setStep(event.detail || event.step || "Processing");
+      void griffinApi.listenEvaluationEvents(
+        started.job_id,
+        (event) => {
+          setEvents((previous) => [...previous.slice(-49), event]);
+          const next = asNumber(event.progress_percentage ?? event.progress);
+          if (next !== null) setProgress(Math.max(0, Math.min(100, next)));
+          setStep(String(event.current_step || event.detail || event.step || "Processing curriculum evidence"));
         },
-        () => {
-          void griffinApi.getResults(uploaded.job_id).then((payload) => {
-            setResults(payload);
-            setStatus("complete");
-            setProgress(100);
-            setStep("Evaluation completed");
-          }).catch((error: unknown) => {
-            setStatus("error");
-            setNotice(error instanceof Error ? error.message : "Unable to retrieve Griffin results.");
-          });
-        },
-        (error) => {
-          setStatus("error");
-          setNotice(error.message);
-        },
+        () => { void griffinApi.getResults(started.job_id).then((payload) => {
+          setResults(payload);
+          setPhase("complete");
+          setProgress(100);
+          setStep("Evaluation completed");
+        }).catch((error: unknown) => {
+          setPhase("error");
+          setNotice(error instanceof Error ? error.message : "Unable to retrieve evaluation results.");
+        }); },
+        (error) => { setPhase("error"); setNotice(error.message); },
         controller.signal,
       );
+      setTab("results");
     } catch (error) {
-      setStatus("error");
-      setNotice(error instanceof Error ? error.message : "Unable to submit the report to Griffin.");
+      setPhase("error");
+      setNotice(error instanceof Error ? error.message : "Unable to start Griffin evaluation.");
     } finally {
       setBusy(false);
     }
   };
 
-  const startNew = () => {
+  const resetEvaluation = () => {
     abortRef.current?.abort();
-    setReport(null);
-    setName("");
-    setInstitution("");
+    setWorkspaceId(null);
+    setCurriculum(null);
+    setReports([]);
     setJobId(null);
+    setEvaluationStatus(null);
     setResults(null);
-    setStatus("idle");
+    setEvents([]);
     setProgress(0);
-    setStep("Waiting for a report");
+    setPhase("idle");
+    setStep("Ready to prepare an evaluation");
     setNotice("");
-    setTab("new");
+    setCurriculumFile(null);
+    setReportFiles([]);
+    setTab("setup");
   };
+
+  const resultRows = results?.results ?? [];
+  const summary = resultRows.length ? readObject(resultRows[0].griffin_result) : {};
+  const overall = readObject(summary.overall_summary);
+  const coverage = asNumber(overall.overall_coverage_pct ?? resultRows[0]?.coverage_pct);
+  const confidence = asNumber(overall.overall_confidence ?? resultRows[0]?.confidence_score);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary"><BrainCircuit className="size-4" /> Griffin intelligence engine</div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Griffin Core</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Upload a student report, run Griffin inference and inspect the returned evaluation evidence.</p>
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Curriculum & Report Evaluation</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Build an evidence-grounded evaluation from an institutional curriculum and one or more student reports. Griffin extracts the curriculum, maps report evidence and returns traceable findings.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
           <span className={`size-2 rounded-full ${connected ? "bg-emerald-500" : connected === false ? "bg-rose-500" : "bg-amber-500"}`} />
@@ -149,82 +267,140 @@ export default function GriffinCoreWorkspace() {
       </header>
 
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["new", "New evaluation", UploadCloud], ["overview", "Overview", Activity], ["history", "Evaluation history", FolderKanban]] as const).map(([id, label, Icon]) => (
+        {([["setup", "Evaluation setup", FolderKanban], ["curriculum", "Curriculum structure", BookOpen], ["results", "Evidence & results", Activity]] as const).map(([id, label, Icon]) => (
           <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm transition-colors ${tab === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
             <Icon className="size-4" />{label}
+            {id === "results" && resultRows.length > 0 && <Badge variant="secondary">{resultRows.length}</Badge>}
           </button>
         ))}
       </div>
 
-      {tab === "new" && (
+      {tab === "setup" && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-5">
             <Card>
-              <CardHeader><CardTitle>Evaluation details</CardTitle><CardDescription>Provide the context used to label this evaluation.</CardDescription></CardHeader>
+              <CardHeader><CardTitle>Evaluation details</CardTitle><CardDescription>Define the academic review context before adding source documents.</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-evaluation-name" className="text-sm font-medium">Evaluation name <span className="text-destructive">*</span></label><Input id="griffin-evaluation-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Internship report evaluation" maxLength={160} /></div>
-                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-institution" className="text-sm font-medium">Institution / department <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} placeholder="Institution or academic department" maxLength={160} /></div>
+                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-title" className="text-sm font-medium">Evaluation title <span className="text-destructive">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science curriculum alignment" disabled={Boolean(workspaceId)} /></div>
+                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-description" className="text-sm font-medium">Review objective <span className="text-muted-foreground">(optional)</span></label><Textarea id="griffin-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={2000} placeholder="Describe the learning outcomes, standards or review scope to focus on." /></div>
+                <div className="space-y-2"><label htmlFor="griffin-institution" className="text-sm font-medium">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" /></div>
+                <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} placeholder="Candidate name for report labels" /></div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText className="size-4" /></span><div><CardTitle>Student report</CardTitle><CardDescription>Upload one PDF report for this Griffin evaluation.</CardDescription></div><Badge variant="outline" className="ml-auto">Required</Badge></div></CardHeader>
+              <CardHeader><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="size-4" /></span><div><CardTitle>Institutional curriculum</CardTitle><CardDescription>One authoritative curriculum or syllabus PDF anchors the evaluation.</CardDescription></div><Badge variant="outline" className="ml-auto">Required</Badge></div></CardHeader>
               <CardContent>
-                {report ? (
+                {curriculum ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background text-emerald-700"><CheckCircle2 className="size-5" /></span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{curriculum.filename}</p><p className="text-xs text-muted-foreground">{curriculum.total_units} units · {curriculum.total_topics} extracted topics</p></div>
+                    <Badge variant="secondary">Extracted</Badge>
+                  </div>
+                ) : curriculumFile ? (
                   <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background text-primary"><FileText className="size-5" /></span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{report.name}</p><p className="text-xs text-muted-foreground">PDF · {formatSize(report.size)}</p></div>
-                    <Button size="icon" variant="ghost" aria-label="Remove report" onClick={() => setReport(null)}><X className="size-4" /></Button>
+                    <FileText className="size-5 text-primary" />
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{curriculumFile.name}</p><p className="text-xs text-muted-foreground">PDF · {formatSize(curriculumFile.size)}</p></div>
+                    <Button size="icon" variant="ghost" aria-label="Remove curriculum" disabled={busy || Boolean(workspaceId)} onClick={() => setCurriculumFile(null)}><X className="size-4" /></Button>
                   </div>
                 ) : (
-                  <label onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragging(false); }} onDrop={onDrop}
-                    className={`flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors ${dragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"}`}>
-                    <input type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onChoose} />
-                    <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground"><UploadCloud className="size-5" /></span>
-                    <span className="text-sm font-medium">Drop PDF here or browse files</span>
+                  <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("curriculum"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "curriculum")}
+                    className={`flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors ${dragTarget === "curriculum" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"}`}>
+                    <input ref={curriculumInput} type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onCurriculumChange} />
+                    <UploadCloud className="mb-2 size-6 text-muted-foreground" />
+                    <span className="text-sm font-medium">Drop curriculum PDF or browse</span>
                     <span className="mt-1 text-xs text-muted-foreground">PDF only · Maximum 25 MB</span>
                   </label>
                 )}
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText className="size-4" /></span><div><CardTitle>Student reports</CardTitle><CardDescription>Add individual reports for single or batch evaluation.</CardDescription></div><Badge variant="outline" className="ml-auto">Required</Badge></div></CardHeader>
+              <CardContent className="space-y-4">
+                <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("reports"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "reports")}
+                  className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors ${dragTarget === "reports" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"}`}>
+                  <input ref={reportsInput} type="file" accept=".pdf,application/pdf" multiple className="sr-only" onChange={onReportsChange} />
+                  <UploadCloud className="mb-2 size-6 text-muted-foreground" />
+                  <span className="text-sm font-medium">Drop report PDFs or browse multiple files</span>
+                  <span className="mt-1 text-xs text-muted-foreground">Up to 30 reports · 25 MB each · 100 MB combined</span>
+                </label>
+                {(reportFiles.length > 0 || reports.length > 0) && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{reports.length ? "Reports uploaded to Griffin" : "Selected reports"}</span><span>{reports.length || reportFiles.length} / {MAX_REPORTS}</span></div>
+                    {(reports.length ? reports : reportFiles).map((item) => {
+                      const name = "filename" in item ? item.filename : item.name;
+                      const key = "id" in item ? item.id : `${item.name}-${item.lastModified}`;
+                      return <div key={key} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"><FileText className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate text-sm">{name}</span>{"size" in item && <span className="text-xs text-muted-foreground">{formatSize(item.size)}</span>}{!reports.length && <Button size="icon" variant="ghost" aria-label={`Remove ${name}`} disabled={busy || Boolean(workspaceId)} onClick={() => setReportFiles((previous) => previous.filter((file) => file !== item))}><Trash2 className="size-4" /></Button>}</div>;
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {notice && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{notice}</div>}
 
-            {(status === "uploading" || status === "processing" || status === "complete") && (
+            {(busy || phase === "processing" || phase === "complete") && (
               <Card><CardContent className="space-y-3 pt-5">
-                <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-medium">{status === "complete" ? <CheckCircle2 className="size-4 text-emerald-600" /> : <LoaderCircle className="size-4 animate-spin text-primary" />}{step}</div><span className="font-mono text-sm tabular-nums">{progress}%</span></div>
+                <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-medium">{phase === "complete" ? <CheckCircle2 className="size-4 text-emerald-600" /> : <LoaderCircle className="size-4 animate-spin text-primary" />}{step}</div><span className="font-mono text-sm tabular-nums">{Math.round(progress)}%</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
-                {jobId && <p className="text-xs text-muted-foreground">Job ID: <span className="font-mono">{jobId}</span></p>}
-                {status === "complete" && <Badge variant="outline" className="text-emerald-700">Results received from Griffin</Badge>}
+                {workspaceId && <p className="text-xs text-muted-foreground">Workspace: <span className="font-mono">{workspaceId}</span></p>}
+                {jobId && <p className="text-xs text-muted-foreground">Evaluation job: <span className="font-mono">{jobId}</span></p>}
               </CardContent></Card>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-              <div className="text-xs text-muted-foreground">{report ? "1/1 source document selected" : "Waiting for source document"}</div>
-              {status === "complete" ? <Button onClick={startNew}>Start another evaluation</Button> : <Button disabled={!ready || busy || connected === false} onClick={() => void submit()}>{busy ? "Submitting…" : "Start evaluation"}<ArrowRight className="size-4" /></Button>}
+              <div className="text-xs text-muted-foreground">{curriculumFile ? "Curriculum ready" : "Curriculum required"} · {reportFiles.length} report{reportFiles.length === 1 ? "" : "s"} selected · {formatSize(totalBytes)} total</div>
+              {phase === "complete" ? <Button onClick={resetEvaluation} variant="outline">New evaluation</Button> : <Button disabled={!canStart} onClick={() => void startEvaluation()}>{busy ? "Preparing evaluation…" : phase === "processing" ? "Evaluation running…" : "Run Griffin evaluation"}<ArrowRight className="size-4" /></Button>}
             </div>
           </div>
 
           <aside className="space-y-4">
-            <Card><CardHeader><CardTitle>Evaluation readiness</CardTitle><CardDescription>Required information before submission.</CardDescription></CardHeader><CardContent className="space-y-3">{readiness.map((item) => <div key={item.label} className="flex items-center gap-2 text-sm"><CheckCircle2 className={`size-4 ${item.done ? "text-emerald-600" : "text-muted-foreground/40"}`} /><span className={item.done ? "" : "text-muted-foreground"}>{item.label}</span></div>)}</CardContent></Card>
-            <Card><CardHeader><CardTitle>Evaluation pipeline</CardTitle><CardDescription>Live progress is provided by Griffin.</CardDescription></CardHeader><CardContent className="space-y-3">{["Upload source report", "Extract report evidence", "Run curriculum alignment", "Prepare evaluation results"].map((label, index) => <div key={label} className="flex items-center gap-3 text-sm text-muted-foreground"><span className="flex size-6 items-center justify-center rounded-full border border-border text-[11px]">{index + 1}</span>{label}</div>)}</CardContent></Card>
-            <div className="rounded-xl border border-border bg-muted/30 p-4"><div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="size-4 text-primary" /> Evidence-first evaluation</div><p className="mt-2 text-xs leading-5 text-muted-foreground">Use source-grounded findings as decision support. Academic outcomes should remain subject to faculty review.</p></div>
+            <Card><CardHeader><CardTitle>Readiness checklist</CardTitle><CardDescription>All required sources must be present.</CardDescription></CardHeader><CardContent className="space-y-3">{readiness.map((item) => <div key={item.label} className="flex items-center gap-2 text-sm"><CheckCircle2 className={`size-4 ${item.done ? "text-emerald-600" : "text-muted-foreground/40"}`} /><span className={item.done ? "" : "text-muted-foreground"}>{item.label}</span></div>)}</CardContent></Card>
+            <Card><CardHeader><CardTitle>Evaluation pipeline</CardTitle><CardDescription>Stages reported by Griffin's backend.</CardDescription></CardHeader><CardContent className="space-y-3">{["Create evaluation workspace", "Extract curriculum units and topics", "Ingest student report documents", "Align evidence against curriculum", "Generate traceable results"].map((label, index) => <div key={label} className="flex items-center gap-3 text-sm text-muted-foreground"><span className="flex size-6 items-center justify-center rounded-full border border-border text-[11px]">{index + 1}</span>{label}</div>)}</CardContent></Card>
+            <div className="rounded-xl border border-border bg-muted/30 p-4"><div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="size-4 text-primary" /> Evidence-first assessment</div><p className="mt-2 text-xs leading-5 text-muted-foreground">Griffin's findings are decision support. Faculty review remains responsible for academic judgement and final sign-off.</p></div>
+            {workspaceId && <Button variant="outline" className="w-full" onClick={resetEvaluation}><RefreshCw className="size-4" /> Start over</Button>}
           </aside>
         </div>
       )}
 
-      {tab === "overview" && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardContent className="flex items-center gap-3 pt-5"><FolderKanban className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Current evaluation</p><p className="text-sm font-semibold">{name || "Not started"}</p></div></CardContent></Card>
-          <Card><CardContent className="flex items-center gap-3 pt-5"><Activity className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Evaluation status</p><p className="text-sm font-semibold capitalize">{status}</p></div></CardContent></Card>
-          <Card><CardContent className="flex items-center gap-3 pt-5"><BookOpen className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Institution</p><p className="text-sm font-semibold">{institution || "Not specified"}</p></div></CardContent></Card>
-          {results && <Card className="sm:col-span-3"><CardHeader><CardTitle>Returned Griffin payload</CardTitle><CardDescription>Raw result payload returned by the configured Griffin evaluation API.</CardDescription></CardHeader><CardContent><pre className="max-h-[480px] overflow-auto rounded-lg bg-muted p-4 text-xs">{JSON.stringify(results, null, 2)}</pre></CardContent></Card>}
+      {tab === "curriculum" && (
+        <div className="space-y-4">
+          {curriculum ? <Card><CardHeader><CardTitle>{curriculum.title}</CardTitle><CardDescription>{curriculum.filename}</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted units</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_units}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted topics</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_topics}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Curriculum record</p><p className="mt-1 truncate font-mono text-xs">{curriculum.id}</p></div></CardContent></Card> : <Card><CardContent className="py-12 text-center"><BookOpen className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">No curriculum extracted yet</p><p className="mt-1 text-sm text-muted-foreground">Upload a curriculum PDF and run the preparation stage to view extracted structure.</p><Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Add curriculum</Button></CardContent></Card>}
         </div>
       )}
 
-      {tab === "history" && <Card><CardContent className="py-10 text-center"><Clock3 className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">History endpoint not yet available</p><p className="mt-1 text-sm text-muted-foreground">This deployment currently exposes per-job upload, evaluation, event and result operations. A persisted history API is not part of the confirmed upstream contract.</p></CardContent></Card>}
-      <Separator />
-      <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-2"><BrainCircuit className="size-3.5" /> Griffin inference via Kairos API</span><span>Authenticated session · Server-side provider credentials</span></footer>
+      {tab === "results" && (
+        <div className="space-y-5">
+          {resultRows.length > 0 ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Card><CardContent className="pt-5"><p className="text-xs text-muted-foreground">Overall curriculum coverage</p><p className="mt-1 text-3xl font-semibold tabular-nums">{coverage === null ? "N/A" : `${coverage.toFixed(1)}%`}</p></CardContent></Card>
+                <Card><CardContent className="pt-5"><p className="text-xs text-muted-foreground">Model confidence</p><p className="mt-1 text-3xl font-semibold tabular-nums">{confidence === null ? "N/A" : `${(confidence <= 1 ? confidence * 100 : confidence).toFixed(1)}%`}</p></CardContent></Card>
+                <Card><CardContent className="pt-5"><p className="text-xs text-muted-foreground">Reports evaluated</p><p className="mt-1 text-3xl font-semibold tabular-nums">{resultRows.length}</p></CardContent></Card>
+              </div>
+              {resultRows.map((result) => {
+                const payload = readObject(result.griffin_result);
+                const resultSummary = readObject(payload.overall_summary);
+                const mapping = readObject(payload.curriculum_mapping);
+                const coverageAnalysis = readObject(payload.coverage_analysis);
+                const covered = Array.isArray(coverageAnalysis.covered_topics) ? coverageAnalysis.covered_topics : [];
+                const partial = Array.isArray(coverageAnalysis.partially_covered_topics) ? coverageAnalysis.partially_covered_topics : [];
+                const missing = Array.isArray(coverageAnalysis.uncovered_topics) ? coverageAnalysis.uncovered_topics : [];
+                return <Card key={result.id}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{result.report_name || "Student report"}</CardTitle><CardDescription>{result.student_name || "Student candidate"} · {result.overall_verdict || "Griffin evaluation"}</CardDescription></div><Badge variant="outline">{asNumber(result.coverage_pct) === null ? "Coverage unavailable" : `${Number(result.coverage_pct).toFixed(1)}% coverage`}</Badge></div></CardHeader><CardContent className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Covered topics</p><p className="text-xl font-semibold">{covered.length || "N/A"}</p></div><div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Partial coverage</p><p className="text-xl font-semibold">{partial.length || "N/A"}</p></div><div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Uncovered topics</p><p className="text-xl font-semibold">{missing.length || "N/A"}</p></div></div>
+                  {Object.keys(mapping).length > 0 && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Curriculum mapping details</summary><pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs text-muted-foreground">{JSON.stringify(mapping, null, 2)}</pre></details>}
+                  <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Full evidence and reasoning payload</summary><pre className="mt-3 max-h-[520px] overflow-auto whitespace-pre-wrap break-words text-xs text-muted-foreground">{JSON.stringify(payload, null, 2)}</pre></details>
+                </CardContent></Card>;
+              })}
+            </>
+          ) : <Card><CardContent className="py-12 text-center"><Activity className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">{phase === "processing" ? "Evaluation in progress" : "No evaluation results yet"}</p><p className="mt-1 text-sm text-muted-foreground">{phase === "processing" ? step : "Complete the curriculum and report upload steps, then run Griffin to populate evidence results."}</p>{phase !== "processing" && <Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Go to evaluation setup</Button>}</CardContent></Card>}
+          {events.length > 0 && <Card><CardHeader><CardTitle>Processing timeline</CardTitle><CardDescription>Recent events received from Griffin.</CardDescription></CardHeader><CardContent className="space-y-2">{events.map((event, index) => <div key={`${index}-${event.step ?? event.current_step ?? "event"}`} className="flex items-start gap-3 border-b border-border pb-2 last:border-0"><Clock3 className="mt-0.5 size-4 text-muted-foreground" /><div><p className="text-sm font-medium">{String(event.current_step || event.step || event.status || "Pipeline event")}</p><p className="text-xs text-muted-foreground">{String(event.detail || "")}</p></div></div>)}</CardContent></Card>}
+        </div>
+      )}
+
+      {notice && tab !== "setup" && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{notice}</div>}
+      <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-2"><BrainCircuit className="size-3.5" /> Griffin curriculum and report engine</span><span>Authenticated Kairos session · Provider credentials remain server-side</span></footer>
     </div>
   );
 }
