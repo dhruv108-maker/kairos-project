@@ -32,7 +32,9 @@ def _error(exc: KairosDomainError) -> HTTPException:
 def _opp(item: InternshipOpportunity, provider: InternshipProvider | None = None) -> dict:
     return {"id": item.id, "provider_id": item.provider_id, "company_name": provider.company_name if provider else None, "title": item.title, "description": item.description, "location": item.location, "stipend_amount": str(item.stipend_amount), "application_deadline": item.application_deadline.isoformat(), "is_active": item.is_active, "created_at": item.created_at.isoformat() if item.created_at else None}
 def _app(item) -> dict:
-    return {"id": item.id, "opportunity_id": item.opportunity_id, "student_id": item.student_id, "status": item.status, "applied_at": item.applied_at.isoformat() if item.applied_at else None}
+    # The public application API exposes the recruitment lifecycle, while the
+    # legacy status column retains its canonical APPLIED/ACCEPTED vocabulary.
+    return {"id": item.id, "opportunity_id": item.opportunity_id, "student_id": item.student_id, "status": item.recruitment_stage or item.status, "applied_at": item.applied_at.isoformat() if item.applied_at else None}
 def _placement(item) -> dict:
     return {"id": item.id, "application_id": item.application_id, "student_id": item.student_id, "faculty_supervisor_id": item.faculty_supervisor_id, "industry_mentor_account_id": item.industry_mentor_account_id, "start_date": item.start_date.isoformat(), "end_date": item.end_date.isoformat(), "status": item.status}
 
