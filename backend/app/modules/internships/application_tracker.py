@@ -137,7 +137,7 @@ async def edit_my_tracker_record(record_id: str, payload: TrackerRecordInput, ac
     row = await db.scalar(select(StudentApplicationTracker).where(
         StudentApplicationTracker.id == record_id,
         StudentApplicationTracker.student_profile_id == student.id,
-        StudentApplicationTracker.source_type == "STUDENT_MANUAL",
+        StudentApplicationTracker.source_type.in_({"STUDENT_MANUAL", "FACULTY_SHARED"}),
     ))
     if row is None:
         raise HTTPException(status_code=404, detail="Editable application record not found")
