@@ -36,7 +36,7 @@ export interface GriffinResultsResponse {
   [key: string]: unknown;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\\/+$/, "");
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
 export const griffinApi = {
   status: () => apiRequest<Record<string, unknown>>("/griffin/status"),
@@ -91,11 +91,11 @@ export const griffinApi = {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const frames = buffer.split(/\\r?\\n\\r?\\n/);
+        const frames = buffer.split(/\r?\n\r?\n/);
         buffer = frames.pop() ?? "";
         for (const frame of frames) {
-          const data = frame.split(/\\r?\\n/).filter((line) => line.startsWith("data:"))
-            .map((line) => line.slice(5).trim()).join("\\n");
+          const data = frame.split(/\r?\n/).filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trim()).join("\n");
           if (!data) continue;
           const event = JSON.parse(data) as GriffinEvaluationEvent;
           onEvent(event);
