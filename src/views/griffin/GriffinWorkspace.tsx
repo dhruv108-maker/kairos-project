@@ -157,11 +157,11 @@ export default function GriffinWorkspace() {
             <div className="mx-auto mb-8 max-w-xl text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/15 bg-primary/5 text-primary"><Sparkles className="h-6 w-6" /></div>
               <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Kairos intelligence</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Where would you like to begin?</h2>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">Create a focused workspace for academic planning, course review or student report analysis. Your context stays explicit.</p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{activeSession ? "Your workspace is ready" : "Where would you like to begin?"}</h2>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">{activeSession ? `This ${selectedKind.label.toLowerCase()} session is ready for its first instruction. Confirm the academic context above before working with student-specific material.` : "Create a focused workspace for academic planning, course review or student report analysis. Your context stays explicit."}</p>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-3">
+            {!activeSession && <div className="grid gap-3 md:grid-cols-3">
               {suggestions.map((item, index) => {
                 const Icon = sessionKinds[index].icon;
                 return <button key={item.title} onClick={() => { startSession(sessionKinds[index].id); setPrompt(item.prompt); }} className="group rounded-xl border border-border bg-background p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
@@ -170,7 +170,7 @@ export default function GriffinWorkspace() {
                   <span className="mt-1.5 block text-xs leading-5 text-muted-foreground">{sessionKinds[index].description}</span>
                 </button>;
               })}
-            </div>
+            </div>}
 
             <Card className="mt-6 border-border/90 p-3 shadow-none sm:p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
