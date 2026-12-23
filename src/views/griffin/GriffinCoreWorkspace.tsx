@@ -120,7 +120,6 @@ export default function GriffinCoreWorkspace() {
       if (valid[0]) {
         setCurriculumFile(valid[0]);
         setCurriculum(null);
-    setCurriculumPreview(null);
         setCurriculumPreview(null);
       }
       if (files.length > 1) setNotice("One curriculum PDF is supported per evaluation. The first valid file was selected.");
@@ -234,6 +233,7 @@ export default function GriffinCoreWorkspace() {
     abortRef.current?.abort();
     setWorkspaceId(null);
     setCurriculum(null);
+    setCurriculumPreview(null);
     setReports([]);
     setJobId(null);
     setResults(null);
