@@ -67,3 +67,10 @@ GRIFFIN_API_KEY=<server-side-provider-key>
 - PDF extension, MIME type and file signature are checked before forwarding.
 - Griffin performs document parsing and evaluation. Kairos does not infer page counts, topics, scores or evidence from filenames.
 - Evaluation results are only shown after Griffin returns a completed job and result payload.
+
+## Role-aware submission rules
+
+- Students can submit only one report, and Kairos supplies the authenticated student's name rather than accepting an arbitrary candidate label.
+- Faculty, institution administrators and platform administrators can submit batch reports (up to 30).
+- Batch uploads do not apply one candidate name to every report; Griffin identifies each report independently.
+- These rules are enforced in the Kairos API as well as reflected in the interface.
