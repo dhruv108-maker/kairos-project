@@ -29,8 +29,13 @@ class GriffinInferenceClient:
         self.timeout = httpx.Timeout(read_timeout, connect=connect_timeout)
         self.transport = transport
 
-    def _headers(self, *, user_token: str | None = None, accept: str = "application/json") -> dict[str, str]:
-        headers = {"Accept": accept, "x-api-key": self.api_key}
+    def _headers(
+        self, *, user_token: str | None = None,
+        accept: str = "application/json", include_api_key: bool = True,
+    ) -> dict[str, str]:
+        headers = {"Accept": accept}
+        if include_api_key:
+            headers["x-api-key"] = self.api_key
         if user_token:
             headers["Authorization"] = f"Bearer {user_token}"
         return headers
@@ -41,6 +46,7 @@ class GriffinInferenceClient:
         path: str,
         *,
         user_token: str | None = None,
+        include_api_key: bool = True,
         **kwargs: Any,
     ) -> Any:
         try:
