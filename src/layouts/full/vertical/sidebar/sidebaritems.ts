@@ -33,7 +33,8 @@ export interface MenuItem {
 const recruiterRoles: KairosRole[] = ["EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN", "ADMIN"];
 const studentRoles: KairosRole[] = ["STUDENT"];
 const internshipRoles: KairosRole[] = ["STUDENT", "FACULTY", "INDUSTRY_MENTOR", "INSTITUTION_ADMIN", "ADMIN"];
-const griffinCoreRoles: KairosRole[] = ["STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"];\nconst griffinChatRoles: KairosRole[] = ["ADMIN", "PLATFORM_ADMIN"];
+const griffinCoreRoles: KairosRole[] = ["STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"];
+const griffinChatRoles: KairosRole[] = ["ADMIN", "PLATFORM_ADMIN"];
 
 const sidebarItems: MenuItem[] = [
   {
