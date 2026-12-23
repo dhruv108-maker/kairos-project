@@ -160,8 +160,8 @@ export default function GriffinCoreWorkspace() {
       setReportFiles((previous) => {
         const additions = valid.filter((file) => !previous.some((item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified));
         const merged = [...previous, ...additions];
-        if (merged.length > MAX_REPORTS) setNotice(`A maximum of ${MAX_REPORTS} reports can be evaluated in one batch.`);
-        return merged.slice(0, MAX_REPORTS);
+        if (merged.length > maxReportsForRole) setNotice(studentOnly ? "Student accounts can submit only their own report." : `A maximum of ${maxReportsForRole} reports can be evaluated in one batch.`);
+        return merged.slice(0, maxReportsForRole);
       });
     }
   };
@@ -365,7 +365,7 @@ export default function GriffinCoreWorkspace() {
                 </label>
                 {(reportFiles.length > 0 || reports.length > 0) && (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{reports.length ? "Reports uploaded to Griffin" : "Selected reports"}</span><span>{reports.length || reportFiles.length} / {MAX_REPORTS}</span></div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{reports.length ? "Reports uploaded to Griffin" : "Selected reports"}</span><span>{reports.length || reportFiles.length} / {maxReportsForRole}</span></div>
                     {(reports.length ? reports : reportFiles).map((item) => {
                       const name = "filename" in item ? item.filename : item.name;
                       const key = "id" in item ? item.id : `${item.name}-${item.lastModified}`;
