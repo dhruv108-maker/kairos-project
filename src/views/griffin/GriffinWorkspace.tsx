@@ -7,6 +7,28 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 
 type SessionKind = "curriculum" | "course-review" | "report-analysis";
 type Session = { id: string; title: string; kind: SessionKind; updatedAt: string };
@@ -109,13 +131,17 @@ export default function GriffinWorkspace() {
           <Button className="w-full justify-start gap-2" onClick={() => startSession()}><Plus className="h-4 w-4" /> New session</Button>
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sessions" aria-label="Search sessions" className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs outline-none transition focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
+            <InputGroup className="h-9 bg-background">
+              <InputGroupAddon><Search className="h-3.5 w-3.5" /></InputGroupAddon>
+              <input data-slot="input-group-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sessions" aria-label="Search sessions" className="h-full min-w-0 flex-1 bg-transparent pr-2 text-xs outline-none placeholder:text-muted-foreground" />
+            </InputGroup>
           </div>
         </div>
 
         <div className="px-3 pb-2 pt-1">
           <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Recent sessions</p>
-          <div className="mt-2 space-y-1">
+          <ScrollArea className="mt-2 max-h-[38vh] xl:max-h-[calc(100vh-21rem)]">
+          <div className="space-y-1 pr-2">
             {filteredSessions.length ? filteredSessions.map((session) => (
               <button key={session.id} onClick={() => { setActiveSessionId(session.id); setSessionKind(session.kind); setNotice(""); }} className={`group flex w-full items-start gap-2 rounded-lg px-2.5 py-2.5 text-left transition ${activeSessionId === session.id ? "bg-primary/8 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                 <MessageSquarePlus className="mt-0.5 h-4 w-4 shrink-0" />
@@ -123,6 +149,7 @@ export default function GriffinWorkspace() {
               </button>
             )) : <p className="px-2.5 py-4 text-xs leading-5 text-muted-foreground">{sessions.length ? "No sessions match your search." : "Your conversations will appear here when sessions are connected to Kairos."}</p>}
           </div>
+          </ScrollArea>
         </div>
 
         <div className="mt-auto border-t border-border p-3">
@@ -145,21 +172,32 @@ export default function GriffinWorkspace() {
         <div className="border-b border-border bg-muted/10 px-5 py-3 sm:px-7">
           <div className="mb-2 flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-muted-foreground" /><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Academic context</span><span className="text-[10px] text-muted-foreground">· Context catalogue connection pending</span></div>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="min-w-0"><span className="sr-only">Institution</span><select disabled value={institution} onChange={(event) => setInstitution(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select institution</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Programme</span><select disabled value={programme} onChange={(event) => setProgramme(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select programme</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Course</span><select disabled value={course} onChange={(event) => setCourse(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select course</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Semester</span><select disabled value={semester} onChange={(event) => setSemester(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select semester</option></select></label>
+            {[
+              ["Institution", institution, setInstitution],
+              ["Programme", programme, setProgramme],
+              ["Course", course, setCourse],
+              ["Semester", semester, setSemester],
+            ].map(([label, value]) => (
+              <Select key={String(label)} disabled value={String(value)} onValueChange={() => undefined}>
+                <SelectTrigger size="sm" className="w-full bg-muted/40 text-xs"><SelectValue placeholder={`Select ${String(label).toLowerCase()}`} /></SelectTrigger>
+                <SelectContent><SelectItem value="unavailable">Unavailable until context API is connected</SelectItem></SelectContent>
+              </Select>
+            ))}
           </div>
         </div>
 
         <div className="flex flex-1 flex-col items-center justify-center px-5 py-12 sm:px-8">
           <div className="w-full max-w-3xl">
-            <div className="mx-auto mb-8 max-w-xl text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/15 bg-primary/5 text-primary"><Sparkles className="h-6 w-6" /></div>
-              <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Kairos intelligence</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{activeSession ? "Your workspace is ready" : "Where would you like to begin?"}</h2>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">{activeSession ? `This ${selectedKind.label.toLowerCase()} session is ready for its first instruction. Confirm the academic context above before working with student-specific material.` : "Create a focused workspace for academic planning, course review or student report analysis. Your context stays explicit."}</p>
-            </div>
+            <Empty className="mb-7 gap-3 border-0 p-0">
+              <EmptyHeader className="max-w-xl gap-2">
+                <EmptyMedia variant="icon" className="mb-1 size-14 rounded-2xl border border-primary/15 bg-primary/5 text-primary [&_svg]:size-6">
+                  <Sparkles />
+                </EmptyMedia>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Kairos intelligence</p>
+                <EmptyTitle className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{activeSession ? "Your workspace is ready" : "Where would you like to begin?"}</EmptyTitle>
+                <EmptyDescription className="max-w-lg text-sm leading-6">{activeSession ? `This ${selectedKind.label.toLowerCase()} session is ready for its first instruction. Confirm the academic context above before working with student-specific material.` : "Create a focused workspace for academic planning, course review or student report analysis. Your context stays explicit."}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
 
             {!activeSession && <div className="grid gap-3 md:grid-cols-3">
               {suggestions.map((item, index) => {
@@ -175,25 +213,29 @@ export default function GriffinWorkspace() {
             <Card className="mt-6 border-border/90 p-3 shadow-none sm:p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="flex items-center gap-2"><KindIcon className="h-4 w-4 text-primary" /><span className="text-xs font-semibold">{selectedKind.label}</span></div>
-                <select aria-label="Workspace type" value={sessionKind} onChange={(event) => changeSessionKind(event.target.value as SessionKind)} className="h-8 rounded-md border border-border bg-background px-2 text-[11px] text-muted-foreground outline-none focus:border-primary/50">
-                  {sessionKinds.map((kind) => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
-                </select>
+                <Select value={sessionKind} onValueChange={(value) => changeSessionKind(value as SessionKind)}>
+                  <SelectTrigger size="sm" aria-label="Workspace type" className="w-auto min-w-48 bg-background text-[11px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {sessionKinds.map((kind) => <SelectItem key={kind.id} value={kind.id}>{kind.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <form onSubmit={submitPrompt}>
-                <textarea value={prompt} onChange={(event) => { setPrompt(event.target.value); setNotice(""); }} rows={3} placeholder="Describe what you want to work on…" className="min-h-24 w-full resize-y border-0 bg-transparent px-1 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground/70" />
-                {attachments.length > 0 && <div className="flex flex-wrap gap-2 border-t border-border px-1 py-3">{attachments.map(({ id, file }) => <span key={id} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-[11px]"><FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="max-w-40 truncate">{file.name}</span><button type="button" onClick={() => removeAttachment(id)} aria-label={`Remove ${file.name}`}><X className="h-3 w-3" /></button></span>)}</div>}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                  <div className="flex items-center gap-1">
+                <InputGroup className="h-auto min-h-32 flex-col items-stretch rounded-xl border-border bg-background px-3 pt-2 shadow-none focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10">
+                  <InputGroupTextarea value={prompt} onChange={(event) => { setPrompt(event.target.value); setNotice(""); }} rows={3} placeholder="Describe what you want to work on…" aria-label="Message Griffin" className="min-h-20 w-full px-1 text-sm leading-6" />
+                  {attachments.length > 0 && <div className="flex flex-wrap gap-2 border-t border-border px-1 py-3">{attachments.map(({ id, file }) => <span key={id} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-[11px]"><FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="max-w-40 truncate">{file.name}</span><button type="button" onClick={() => removeAttachment(id)} aria-label={`Remove ${file.name}`}><X className="h-3 w-3" /></button></span>)}</div>}
+                  <InputGroupAddon align="block-end" className="border-t border-border px-0 pt-2">
                     <input ref={fileInput} type="file" multiple className="hidden" onChange={chooseFiles} />
-                    <Button type="button" size="sm" variant="ghost" className="h-8 gap-2 px-2 text-xs text-muted-foreground" onClick={() => fileInput.current?.click()}><Paperclip className="h-3.5 w-3.5" /> Attach files</Button>
-                    <span className="hidden text-[10px] text-muted-foreground sm:inline">Local file selection preview only · upload not connected</span>
-                  </div>
-                  <Button type="submit" size="sm" className="h-9 gap-2 px-4" disabled={!prompt.trim()}><span>Send</span><ArrowUp className="h-3.5 w-3.5" /></Button>
-                </div>
+                    <InputGroupButton type="button" size="icon-sm" variant="outline" aria-label="Attach files" onClick={() => fileInput.current?.click()}><Paperclip className="h-4 w-4" /></InputGroupButton>
+                    <span className="ml-1 hidden text-[10px] text-muted-foreground sm:inline">Local file preview · upload not connected</span>
+                    <InputGroupButton type="submit" size="icon-sm" variant="default" disabled={!prompt.trim()} className="ml-auto" aria-label="Send message"><ArrowUp className="h-4 w-4" /></InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </form>
               {notice && <p role="status" className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-5 text-amber-800 dark:text-amber-300">{notice}</p>}
             </Card>
 
+            <Separator className="mt-5" />
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><Check className="h-3 w-3" /> Kairos-controlled context</span>
               <span className="inline-flex items-center gap-1.5"><FolderOpen className="h-3 w-3" /> Document-aware workflow planned</span>
