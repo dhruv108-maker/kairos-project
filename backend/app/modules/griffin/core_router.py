@@ -1,24 +1,22 @@
-"""Authenticated Griffin Core report-evaluation proxy.
-
-The browser only talks to Kairos. Griffin credentials remain server-side.
-The upstream paths mirror the Griffin Studio main-branch API contract.
-"""
+"""Authenticated Kairos proxy for Griffin curriculum and report evaluation."""
 from __future__ import annotations
 
 import json
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials
 
-from app.api.dependencies import CurrentAccount, DbSession, account_roles
+from app.api.dependencies import CurrentAccount, DbSession, account_roles, bearer_scheme
 from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 
 router = APIRouter(prefix="/griffin/core", tags=["Griffin Core"])
 
 CORE_ROLES = {"STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}
-MAX_REPORT_BYTES = 25 * 1024 * 1024
+MAX_FILE_BYTES = 25 * 1024 * 1024
+MAX_REPORT_COUNT = 30
 
 
 async def _authorise(account: CurrentAccount, db: DbSession) -> None:
@@ -47,50 +45,146 @@ def _upstream_error(exc: GriffinInferenceError) -> HTTPException:
     return HTTPException(status_code=502, detail=str(exc))
 
 
-@router.post("/reports", status_code=201)
-async def upload_report(
-    account: CurrentAccount,
-    db: DbSession,
-    file: UploadFile = File(...),
+def _token(credentials: HTTPAuthorizationCredentials | None) -> str:
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(status_code=401, detail="Kairos session token is required")
+    return credentials.credentials
+
+
+async def _read_pdf(file: UploadFile) -> tuple[str, bytes]:
+    filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail="Only PDF documents are accepted")
+    if file.content_type not in {"application/pdf", "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="The uploaded document must be a PDF")
+    content = await file.read(MAX_FILE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail=f"{filename} is empty")
+    if len(content) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail=f"{filename} exceeds the 25 MB limit")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=415, detail=f"{filename} is not a valid PDF")
+    return filename, content
+
+
+@router.post("/workspaces", status_code=201)
+async def create_workspace(
+    title: str = Form("New academic evaluation"),
+    account: CurrentAccount = None,
+    db: DbSession = None,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
-    filename = (file.filename or "").strip()
-    if not filename.lower().endswith(".pdf") or file.content_type not in {"application/pdf", "application/octet-stream"}:
-        raise HTTPException(status_code=415, detail="Only PDF reports are accepted")
-    content = await file.read(MAX_REPORT_BYTES + 1)
-    if not content:
-        raise HTTPException(status_code=400, detail="The uploaded report is empty")
-    if len(content) > MAX_REPORT_BYTES:
-        raise HTTPException(status_code=413, detail="The PDF report exceeds the 25 MB limit")
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF document")
     try:
-        return await _client().upload_report(filename, "application/pdf", content)
+        return await _client().create_workspace(title.strip()[:255], user_token=_token(credentials))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
 
-@router.post("/evaluate/{job_id}")
-async def start_evaluation(job_id: str, account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+@router.post("/curriculum", status_code=201)
+async def upload_curriculum(
+    workspace_id: str = Form(...),
+    title: str = Form("Curriculum"),
+    file: UploadFile = File(...),
+    account: CurrentAccount = None,
+    db: DbSession = None,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    await _authorise(account, db)
+    filename, content = await _read_pdf(file)
+    try:
+        return await _client().upload_curriculum(
+            workspace_id, title.strip()[:255] or filename, filename, content,
+            user_token=_token(credentials),
+        )
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+
+
+@router.post("/reports", status_code=201)
+async def upload_reports(
+    workspace_id: str = Form(...),
+    student_name: str | None = Form(None),
+    files: list[UploadFile] = File(...),
+    account: CurrentAccount = None,
+    db: DbSession = None,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    await _authorise(account, db)
+    if not files or len(files) > MAX_REPORT_COUNT:
+        raise HTTPException(status_code=422, detail=f"Upload between 1 and {MAX_REPORT_COUNT} report PDFs")
+    prepared = [await _read_pdf(item) for item in files]
+    if sum(len(content) for _, content in prepared) > 100 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Combined report uploads exceed 100 MB")
+    try:
+        uploaded = await _client().upload_reports(
+            workspace_id, prepared, student_name=student_name,
+            user_token=_token(credentials),
+        )
+        return {"items": uploaded, "count": len(uploaded)}
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+
+
+@router.post("/evaluations", status_code=202)
+async def start_evaluation(
+    workspace_id: str = Form(...),
+    report_ids: list[str] = Form(...),
+    account: CurrentAccount = None,
+    db: DbSession = None,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    await _authorise(account, db)
+    if not report_ids or len(report_ids) > MAX_REPORT_COUNT:
+        raise HTTPException(status_code=422, detail="Select at least one and no more than 30 uploaded reports")
+    try:
+        return await _client().start_workspace_evaluation(
+            workspace_id, report_ids, user_token=_token(credentials),
+        )
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+
+
+@router.get("/evaluations/{job_id}/status")
+async def evaluation_status(
+    job_id: str, account: CurrentAccount, db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().start_evaluation(job_id)
+        return await _client().evaluation_status(job_id, user_token=_token(credentials))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
 
-@router.get("/evaluate/{job_id}/events")
-async def evaluation_events(job_id: str, account: CurrentAccount, db: DbSession) -> StreamingResponse:
+@router.get("/evaluations/{job_id}/logs")
+async def evaluation_logs(
+    job_id: str, account: CurrentAccount, db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    await _authorise(account, db)
+    try:
+        return await _client().evaluation_logs(job_id, user_token=_token(credentials))
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+
+
+@router.get("/evaluations/{job_id}/stream")
+async def evaluation_stream(
+    job_id: str, account: CurrentAccount, db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> StreamingResponse:
     await _authorise(account, db)
     client = _client()
+    token = _token(credentials)
 
     async def stream():
         try:
-            async for chunk in client.evaluation_events(job_id):
+            async for chunk in client.evaluation_events(job_id, user_token=token):
                 yield chunk
         except GriffinInferenceError as exc:
-            payload = json.dumps({"step": "error", "progress": 0, "detail": str(exc)})
-            yield f"event: error\ndata: {payload}\n\n".encode()
+            payload = json.dumps({"status": "FAILED", "detail": str(exc)})
+            yield f"event: error\\ndata: {payload}\\n\\n".encode()
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={
         "Cache-Control": "no-cache",
@@ -98,10 +192,13 @@ async def evaluation_events(job_id: str, account: CurrentAccount, db: DbSession)
     })
 
 
-@router.get("/results/{job_id}")
-async def evaluation_results(job_id: str, account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+@router.get("/evaluations/{job_id}/results")
+async def evaluation_results(
+    job_id: str, account: CurrentAccount, db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().results(job_id)
+        return await _client().evaluation_results(job_id, user_token=_token(credentials))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
