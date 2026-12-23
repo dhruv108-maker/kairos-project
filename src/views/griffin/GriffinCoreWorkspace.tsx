@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/auth/AuthContext";
 import {
   griffinApi,
   type GriffinCurriculumResponse,
@@ -81,6 +82,10 @@ export default function GriffinCoreWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
   const curriculumInput = useRef<HTMLInputElement>(null);
   const reportsInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (studentOnly && account?.full_name) setStudentName(account.full_name);
+  }, [studentOnly, account?.full_name]);
 
   useEffect(() => {
     let active = true;
@@ -212,7 +217,7 @@ export default function GriffinCoreWorkspace() {
       if (!activeReports.length) {
         setPhase("reports");
         setStep(`Uploading ${reportFiles.length} student report${reportFiles.length === 1 ? "" : "s"}`);
-        const uploaded = await griffinApi.uploadReports(activeWorkspaceId, reportFiles, studentName);
+        const uploaded = await griffinApi.uploadReports(activeWorkspaceId, reportFiles, studentOnly ? account?.full_name : studentName);
         if (!uploaded.items?.length) throw new Error("Griffin did not return uploaded report records.");
         activeReports = uploaded.items;
         setReports(activeReports);
@@ -317,7 +322,7 @@ export default function GriffinCoreWorkspace() {
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-title" className="text-sm font-medium">Evaluation title <span className="text-destructive">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science curriculum alignment" disabled={Boolean(workspaceId)} /></div>
                 <div className="space-y-2"><label htmlFor="griffin-institution" className="text-sm font-medium">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" /></div>
-                <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} placeholder="Candidate name for report labels" /></div>
+                <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly} placeholder="Candidate name for report labels" /></div>
               </CardContent>
             </Card>
 
@@ -353,10 +358,10 @@ export default function GriffinCoreWorkspace() {
               <CardContent className="space-y-4">
                 <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("reports"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "reports")}
                   className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors ${dragTarget === "reports" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"}`}>
-                  <input ref={reportsInput} type="file" accept=".pdf,application/pdf" multiple className="sr-only" onChange={onReportsChange} />
+                  <input ref={reportsInput} type="file" accept=".pdf,application/pdf" multiple={!studentOnly} className="sr-only" onChange={onReportsChange} />
                   <UploadCloud className="mb-2 size-6 text-muted-foreground" />
                   <span className="text-sm font-medium">Drop report PDFs or browse multiple files</span>
-                  <span className="mt-1 text-xs text-muted-foreground">Up to 30 reports · 25 MB each · 100 MB combined</span>
+                  <span className="mt-1 text-xs text-muted-foreground">{studentOnly ? "One personal report only · 25 MB maximum" : "Up to 30 reports · 25 MB each · 100 MB combined"}</span>
                 </label>
                 {(reportFiles.length > 0 || reports.length > 0) && (
                   <div className="space-y-2">
