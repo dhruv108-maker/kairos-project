@@ -49,6 +49,19 @@ class Settings(BaseSettings):
     VERIFICO_BASE_URL: str = "https://api.theverifico.com"
     VERIFICO_API: SecretStr | None = None
 
+    # Griffin remains disabled by default. The live provider is deliberately
+    # not selectable until Griffin publishes the specialised matching and
+    # report-evaluation contract required by Kairos.
+    GRIFFIN_ENABLED: bool = False
+    GRIFFIN_PROVIDER: str = "disabled"
+    GRIFFIN_BASE_URL: str | None = None
+    GRIFFIN_API_KEY: SecretStr | None = None
+    GRIFFIN_CONNECT_TIMEOUT_SECONDS: float = 5.0
+    GRIFFIN_READ_TIMEOUT_SECONDS: float = 120.0
+    GRIFFIN_MAX_RETRIES: int = 2
+    GRIFFIN_JOB_MATCHING_ENABLED: bool = False
+    GRIFFIN_REPORT_EVALUATION_ENABLED: bool = False
+
     JWT_SECRET_KEY: SecretStr
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
