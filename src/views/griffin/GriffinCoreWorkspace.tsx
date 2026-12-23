@@ -59,7 +59,7 @@ export default function GriffinCoreWorkspace() {
 
   useEffect(() => {
     let active = true;
-    griffinApi.status().then(() => { if (active) setConnected(true); })
+    griffinApi.coreStatus().then((health) => { if (active) setConnected(health.available); })
       .catch(() => { if (active) setConnected(false); });
     return () => { active = false; abortRef.current?.abort(); };
   }, []);
@@ -102,7 +102,7 @@ export default function GriffinCoreWorkspace() {
     { label: "Evaluation details", done: Boolean(title.trim()) },
     { label: "Curriculum PDF", done: Boolean(curriculum || curriculumFile) },
     { label: "At least one report PDF", done: reports.length > 0 || reportFiles.length > 0 },
-    { label: "Griffin service reachable", done: connected === true },
+    { label: "Griffin Academic API ready", done: connected === true },
   ], [title, curriculum, curriculumFile, reports, reportFiles, connected]);
 
   const acceptFiles = (files: File[], kind: "curriculum" | "reports") => {
@@ -271,7 +271,7 @@ export default function GriffinCoreWorkspace() {
         </div>
         <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
           <span className={`size-2 rounded-full ${connected ? "bg-emerald-500" : connected === false ? "bg-rose-500" : "bg-amber-500"}`} />
-          {connected === true ? "Inference service reachable" : connected === false ? "Inference service unavailable" : "Checking inference service"}
+          {connected === true ? "Griffin Academic API ready" : connected === false ? "Griffin Academic API unavailable" : "Checking Griffin Academic API"}
         </div>
       </header>
 
