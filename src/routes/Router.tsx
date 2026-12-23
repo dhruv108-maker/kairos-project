@@ -42,6 +42,8 @@ const StudentPerformancePage = Loadable(lazy(() => import('../views/pages/Studen
 const DuringInternshipPage = Loadable(lazy(() => import('../views/internships/DuringInternshipPage')));
 const SettingsPage = Loadable(lazy(() => import('../views/settings/SettingsPage')));
 const GriffinWorkspace = Loadable(lazy(() => import('../views/griffin/GriffinWorkspace')));
+const GriffinCoreWorkspace = Loadable(lazy(() => import("../views/griffin/GriffinCoreWorkspace")));
+
 
 // icons
 const SolarIcon = Loadable(lazy(() => import('../views/icons/iconify')));
@@ -79,6 +81,7 @@ const Router = [
       { path: '/pages/user-profile', element: <UserProfilePage /> },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/griffin', element: <GriffinWorkspace /> },
+      { path: '/griffin/core', element: <GriffinCoreWorkspace /> },
       { path: '/student/profile', element: <StudentProfilePage /> },
       { path: '/student/applications', element: <ApplicationTrackerPage /> },
       { path: '/faculty/applications', element: <ApplicationTrackerPage /> },
