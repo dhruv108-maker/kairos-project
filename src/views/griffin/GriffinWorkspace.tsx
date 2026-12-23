@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "rea
 import {
   ArrowUp, BookOpen, BrainCircuit, Check, ChevronDown, FileText, FolderOpen,
   GraduationCap, Layers3, MessageSquarePlus, Paperclip, Plus, Search, Sparkles,
-  Trash2, X,
+  X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
