@@ -892,7 +892,7 @@ async def _issue_access_token(account: Account) -> str:
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(payload: LoginRequest, db: DbSession, response: Response) -> AuthResponse:
+async def login(payload: LoginRequest, db: DbSession, response: Response | None = None) -> AuthResponse:
     account = await IdentityService(db).get_account_by_email(payload.email)
     if (
         account is None or not verify_password(payload.password, account.password_hash)
@@ -910,7 +910,8 @@ async def login(payload: LoginRequest, db: DbSession, response: Response) -> Aut
     ))
     account.last_login_at = now
     await db.commit()
-    _set_refresh_cookie(response, refresh_token)
+    if response is not None:
+        _set_refresh_cookie(response, refresh_token)
     return AuthResponse(
         access_token=await _issue_access_token(account),
         expires_in=ACCESS_TOKEN_SECONDS, account=await _account_public(db, account),
