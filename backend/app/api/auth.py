@@ -892,7 +892,7 @@ async def _issue_access_token(account: Account) -> str:
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(payload: LoginRequest, db: DbSession, response: Response | None = None) -> AuthResponse:
+async def login(payload: LoginRequest, db: DbSession, response: Response = None) -> AuthResponse:
     account = await IdentityService(db).get_account_by_email(payload.email)
     if (
         account is None or not verify_password(payload.password, account.password_hash)
