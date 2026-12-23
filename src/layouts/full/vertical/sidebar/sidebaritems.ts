@@ -45,8 +45,8 @@ const sidebarItems: MenuItem[] = [
   {
     heading: "Intelligence",
     items: [
-            { id: "griffin-core", name: "Griffin Core", icon: BrainCircuit, roles: griffinRoles, url: "/griffin/core" },
-      { id: "griffin-workspace", name: "Griffin Chat", icon: BrainCircuit, roles: griffinRoles, url: "/griffin" },
+      { id: "griffin-core", name: "Griffin", icon: BrainCircuit, roles: griffinCoreRoles, url: "/griffin/core" },
+      { id: "griffin-workspace", name: "Griffin Chat (Admin)", icon: BrainCircuit, roles: griffinChatRoles, url: "/griffin" },
     ],
   },
   {
