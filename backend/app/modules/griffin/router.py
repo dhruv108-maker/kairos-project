@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from app.api.dependencies import CurrentAccount
+from app.api.dependencies import CurrentAccount, DbSession, require_role
 from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 
@@ -52,7 +52,10 @@ async def griffin_models(_: CurrentAccount) -> dict[str, Any]:
         raise _upstream_error(exc) from exc
 
 @router.post("/chat")
-async def griffin_chat(body: ChatRequest, _: CurrentAccount) -> dict[str, Any]:
+async def griffin_chat(body: ChatRequest, account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+    roles = await __import__("app.api.dependencies", fromlist=["account_roles"]).account_roles(db, account.id)
+    if not any(role in {"ADMIN", "PLATFORM_ADMIN"} for role in roles):
+        raise HTTPException(status_code=403, detail="Griffin Chat is restricted to administrators")
     payload = {"messages": [item.model_dump() for item in body.messages],
                "temperature": body.temperature, "max_tokens": body.max_tokens}
     model = getattr(settings, "GRIFFIN_MODEL_ID", None)
