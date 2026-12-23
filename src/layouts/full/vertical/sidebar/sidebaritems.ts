@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpen, Bookmark, BriefcaseBusiness, ClipboardList, FileText, House,
+  Activity, BookOpen, Bookmark, BrainCircuit, BriefcaseBusiness, ClipboardList, FileText, House,
   LayoutDashboard, NotebookTabs, Settings, Settings2, ShieldCheck, Ticket, UserRound, Users, GraduationCap,
   type LucideIcon,
 } from "lucide-react";
@@ -33,12 +33,19 @@ export interface MenuItem {
 const recruiterRoles: KairosRole[] = ["EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN", "ADMIN"];
 const studentRoles: KairosRole[] = ["STUDENT"];
 const internshipRoles: KairosRole[] = ["STUDENT", "FACULTY", "INDUSTRY_MENTOR", "INSTITUTION_ADMIN", "ADMIN"];
+const griffinRoles: KairosRole[] = ["STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"];
 
 const sidebarItems: MenuItem[] = [
   {
     heading: "Workspace",
     items: [
       { id: "overview", name: "Overview", icon: House, url: "/" },
+    ],
+  },
+  {
+    heading: "Intelligence",
+    items: [
+      { id: "griffin-workspace", name: "Griffin", icon: BrainCircuit, roles: griffinRoles, url: "/griffin" },
     ],
   },
   {
