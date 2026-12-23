@@ -90,7 +90,7 @@ async def evaluation_events(job_id: str, account: CurrentAccount, db: DbSession)
                 yield chunk
         except GriffinInferenceError as exc:
             payload = json.dumps({"step": "error", "progress": 0, "detail": str(exc)})
-            yield f"event: error\\ndata: {payload}\\n\\n".encode()
+            yield f"event: error\ndata: {payload}\n\n".encode()
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={
         "Cache-Control": "no-cache",
