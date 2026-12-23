@@ -123,6 +123,12 @@ class GriffinInferenceClient:
         except ValueError as exc:
             raise GriffinInferenceError("Griffin returned invalid curriculum metadata") from exc
 
+    async def curriculum_preview(self, curriculum_id: str, *, user_token: str) -> dict[str, Any]:
+        return await self._request(
+            "GET", f"/api/v1/curriculum/{quote(curriculum_id, safe='')}/preview",
+            user_token=user_token,
+        )
+
     async def upload_reports(
         self, workspace_id: str, files: list[tuple[str, bytes]], *,
         student_name: str | None, user_token: str,
