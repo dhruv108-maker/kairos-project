@@ -26,6 +26,7 @@ pytest -q
 - `GET /ready` readiness/configuration.
 - `GET /api/v1/griffin/status` Griffin health/readiness/version.
 - `GET /api/v1/griffin/models` model discovery.
+- `GET /api/v1/griffin/capabilities` explicit generic/specialised capability declaration.
 - `POST /api/v1/griffin/chat` generic chat completion.
 
 All `/api/v1/griffin/*` routes require `X-Kairos-API-Key`. This is an initial service-to-service gate, not a replacement for Kairos user authentication, tenant isolation or role-based authorisation. Before exposing it to real users, integrate the dependency with Kairos's real identity/session system or put it behind a trusted authenticated BFF. Never put this shared key in a Vite variable or browser bundle.
