@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+import json
 import httpx
 from pydantic import SecretStr
 
@@ -67,7 +68,7 @@ class GriffinInferenceClient:
     ) -> dict[str, Any]:
         data = {"document_type": document_type}
         if options:
-            data["options"] = __import__("json").dumps(options)
+            data["options"] = json.dumps(options)
         return await self._request(
             "POST", "/v1/documents/parse",
             files={"file": (filename, content, mime_type)}, data=data,
