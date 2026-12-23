@@ -11,6 +11,7 @@ from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, S
 from app.models.institutions import Institution, InstitutionMembership, InstitutionInvitation
 from app.models.institution_domains import InstitutionDomain
 from app.models.mentorship import FacultyStudentMentorship
+from app.models.student_application_tracker import StudentApplicationTracker
 from app.models.audit import AuditEvent
 from app.models.employers import EmployerOrganization, EmployerMembership, EmployerInvitation, RecruitmentInterview, RecruitmentOffer
 from app.models.recruitment import RecruitmentDrive, RecruitmentDriveProgrammeTarget, RecruitmentDriveCohortTarget, RecruitmentDriveGraduationYearTarget, RecruitmentDriveParticipation, RecruitmentDriveOpportunity
@@ -29,7 +30,7 @@ __all__ = [
     "GriffinResultSnapshot", "EvaluationWorkflow", "EvaluationStageResult",
     "FinalEvaluationOutcome", "LearningOutcome", "CurriculumMappingVersion", "CurriculumMappingItem", "AssessmentRubric", "AssessmentRubricCriterion", "BlindAssessmentAssignment", "BlindAssessmentScore", "BlindAssessmentScoreRevision", "InternshipGradingPolicy", "OfficialInternshipResult", "OfficialInternshipResultHistory", "Team", "TeamMembership", "AssessmentCampaign",
     "FacultyAssessmentAssignment", "StudentAcademicRecord", "StudentPortfolioEntry",
-    "StudentResume", "Institution", "InstitutionMembership", "InstitutionInvitation", "InstitutionDomain", "FacultyStudentMentorship", "AuditEvent",
+    "StudentResume", "Institution", "InstitutionMembership", "InstitutionInvitation", "InstitutionDomain", "FacultyStudentMentorship", "StudentApplicationTracker", "AuditEvent,"
     "EmployerOrganization", "EmployerMembership", "EmployerInvitation", "RecruitmentInterview", "RecruitmentOffer",
     "RecruitmentDrive", "RecruitmentDriveProgrammeTarget", "RecruitmentDriveCohortTarget",
     "RecruitmentDriveGraduationYearTarget", "RecruitmentDriveParticipation", "RecruitmentDriveOpportunity", "UserPreferences", "SavedJob",
