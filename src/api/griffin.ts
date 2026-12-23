@@ -108,6 +108,7 @@ async function griffinFetch<T>(path: string, init: RequestInit = {}): Promise<T>
 
 export const griffinApi = {
   status: () => apiRequest<Record<string, unknown>>("/griffin/status"),
+  coreStatus: () => griffinFetch<{ available: boolean; engine?: string; database?: string }>("/griffin/core/status"),
   models: () => apiRequest<Record<string, unknown>>("/griffin/models"),
   chat: (payload: GriffinChatRequest) =>
     apiRequest<GriffinChatResponse>("/griffin/chat", {
