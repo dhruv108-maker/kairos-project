@@ -18,6 +18,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
+  InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import {
@@ -47,6 +48,7 @@ const suggestions = [
 ];
 
 const kindLabel = (kind: SessionKind) => sessionKinds.find((item) => item.id === kind)?.label ?? "Griffin session";
+const contextScopes = ["Institution", "Programme", "Course", "Semester"];
 
 export default function GriffinWorkspace() {
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -55,10 +57,6 @@ export default function GriffinWorkspace() {
   const [prompt, setPrompt] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [search, setSearch] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [programme, setProgramme] = useState("");
-  const [course, setCourse] = useState("");
-  const [semester, setSemester] = useState("");
   const [notice, setNotice] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -129,11 +127,10 @@ export default function GriffinWorkspace() {
 
         <div className="p-3">
           <Button className="w-full justify-start gap-2" onClick={() => startSession()}><Plus className="h-4 w-4" /> New session</Button>
-          <div className="relative mt-3">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="mt-3">
             <InputGroup className="h-9 bg-background">
               <InputGroupAddon><Search className="h-3.5 w-3.5" /></InputGroupAddon>
-              <input data-slot="input-group-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sessions" aria-label="Search sessions" className="h-full min-w-0 flex-1 bg-transparent pr-2 text-xs outline-none placeholder:text-muted-foreground" />
+              <InputGroupInput value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sessions" aria-label="Search sessions" className="h-full min-w-0 pr-2 text-xs" />
             </InputGroup>
           </div>
         </div>
@@ -172,14 +169,9 @@ export default function GriffinWorkspace() {
         <div className="border-b border-border bg-muted/10 px-5 py-3 sm:px-7">
           <div className="mb-2 flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-muted-foreground" /><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Academic context</span><span className="text-[10px] text-muted-foreground">· Context catalogue connection pending</span></div>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              ["Institution", institution, setInstitution],
-              ["Programme", programme, setProgramme],
-              ["Course", course, setCourse],
-              ["Semester", semester, setSemester],
-            ].map(([label, value]) => (
-              <Select key={String(label)} disabled value={String(value)} onValueChange={() => undefined}>
-                <SelectTrigger size="sm" className="w-full bg-muted/40 text-xs"><SelectValue placeholder={`Select ${String(label).toLowerCase()}`} /></SelectTrigger>
+            {contextScopes.map((label) => (
+              <Select key={label} disabled value="">
+                <SelectTrigger size="sm" className="w-full bg-muted/40 text-xs"><SelectValue placeholder={`Select ${label.toLowerCase()}`} /></SelectTrigger>
                 <SelectContent><SelectItem value="unavailable">Unavailable until context API is connected</SelectItem></SelectContent>
               </Select>
             ))}
