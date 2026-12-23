@@ -12,7 +12,6 @@ import {
   griffinApi,
   type GriffinCurriculumResponse,
   type GriffinEvaluationEvent,
-  type GriffinEvaluationStatus,
   type GriffinReportResponse,
   type GriffinResultsResponse,
 } from "@/api/griffin";
@@ -49,7 +48,6 @@ export default function GriffinCoreWorkspace() {
   const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);
   const [reports, setReports] = useState<GriffinReportResponse[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [evaluationStatus, setEvaluationStatus] = useState<GriffinEvaluationStatus | null>(null);
   const [results, setResults] = useState<GriffinResultsResponse | null>(null);
   const [notice, setNotice] = useState("");
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -72,7 +70,6 @@ export default function GriffinCoreWorkspace() {
       try {
         const status = await griffinApi.getEvaluationStatus(jobId);
         if (!active) return;
-        setEvaluationStatus(status);
         const nextProgress = asNumber(status.progress_percentage ?? status.progress);
         if (nextProgress !== null) setProgress(Math.max(0, Math.min(100, nextProgress)));
         setStep(status.current_step || "Griffin is processing the evaluation");
@@ -234,7 +231,6 @@ export default function GriffinCoreWorkspace() {
     setCurriculum(null);
     setReports([]);
     setJobId(null);
-    setEvaluationStatus(null);
     setResults(null);
     setEvents([]);
     setProgress(0);
