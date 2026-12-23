@@ -7,6 +7,7 @@ import { cn } from "src/lib/utils";
 import Footer from "./shared/footer/Footer";
 import AadhaarVerificationBanner from "@/components/user-profile/AadhaarVerificationBanner";
 import { useAuth } from "@/context/auth/AuthContext";
+import Aurora from "@/components/Aurora";
 
 type FullLayoutProps = {
   allowAnonymous?: boolean;
@@ -27,17 +28,37 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   return (
     <SidebarProvider defaultOpen={true} style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
       <Sidebar />
-      <SidebarInset className="outline outline-border m-2 rounded-none! overflow-hidden">
-        <Header />
-        <div className="flex flex-1 flex-col gap-4 p-4">
-          <div className={cn("w-full mx-auto", "container")}>
-            {showAadhaarBanner && (
-              <div className="mb-4">
-                <AadhaarVerificationBanner />
-              </div>
-            )}
-            <div className="min-h-[calc(100vh-140px)]"><Outlet /></div>
-            <div className="pt-6"><Footer /></div>
+      <SidebarInset className="relative isolate outline outline-border m-2 rounded-none! overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+          <Aurora
+            colorStops={["#7C6CFF", "#63C8E8", "#B6A0FF"]}
+            amplitude={0.9}
+            blend={0.82}
+            height={0.72}
+            speed={0.24}
+            scale={0.78}
+            glow={0.5}
+            brightness={0.72}
+            layers={3}
+            direction="top"
+            mouseInteraction
+            intro
+            opacity={0.34}
+            lightMode
+          />
+        </div>
+        <div className="relative z-10">
+          <Header />
+          <div className="flex flex-1 flex-col gap-4 p-4">
+            <div className={cn("w-full mx-auto", "container")}>
+              {showAadhaarBanner && (
+                <div className="mb-4">
+                  <AadhaarVerificationBanner />
+                </div>
+              )}
+              <div className="min-h-[calc(100vh-140px)]"><Outlet /></div>
+              <div className="pt-6"><Footer /></div>
+            </div>
           </div>
         </div>
       </SidebarInset>
