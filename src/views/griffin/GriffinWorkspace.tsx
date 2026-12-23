@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  ArrowUp, BookOpen, BrainCircuit, Check, ChevronDown, FileText, FolderOpen,
+  ArrowUp, BookOpen, BrainCircuit, Check, FileText, FolderOpen, ShieldCheck,
   GraduationCap, Layers3, MessageSquarePlus, Paperclip, Plus, Search, Sparkles,
   X,
 } from "lucide-react";
@@ -60,6 +60,15 @@ export default function GriffinWorkspace() {
     setPrompt("");
     setAttachments([]);
     setNotice("");
+  };
+
+  const changeSessionKind = (kind: SessionKind) => {
+    setSessionKind(kind);
+    if (activeSessionId) {
+      setSessions((current) => current.map((session) => session.id === activeSessionId
+        ? { ...session, kind, title: kindLabel(kind) }
+        : session));
+    }
   };
 
   const chooseFiles = (event: ChangeEvent<HTMLInputElement>) => {
@@ -166,7 +175,9 @@ export default function GriffinWorkspace() {
             <Card className="mt-6 border-border/90 p-3 shadow-none sm:p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="flex items-center gap-2"><KindIcon className="h-4 w-4 text-primary" /><span className="text-xs font-semibold">{selectedKind.label}</span></div>
-                <button onClick={() => setSessionKind((current) => sessionKinds[(sessionKinds.findIndex((item) => item.id === current) + 1) % sessionKinds.length].id)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">Change workspace <ChevronDown className="h-3 w-3" /></button>
+                <select aria-label="Workspace type" value={sessionKind} onChange={(event) => changeSessionKind(event.target.value as SessionKind)} className="h-8 rounded-md border border-border bg-background px-2 text-[11px] text-muted-foreground outline-none focus:border-primary/50">
+                  {sessionKinds.map((kind) => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
+                </select>
               </div>
               <form onSubmit={submitPrompt}>
                 <textarea value={prompt} onChange={(event) => { setPrompt(event.target.value); setNotice(""); }} rows={3} placeholder="Describe what you want to work on…" className="min-h-24 w-full resize-y border-0 bg-transparent px-1 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground/70" />
@@ -186,7 +197,7 @@ export default function GriffinWorkspace() {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><Check className="h-3 w-3" /> Kairos-controlled context</span>
               <span className="inline-flex items-center gap-1.5"><FolderOpen className="h-3 w-3" /> Document-aware workflow planned</span>
-              <span className="inline-flex items-center gap-1.5"><ShieldCheckIcon /> Permission-aware by design</span>
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" /> Permission-aware by design</span>
             </div>
           </div>
         </div>
@@ -195,6 +206,3 @@ export default function GriffinWorkspace() {
   );
 }
 
-function ShieldCheckIcon() {
-  return <Check className="h-3 w-3" />;
-}
