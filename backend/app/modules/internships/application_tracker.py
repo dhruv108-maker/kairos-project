@@ -173,7 +173,7 @@ async def mentor_student_applications(account: CurrentAccount, db: DbSession) ->
     portal = await _portal_rows(db, student_ids)
     items = [_portal(app, opportunity, provider, student) for app, opportunity, provider, student in portal]
     items += [{**_tracked(row), "student": profile_map[row.student_profile_id]} for row in manual]
-    return {"items": items, "total": len(items)}
+    return {"items": items, "students": list(profile_map.values()), "total": len(items)}
 
 
 @router.post("/mentor/share", status_code=201)
