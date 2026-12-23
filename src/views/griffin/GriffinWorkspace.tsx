@@ -128,7 +128,7 @@ export default function GriffinWorkspace() {
         <div className="mt-auto border-t border-border p-3">
           <div className="rounded-xl border border-border bg-background p-3">
             <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /><span className="text-[11px] font-medium">Connection not configured</span></div>
-            <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">This workspace is being prepared. No live inference is being presented.</p>
+            <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">Session persistence and live inference are not connected yet.</p>
           </div>
         </div>
       </aside>
@@ -143,12 +143,12 @@ export default function GriffinWorkspace() {
         </header>
 
         <div className="border-b border-border bg-muted/10 px-5 py-3 sm:px-7">
-          <div className="mb-2 flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-muted-foreground" /><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Academic context</span><span className="text-[10px] text-muted-foreground">· Optional until a task requires it</span></div>
+          <div className="mb-2 flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-muted-foreground" /><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Academic context</span><span className="text-[10px] text-muted-foreground">· Context catalogue connection pending</span></div>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="min-w-0"><span className="sr-only">Institution</span><select value={institution} onChange={(event) => setInstitution(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground outline-none focus:border-primary/50"><option value="">Select institution</option><option value="Current institution">Current institution</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Programme</span><select value={programme} onChange={(event) => setProgramme(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground outline-none focus:border-primary/50"><option value="">Select programme</option><option value="Programme context">Programme context</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Course</span><select value={course} onChange={(event) => setCourse(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground outline-none focus:border-primary/50"><option value="">Select course</option><option value="Course context">Course context</option></select></label>
-            <label className="min-w-0"><span className="sr-only">Semester</span><select value={semester} onChange={(event) => setSemester(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground outline-none focus:border-primary/50"><option value="">Select semester</option>{Array.from({ length: 8 }, (_, index) => <option key={index + 1} value={`Semester ${index + 1}`}>Semester {index + 1}</option>)}</select></label>
+            <label className="min-w-0"><span className="sr-only">Institution</span><select disabled value={institution} onChange={(event) => setInstitution(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select institution</option></select></label>
+            <label className="min-w-0"><span className="sr-only">Programme</span><select disabled value={programme} onChange={(event) => setProgramme(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select programme</option></select></label>
+            <label className="min-w-0"><span className="sr-only">Course</span><select disabled value={course} onChange={(event) => setCourse(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select course</option></select></label>
+            <label className="min-w-0"><span className="sr-only">Semester</span><select disabled value={semester} onChange={(event) => setSemester(event.target.value)} className="h-9 w-full rounded-lg border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground outline-none disabled:cursor-not-allowed"><option value="">Select semester</option></select></label>
           </div>
         </div>
 
@@ -186,7 +186,7 @@ export default function GriffinWorkspace() {
                   <div className="flex items-center gap-1">
                     <input ref={fileInput} type="file" multiple className="hidden" onChange={chooseFiles} />
                     <Button type="button" size="sm" variant="ghost" className="h-8 gap-2 px-2 text-xs text-muted-foreground" onClick={() => fileInput.current?.click()}><Paperclip className="h-3.5 w-3.5" /> Attach files</Button>
-                    <span className="hidden text-[10px] text-muted-foreground sm:inline">File processing will be handled by Kairos.</span>
+                    <span className="hidden text-[10px] text-muted-foreground sm:inline">Local file selection preview only · upload not connected</span>
                   </div>
                   <Button type="submit" size="sm" className="h-9 gap-2 px-4" disabled={!prompt.trim()}><span>Send</span><ArrowUp className="h-3.5 w-3.5" /></Button>
                 </div>
