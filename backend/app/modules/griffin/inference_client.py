@@ -1,6 +1,6 @@
 """HTTP client for Griffin's deployed generic inference API."""
 from __future__ import annotations
-from typing import Any
+from typing import Any, AsyncIterator
 import httpx
 from pydantic import SecretStr
 
@@ -51,6 +51,59 @@ class GriffinInferenceClient:
 
     async def version(self) -> dict[str, Any]:
         return await self._request("GET", "/v1/version")
+
+    async def upload_report(self, filename: str, content_type: str, content: bytes) -> dict[str, Any]:
+        headers = {"Accept": "application/json", "x-api-key": self.api_key}
+        try:
+            async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout,
+                                         transport=self.transport, headers=headers) as client:
+                response = await client.post(
+                    "/api/v1/reports",
+                    files={"file": (filename, content, content_type or "application/pdf")},
+                )
+                response.raise_for_status()
+                return response.json()
+        except httpx.TimeoutException as exc:
+            raise GriffinInferenceError("Griffin report upload timed out") from exc
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            if code in (401, 403):
+                message = "Griffin authentication failed"
+            elif code == 404 or code == 405:
+                message = "Griffin report-evaluation API is not available on this deployment"
+            elif code == 429:
+                message = "Griffin rate limit reached"
+            else:
+                message = f"Griffin returned HTTP {code}"
+            raise GriffinInferenceError(message) from exc
+        except httpx.RequestError as exc:
+            raise GriffinInferenceError("Griffin service is unreachable") from exc
+        except ValueError as exc:
+            raise GriffinInferenceError("Griffin returned invalid JSON") from exc
+
+    async def start_evaluation(self, job_id: str) -> dict[str, Any]:
+        return await self._request("POST", f"/api/v1/evaluate/{job_id}")
+
+    async def results(self, job_id: str) -> dict[str, Any]:
+        return await self._request("GET", f"/api/v1/results/{job_id}")
+
+    async def evaluation_events(self, job_id: str) -> AsyncIterator[bytes]:
+        try:
+            async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout,
+                                         transport=self.transport,
+                                         headers={"Accept": "text/event-stream", "x-api-key": self.api_key}) as client:
+                async with client.stream("GET", f"/api/v1/evaluate/{job_id}/events") as response:
+                    response.raise_for_status()
+                    async for chunk in response.aiter_bytes():
+                        yield chunk
+        except httpx.TimeoutException as exc:
+            raise GriffinInferenceError("Griffin evaluation event stream timed out") from exc
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            message = "Griffin evaluation API is not available on this deployment" if code in (404, 405) else f"Griffin returned HTTP {code}"
+            raise GriffinInferenceError(message) from exc
+        except httpx.RequestError as exc:
+            raise GriffinInferenceError("Griffin service is unreachable") from exc
 
     async def chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/v1/chat/completions", json=payload)
