@@ -58,6 +58,11 @@ function asNumber(value: unknown): number | null {
 }
 
 export default function GriffinCoreWorkspace() {
+  const { account } = useAuth();
+  const roleSet = useMemo(() => new Set((account?.roles ?? []).map((role) => role.toUpperCase())), [account]);
+  const canBatchEvaluate = ["FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"].some((role) => roleSet.has(role));
+  const studentOnly = roleSet.has("STUDENT") && !canBatchEvaluate;
+  const maxReportsForRole = studentOnly ? 1 : MAX_REPORTS;
   const [title, setTitle] = useState("Academic Curriculum and Report Evaluation");
   const [institution, setInstitution] = useState("");
   const [studentName, setStudentName] = useState("");
