@@ -69,10 +69,10 @@ async def _read_pdf(file: UploadFile) -> tuple[str, bytes]:
 
 @router.post("/workspaces", status_code=201)
 async def create_workspace(
-    title: str = Form("New academic evaluation"),
-    account: CurrentAccount = None,
-    db: DbSession = None,
+    account: CurrentAccount,
+    db: DbSession,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    title: str = Form("New academic evaluation"),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
@@ -83,12 +83,12 @@ async def create_workspace(
 
 @router.post("/curriculum", status_code=201)
 async def upload_curriculum(
+    account: CurrentAccount,
+    db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     title: str = Form("Curriculum"),
     file: UploadFile = File(...),
-    account: CurrentAccount = None,
-    db: DbSession = None,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     filename, content = await _read_pdf(file)
@@ -103,12 +103,12 @@ async def upload_curriculum(
 
 @router.post("/reports", status_code=201)
 async def upload_reports(
+    account: CurrentAccount,
+    db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     student_name: str | None = Form(None),
     files: list[UploadFile] = File(...),
-    account: CurrentAccount = None,
-    db: DbSession = None,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     if not files or len(files) > MAX_REPORT_COUNT:
@@ -128,11 +128,11 @@ async def upload_reports(
 
 @router.post("/evaluations", status_code=202)
 async def start_evaluation(
+    account: CurrentAccount,
+    db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     report_ids: list[str] = Form(...),
-    account: CurrentAccount = None,
-    db: DbSession = None,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     if not report_ids or len(report_ids) > MAX_REPORT_COUNT:
