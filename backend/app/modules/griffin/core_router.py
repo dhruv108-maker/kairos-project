@@ -68,6 +68,18 @@ async def _read_pdf(file: UploadFile) -> tuple[str, bytes]:
     return filename, content
 
 
+@router.get("/status")
+async def griffin_core_status(account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+    await _authorise(account, db)
+    try:
+        health = await _client().health()
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+    if health.get("status") != "healthy" or health.get("database") != "connected":
+        raise HTTPException(status_code=503, detail="Griffin Academic API or its database is not ready")
+    return {"available": True, "engine": health.get("engine"), "database": "connected"}
+
+
 @router.post("/workspaces", status_code=201)
 async def create_workspace(
     account: CurrentAccount,
