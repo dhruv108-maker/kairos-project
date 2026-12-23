@@ -248,3 +248,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Environment secrets
+.env
+.env.*
+!.env.example

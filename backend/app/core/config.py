@@ -1,4 +1,4 @@
-from functools import lru_cache
+import os
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -6,16 +6,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-ENV_FILE = REPOSITORY_ROOT / ".env"
-LOCAL_ENV_FILE = REPOSITORY_ROOT / ".env.local"
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
+
+if ENVIRONMENT in {"production", "prod"}:
+    ENV_FILE = REPOSITORY_ROOT / ".env.production"
+else:
+    ENV_FILE = REPOSITORY_ROOT / ".env"
+    LOCAL_ENV_FILE = REPOSITORY_ROOT / ".env.local"
 
 
 class Settings(BaseSettings):
-    # Load .env for normal local development and .env.local for private overrides.
-    # Real process environment variables take precedence over both files.
-    # Pydantic applies later files as overrides, so .env.local wins over .env.
     model_config = SettingsConfigDict(
-        env_file=(ENV_FILE, LOCAL_ENV_FILE),
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
