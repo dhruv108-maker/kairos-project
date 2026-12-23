@@ -27,6 +27,7 @@ const BlogEdit = Loadable(lazy(() => import('../views/apps/blog/edit')));
 const BlogTable = Loadable(lazy(() => import('../views/apps/blog/manage-blog')));
 const Notes = Loadable(lazy(() => import('../views/apps/notes')));
 const JobsHub = Loadable(lazy(() => import('../views/jobs/JobsHubPage')));
+const ApplicationTrackerPage = Loadable(lazy(() => import('../views/applications/ApplicationTrackerPage')));
 const JobDetail = Loadable(lazy(() => import('../views/jobs/JobsHubPage').then((module) => ({ default: module.JobDetailRoute }))));
 const RecruiterJobs = Loadable(lazy(() => import('../views/jobs/RecruiterJobsPage')));
 const Tickets = Loadable(lazy(() => import('../views/apps/tickets')));
@@ -79,6 +80,8 @@ const Router = [
       { path: '/settings', element: <SettingsPage /> },
       { path: '/griffin', element: <GriffinWorkspace /> },
       { path: '/student/profile', element: <StudentProfilePage /> },
+      { path: '/student/applications', element: <ApplicationTrackerPage /> },
+      { path: '/faculty/applications', element: <ApplicationTrackerPage /> },
       { path: '/student/performance', element: <StudentPerformancePage /> },
       { path: '/internships/during', element: <DuringInternshipPage /> },
       { path: '/icons/iconify', element: <SolarIcon /> },
