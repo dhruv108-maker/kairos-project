@@ -64,6 +64,30 @@ class DisabledGriffinProvider:
         )
 
 
+class UnavailableLiveGriffinProvider:
+    """Live-provider placeholder that keeps Kairos available while failing closed."""
+
+    _detail = (
+        "The specialised Griffin job-matching and report-evaluation API contract "
+        "is not configured. Live dispatch remains disabled; generic text endpoints "
+        "are not treated as a substitute."
+    )
+
+    async def submit_task(
+        self, request: GriffinTaskRequest, *, idempotency_key: str
+    ) -> GriffinTaskReceipt:
+        raise GriffinProviderUnavailable(self._detail)
+
+    async def get_task(self, provider_task_id: str) -> GriffinTaskResult:
+        raise GriffinProviderUnavailable(self._detail)
+
+    async def health(self) -> GriffinProviderHealth:
+        return GriffinProviderHealth(
+            provider="griffin", status="UNAVAILABLE", is_mock=False,
+            detail=self._detail,
+        )
+
+
 class MockGriffinProvider:
     """Deterministic development/test provider, clearly marked as non-production AI."""
 
@@ -128,11 +152,7 @@ def create_griffin_provider(settings: Any) -> GriffinProvider:
         return MockGriffinProvider()
 
     if provider_name == "griffin":
-        raise GriffinProviderUnavailable(
-            "The specialised Griffin job-matching and report-evaluation API contract "
-            "is not configured. Live dispatch remains disabled; generic text endpoints "
-            "are not treated as a substitute."
-        )
+        return UnavailableLiveGriffinProvider()
 
     raise GriffinProviderConfigurationError(
         f"Unsupported GRIFFIN_PROVIDER value: {settings.GRIFFIN_PROVIDER!r}."
