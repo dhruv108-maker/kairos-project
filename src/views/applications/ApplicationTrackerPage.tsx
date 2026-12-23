@@ -74,13 +74,13 @@ export default function ApplicationTrackerPage() {
     setLoading(true); setError("");
     try {
       if (isFaculty) {
-        const result = await apiRequest<{ items: RecordItem[] }>("/modules/internships/applications/tracker/mentor/students");
+        const result = await apiRequest<{ items: RecordItem[] }>("/modules/applications/tracker/mentor/students");
         setItems(result.items);
         const map = new Map<number, Student>();
         result.items.forEach((item) => { if (item.student) map.set(item.student.id, item.student); });
         setStudents([...map.values()]);
       } else {
-        const result = await apiRequest<{ items: RecordItem[] }>("/modules/internships/applications/tracker/me");
+        const result = await apiRequest<{ items: RecordItem[] }>("/modules/applications/tracker/me");
         setItems(result.items);
       }
     } catch (cause) { setError(cause instanceof ApiError ? cause.message : "Could not load applications. Please try again."); }
@@ -111,13 +111,13 @@ export default function ApplicationTrackerPage() {
     const payload = { ...values, location: values.location || null, application_url: values.application_url || null, reference_id: values.reference_id || null, application_channel: values.application_channel || null, application_date: values.application_date || null, latest_update: values.latest_update || null, notes: values.notes || null };
     try {
       if (isFaculty) {
-        await apiRequest("/modules/internships/applications/tracker/mentor/share?student_profile_id=" + encodeURIComponent(selectedStudent), { method: "POST", body: JSON.stringify(payload) });
+        await apiRequest("/modules/applications/tracker/mentor/share?student_profile_id=" + encodeURIComponent(selectedStudent), { method: "POST", body: JSON.stringify(payload) });
         setNotice("Opportunity shared with the selected assigned student.");
       } else if (editing) {
-        await apiRequest("/modules/internships/applications/tracker/me/" + encodeURIComponent(editing.id), { method: "PATCH", body: JSON.stringify(payload) });
+        await apiRequest("/modules/applications/tracker/me/" + encodeURIComponent(editing.id), { method: "PATCH", body: JSON.stringify(payload) });
         setNotice("Application updated.");
       } else {
-        await apiRequest("/modules/internships/applications/tracker/me", { method: "POST", body: JSON.stringify(payload) });
+        await apiRequest("/modules/applications/tracker/me", { method: "POST", body: JSON.stringify(payload) });
         setNotice("Application added to your tracker.");
       }
       setShowForm(false); setEditing(null); await load();
