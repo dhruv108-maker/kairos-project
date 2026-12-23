@@ -23,7 +23,35 @@ export interface GriffinChatResponse {
   [key: string]: unknown;
 }
 
-// Uses Kairos session auth and never exposes Griffin's server-side API key.
+export type GriffinDocumentType = "curriculum" | "report";
+
+export interface GriffinDocumentParseRequest {
+  file_id: string;
+  document_type: GriffinDocumentType;
+  options?: Record<string, unknown>;
+}
+
+export interface GriffinDocumentParseReceipt {
+  job_id?: string;
+  document_id?: string;
+  status?: string;
+  [key: string]: unknown;
+}
+
+export interface GriffinParseJob {
+  job_id?: string;
+  document_id?: string;
+  status?: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED" | string;
+  [key: string]: unknown;
+}
+
+export interface GriffinDocumentEvidence {
+  document_id?: string;
+  evidence?: unknown[];
+  [key: string]: unknown;
+}
+
+// All calls use Kairos session auth. Griffin's API key remains server-side.
 export const griffinApi = {
   status: () => apiRequest<Record<string, unknown>>("/griffin/status"),
   models: () => apiRequest<Record<string, unknown>>("/griffin/models"),
@@ -32,4 +60,15 @@ export const griffinApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  parseDocument: (payload: GriffinDocumentParseRequest) =>
+    apiRequest<GriffinDocumentParseReceipt>("/griffin/documents/parse", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  parseJob: (jobId: string) =>
+    apiRequest<GriffinParseJob>(`/griffin/documents/parse/${encodeURIComponent(jobId)}`),
+  documentEvidence: (documentId: string) =>
+    apiRequest<GriffinDocumentEvidence>(
+      `/griffin/documents/${encodeURIComponent(documentId)}/evidence`,
+    ),
 };
