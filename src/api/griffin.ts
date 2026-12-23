@@ -126,6 +126,8 @@ export const griffinApi = {
     form.append("file", file, file.name);
     return griffinFetch<GriffinCurriculumResponse>("/griffin/core/curriculum", { method: "POST", body: form });
   },
+  getCurriculumPreview: (curriculumId: string) =>
+    griffinFetch<GriffinCurriculumPreview>(`/griffin/core/curriculum/${encodeURIComponent(curriculumId)}/preview`),
   uploadReports: (workspaceId: string, files: File[], studentName?: string) => {
     const form = new FormData();
     form.append("workspace_id", workspaceId);
