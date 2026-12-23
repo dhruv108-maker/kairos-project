@@ -35,6 +35,8 @@ export interface GriffinDocumentParseReceipt {
   job_id?: string;
   document_id?: string;
   status?: string;
+  kairos_access_token?: string;
+  kairos_access_expires_in?: number;
   [key: string]: unknown;
 }
 
@@ -65,10 +67,13 @@ export const griffinApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  parseJob: (jobId: string) =>
-    apiRequest<GriffinParseJob>(`/griffin/documents/parse/${encodeURIComponent(jobId)}`),
-  documentEvidence: (documentId: string) =>
+  parseJob: (jobId: string, accessToken: string) =>
+    apiRequest<GriffinParseJob>(`/griffin/documents/parse/${encodeURIComponent(jobId)}`, {
+      headers: { "X-Kairos-Document-Access": accessToken },
+    }),
+  documentEvidence: (documentId: string, accessToken: string) =>
     apiRequest<GriffinDocumentEvidence>(
       `/griffin/documents/${encodeURIComponent(documentId)}/evidence`,
+      { headers: { "X-Kairos-Document-Access": accessToken } },
     ),
 };
