@@ -101,6 +101,18 @@ async def upload_curriculum(
         raise _upstream_error(exc) from exc
 
 
+@router.get("/curriculum/{curriculum_id}/preview")
+async def curriculum_preview(
+    curriculum_id: str, account: CurrentAccount, db: DbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
+    await _authorise(account, db)
+    try:
+        return await _client().curriculum_preview(curriculum_id, user_token=_token(credentials))
+    except GriffinInferenceError as exc:
+        raise _upstream_error(exc) from exc
+
+
 @router.post("/reports", status_code=201)
 async def upload_reports(
     account: CurrentAccount,
