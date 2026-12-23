@@ -34,7 +34,6 @@ function asNumber(value: unknown): number | null {
 
 export default function GriffinCoreWorkspace() {
   const [title, setTitle] = useState("Academic Curriculum and Report Evaluation");
-  const [description, setDescription] = useState("");
   const [institution, setInstitution] = useState("");
   const [studentName, setStudentName] = useState("");
   const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
@@ -163,7 +162,8 @@ export default function GriffinCoreWorkspace() {
       if (!activeWorkspaceId) {
         setPhase("workspace");
         setStep("Creating secure evaluation workspace");
-        const created = await griffinApi.createWorkspace(title.trim());
+        const workspaceTitle = institution.trim() ? `${title.trim()} · ${institution.trim()}` : title.trim();
+        const created = await griffinApi.createWorkspace(workspaceTitle.slice(0, 255));
         if (!created.id) throw new Error("Griffin did not return a workspace identifier.");
         activeWorkspaceId = created.id;
         setWorkspaceId(created.id);
@@ -288,7 +288,6 @@ export default function GriffinCoreWorkspace() {
               <CardHeader><CardTitle>Evaluation details</CardTitle><CardDescription>Define the academic review context before adding source documents.</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-title" className="text-sm font-medium">Evaluation title <span className="text-destructive">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science curriculum alignment" disabled={Boolean(workspaceId)} /></div>
-                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-description" className="text-sm font-medium">Review objective <span className="text-muted-foreground">(optional)</span></label><Textarea id="griffin-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={2000} placeholder="Describe the learning outcomes, standards or review scope to focus on." /></div>
                 <div className="space-y-2"><label htmlFor="griffin-institution" className="text-sm font-medium">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" /></div>
                 <div className="space-y-2"><label htmlFor="griffin-student" className="text-sm font-medium">Student name <span className="text-muted-foreground">(optional)</span></label><Input id="griffin-student" value={studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} placeholder="Candidate name for report labels" /></div>
               </CardContent>
