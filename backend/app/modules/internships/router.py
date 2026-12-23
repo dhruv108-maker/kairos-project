@@ -31,10 +31,17 @@ def _error(exc: KairosDomainError) -> HTTPException:
 
 def _opp(item: InternshipOpportunity, provider: InternshipProvider | None = None) -> dict:
     return {"id": item.id, "provider_id": item.provider_id, "company_name": provider.company_name if provider else None, "title": item.title, "description": item.description, "location": item.location, "stipend_amount": str(item.stipend_amount), "application_deadline": item.application_deadline.isoformat(), "is_active": item.is_active, "created_at": item.created_at.isoformat() if item.created_at else None}
+def _public_application_status(item: InternshipApplication) -> str:
+    # APPLIED is the canonical persistence state for a newly submitted
+    # application. The public recruitment API historically calls that stage
+    # SUBMITTED, so preserve that contract when older rows lack recruitment_stage.
+    if item.recruitment_stage:
+        return item.recruitment_stage
+    return "SUBMITTED" if item.status == "APPLIED" else item.status
+
+
 def _app(item) -> dict:
-    # The public application API exposes the recruitment lifecycle, while the
-    # legacy status column retains its canonical APPLIED/ACCEPTED vocabulary.
-    return {"id": item.id, "opportunity_id": item.opportunity_id, "student_id": item.student_id, "status": item.recruitment_stage or item.status, "applied_at": item.applied_at.isoformat() if item.applied_at else None}
+    return {"id": item.id, "opportunity_id": item.opportunity_id, "student_id": item.student_id, "status": _public_application_status(item), "applied_at": item.applied_at.isoformat() if item.applied_at else None}
 def _placement(item) -> dict:
     return {"id": item.id, "application_id": item.application_id, "student_id": item.student_id, "faculty_supervisor_id": item.faculty_supervisor_id, "industry_mentor_account_id": item.industry_mentor_account_id, "start_date": item.start_date.isoformat(), "end_date": item.end_date.isoformat(), "status": item.status}
 
@@ -97,7 +104,7 @@ async def my_applications(account: CurrentAccount, db: DbSession) -> dict:
     student = await repository.get_student_by_account(account.id)
     if student is None: raise HTTPException(status_code=404, detail="Student profile not found")
     rows = await repository.list_applications_for_student(student.id)
-    return {"items": [{"id": item.id, "status": item.status, "applied_at": item.applied_at.isoformat() if item.applied_at else None, "opportunity": _opp(opp, provider)} for item, opp, provider in rows]}
+    return {"items": [{"id": item.id, "status": _public_application_status(item), "applied_at": item.applied_at.isoformat() if item.applied_at else None, "opportunity": _opp(opp, provider)} for item, opp, provider in rows]}
 
 @router.post("/applications/{application_id}/withdraw")
 async def withdraw(application_id: str, account: CurrentAccount, db: DbSession) -> dict:
