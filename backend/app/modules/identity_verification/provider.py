@@ -49,7 +49,8 @@ class VerificoAadhaarOcrProvider:
     def is_available(self) -> bool:
         key = settings.VERIFICO_API
         return bool(
-            key
+            settings.VERIFICO_OCR_ENABLED
+            and key
             and key.get_secret_value().strip()
             and settings.VERIFICO_BASE_URL.startswith("https://")
         )
