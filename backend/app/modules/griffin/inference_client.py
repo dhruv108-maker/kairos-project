@@ -48,7 +48,7 @@ class GriffinInferenceClient:
                 base_url=self.base_url,
                 timeout=self.timeout,
                 transport=self.transport,
-                headers=self._headers(user_token=user_token),
+                headers=self._headers(user_token=user_token, include_api_key=include_api_key),
             ) as client:
                 response = await client.request(method, path, **kwargs)
                 response.raise_for_status()
@@ -58,7 +58,7 @@ class GriffinInferenceClient:
         except httpx.HTTPStatusError as exc:
             code = exc.response.status_code
             if code in (401, 403):
-                message = "Griffin authentication or authorization failed"
+                message = "Griffin authentication failed"
             elif code == 404 or code == 405:
                 message = "Griffin academic-evaluation API is not available on this deployment"
             elif code == 413:
@@ -76,10 +76,10 @@ class GriffinInferenceClient:
             raise GriffinInferenceError("Griffin returned invalid JSON") from exc
 
     async def health(self) -> dict[str, Any]:
-        return await self._request("GET", "/health")
+        return await self._request("GET", "/health", include_api_key=False)
 
     async def readiness(self) -> dict[str, Any]:
-        return await self._request("GET", "/ready")
+        return await self._request("GET", "/ready", include_api_key=False)
 
     async def models(self) -> dict[str, Any]:
         return await self._request("GET", "/v1/models")
