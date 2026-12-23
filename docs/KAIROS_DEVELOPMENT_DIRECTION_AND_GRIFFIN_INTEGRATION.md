@@ -1,8 +1,8 @@
 # Kairos Development Direction and Griffin Integration Contract
 
 **Document ID:** KAIROS-ARCH-001  
-**Version:** 1.0  
-**Status:** Development baseline / architecture decision  
+**Version:** 1.1  
+**Status:** Development baseline / architecture decision, expanded to include the Griffin Chat workspace  
 **Date:** 23 December 2026  
 **Repository:** `dhruv108-maker/kairos-project`  
 **Integration service:** Griffin  
@@ -18,7 +18,7 @@ Griffin is a separately deployed intelligence service. It receives purpose-limit
 
 The development direction is therefore:
 
-1. Build and complete Kairos workflows without making the frontend depend on Griffin being online.
+1. Build and complete Kairos workflows, including a first-class Griffin Chat workspace, without making the frontend depend on Griffin being online.
 2. Build a dedicated server-side Griffin integration boundary in Kairos. Never call Griffin directly from React or expose its API key in browser code.
 3. Define stable internal Kairos request/result contracts now. Keep provider-specific HTTP details behind a Griffin adapter.
 4. Implement job matching and academic report evaluation as first-class Kairos workflows, including persistence, status, review, failure, retry, and audit behaviour.
@@ -801,3 +801,295 @@ These are three different milestones. Do not collapse them into one status.
 - Kairos repository: [kairos-project](https://github.com/dhruv108-maker/kairos-project).
 
 **Document maintenance:** Update this file only through an intentional architecture decision. If the Griffin API contract changes, update the provider contract section and corresponding schemas/tests. Do not quietly weaken system-of-record, privacy, faculty-review or server-side-secret boundaries.
+
+
+---
+
+## 19. First-class Griffin Chat workspace inside Kairos
+
+**This is a core Kairos product surface, not an optional chat widget.** Kairos must include a dedicated Griffin workspace with a familiar, capable chat-first interaction model inspired by the usability of tools such as LM Studio. The experience should let an authorised user work with Griffin conversationally, prepare curriculum context, submit one or many student reports, inspect evaluations, and route validated results into the correct Kairos student records.
+
+The interface may feel like a modern LLM workbench, but it is an institutional workflow product. It must preserve Kairos identity, permissions, records, auditability and faculty review. Do not build a generic public chatbot disconnected from the academic domain.
+
+### 19.1 Primary user journey
+
+The central workflow is:
+
+1. An authorised faculty member opens **Griffin Workspace** from Kairos.
+2. The user starts a new conversation and selects an institution, programme, course/module, class/cohort and academic period as applicable.
+3. The user describes the evaluation task in natural language, or selects a guided task such as curriculum preparation, assignment evaluation or batch report evaluation.
+4. Griffin and the user work through curriculum context. The user can paste, upload or select curriculum documents and describe learning objectives, course outcomes, expected knowledge, topics and assessment expectations.
+5. Griffin asks for missing information needed to evaluate consistently, such as assignment instructions, rubric, report type, cohort, submission deadline or student mapping. It must not invent missing institutional policy.
+6. The user confirms the evaluation configuration and selects report files individually or uploads a folder/batch.
+7. Kairos ingests files, checks formats, extracts metadata/text, calculates file hashes, and maps each report to a student record and assignment/submission context.
+8. Griffin evaluates each valid report against the confirmed curriculum, assignment and rubric context.
+9. Kairos stores the result as an AI evaluation draft linked to the exact student, assignment and submission versions.
+10. Faculty can preview the evaluation at every relevant level, from the overall batch down to each student, report, criterion and evidence excerpt.
+11. Faculty reviews, edits, approves or rejects each draft according to permissions.
+12. Only approved results enter the canonical assessment/release workflow.
+
+The user should be able to pause and resume a conversation without losing its task context, uploaded-file manifest, selected curriculum version, evaluation configuration or task history.
+
+### 19.2 Chat workspace layout
+
+Build a persistent, responsive workspace with these functional regions:
+
+- **Conversation sidebar:** recent chats, search, pinned conversations, task status, rename/archive and create-new actions. Conversations must be scoped to the user's institution and permissions.
+- **Main chat canvas:** user and Griffin messages, structured assistant responses, progress/task events, clarification questions, citations/evidence references and actionable confirmation steps.
+- **Context and configuration panel:** selected institution/programme/course/cohort, curriculum versions, assignment, rubric, evaluation policy, model/provider status and active task metadata.
+- **Attachment tray:** selected curriculum files, assignment documents, rubric documents, report files/folders and ingestion state.
+- **Results workspace:** batch overview, student-level results, report-level details, criterion-level scores, evidence viewer and faculty review controls.
+- **Task activity:** queued/processing/completed/failed state, per-file progress derived from actual backend events, timestamps and retryable failures.
+
+On smaller screens, panels should collapse into accessible drawers or tabs without hiding critical task state. Use existing Kairos design primitives and conventions. Do not imitate another product's branding or copy its interface verbatim.
+
+### 19.3 Chat interaction model
+
+The chat must support more than free-form text:
+
+- Start a new conversation and continue previous conversations.
+- Stream assistant output only if the Kairos backend and Griffin API actually support streaming. Otherwise show honest request/task states.
+- Ask follow-up questions and retain relevant conversation context.
+- Render structured clarification questions with validated choices and free-text answers.
+- Let the user explicitly confirm the curriculum, rubric and evaluation scope before starting a batch.
+- Allow the user to revise configuration and see which values changed.
+- Provide cancel/retry actions where backend task semantics support them.
+- Show model ID/version, task ID and source-context version in an inspectable details view.
+- Keep chat messages separate from canonical academic records. A chat transcript is not itself an approved grade or official curriculum.
+- Never let natural-language conversation bypass Kairos permissions or faculty approval.
+
+The assistant should guide the user through a clear sequence. For example, if a user says, "Evaluate the reports for this course," Griffin/Kairos should establish which course and cohort, identify the active curriculum, request or confirm assignment instructions and rubric, then ask for reports. It should not immediately invent a rubric or score arbitrary uploaded documents.
+
+### 19.4 Curriculum preparation and grounding
+
+Curriculum preparation is a first-class chat workflow. Users must be able to:
+
+- Select an existing Kairos curriculum/programme/course/module version.
+- Upload curriculum files or supporting material.
+- Add or edit course description, topics, learning outcomes, course outcomes and expected competencies through chat and structured review screens.
+- Ask Griffin to extract a proposed structured curriculum representation from supplied documents.
+- Inspect source references for extracted outcomes/topics.
+- Edit and confirm extracted information before it becomes a Kairos curriculum version.
+- Compare a proposed revision with the currently approved curriculum.
+- Save a draft, submit for approval or select an existing approved version for evaluation.
+
+**Authority rule:** Griffin may propose structured curriculum content, identify ambiguities and map concepts. Kairos owns the canonical curriculum. A faculty/administrator with the appropriate permission must approve changes before they become the authoritative curriculum version. Never silently replace an approved curriculum because of a chat response.
+
+For evaluation, bind every task to an immutable curriculum version or an explicitly confirmed draft snapshot. Record the version/hash in the evaluation run.
+
+### 19.5 File and folder intake
+
+The interface must support both individual files and multi-file/folder workflows.
+
+Required intake capabilities:
+
+- Select one or more files.
+- Upload a folder using browser folder-selection support where available.
+- Drag and drop multiple files or a folder where supported by the browser.
+- Display a pre-submit manifest with file name, size, type, hash/status, detected student and assignment mapping.
+- Remove or replace a file before submission.
+- Detect duplicate files by content hash and warn before creating duplicate evaluations.
+- Show unsupported, corrupted, password-protected, empty or unreadable files before evaluation.
+- Preserve the original uploaded file and its hash as an immutable submission artifact.
+- Support a documented, configurable allowlist of formats. Initial candidates may include PDF and DOCX; other formats must be enabled only after extraction and security support is implemented.
+- Enforce upload count, size, page and total-batch limits on the backend, not only in the browser.
+- Show extraction status separately from evaluation status.
+- Never silently skip failed files in a batch.
+
+A folder upload is a convenience for selecting many files. It must not imply that directory structure is a reliable student identity source. Kairos must explicitly map each report to a student and assignment/submission record using trusted metadata, roster identifiers or a faculty-confirmed mapping step.
+
+### 19.6 Student-record matching and batch manifest
+
+Before evaluation begins, Kairos must resolve each file to a canonical student and assignment/submission context.
+
+The batch manifest should include:
+
+- Batch ID and conversation ID.
+- File ID, original file name, file size, media type and SHA-256 hash.
+- Uploading actor and timestamp.
+- Extraction state and detected page count.
+- Student record ID and mapping source.
+- Assignment ID, course/module and academic period.
+- Existing submission ID/version if the report is already represented in Kairos.
+- Mapping confidence/status and faculty confirmation where needed.
+- Duplicate/previously submitted detection.
+- Evaluation task ID and per-file state.
+
+Mapping rules:
+
+1. Prefer a trusted Kairos submission record or explicit roster/student identifier.
+2. If a file name or extracted content suggests a student, treat it as a suggestion, not definitive identity proof.
+3. If mapping is ambiguous or multiple students match, stop that file and ask the authorised user to resolve it.
+4. Never attach a report to a student solely because Griffin guessed the identity.
+5. Never overwrite an existing submission. Create a new version or a new submission according to Kairos academic policy.
+6. Preserve batch-to-file-to-student-to-submission relationships for traceability.
+7. Enforce tenant and course membership permissions before showing or evaluating any report.
+
+The user must review the manifest and confirm mappings before submitting the batch to Griffin.
+
+### 19.7 Batch evaluation orchestration
+
+Kairos, not the browser, orchestrates batch evaluation.
+
+- Create one parent batch task and a child task per report.
+- Track each child independently so one failed report does not invalidate all successful reports.
+- Apply configurable concurrency and provider rate limits.
+- Use idempotency per child task and batch-level correlation IDs.
+- Persist each accepted result as soon as it is validated.
+- Support safe retry of failed child tasks without re-evaluating successful files.
+- Support cancellation where the provider supports it, and represent cancellation accurately when a provider task cannot be stopped.
+- Record partial completion and make it visible.
+- Reconcile provider state after network interruptions before resubmitting work.
+- Do not show fabricated percentage progress. Progress must derive from known child task states and backend events.
+- Keep the original batch manifest and evaluation configuration immutable for that run.
+
+A batch may reach a state such as `PARTIALLY_COMPLETED` when some child reports succeed and others fail. Define parent and child state transitions explicitly in the backend.
+
+### 19.8 Faculty preview and review at every level
+
+Faculty must be able to inspect results hierarchically. The same underlying result should be reachable through both the chat workspace and the normal Kairos academic records interface.
+
+Required navigation levels:
+
+1. **Institution / department overview:** batches, course coverage, pending faculty reviews, completion/failure counts and aggregate trends. Restrict aggregates where small cohorts could reveal individual student information.
+2. **Programme / course / module:** curriculum and rubric versions, batches, evaluation status, outcome coverage and faculty review queue.
+3. **Class / cohort / assignment:** roster-level overview, submission completeness, per-student review state, batch status and exception list.
+4. **Individual student record:** linked submissions, evaluation history, AI drafts, faculty-approved assessment, feedback and audit timeline.
+5. **Individual report/submission:** source file preview, extraction result, task metadata, overall evaluation, proposed score and limitations.
+6. **Criterion level:** criterion description, maximum marks, proposed score, feedback, mapped learning outcome and supporting evidence.
+7. **Evidence level:** exact page/section/paragraph/span reference, source excerpt and navigation back to the original report.
+
+The interface should make it possible to move from an aggregate batch to a specific student and then to the exact evidence supporting a criterion without losing context.
+
+### 19.9 Faculty review controls
+
+For each report and criterion, authorised faculty should be able to:
+
+- Accept the proposed score/feedback.
+- Edit the proposed score within the rubric's permitted range.
+- Edit feedback and learning outcome mapping.
+- Mark evidence as insufficient, irrelevant or incorrectly cited.
+- Request re-evaluation when the rubric/context or extraction was wrong.
+- Return a draft for correction where the workflow supports it.
+- Add a review note and override reason.
+- Approve or reject the evaluation draft.
+- Compare AI-proposed values with faculty-final values.
+
+Batch-level actions may help triage, but bulk approval must never remove the faculty's ability to inspect exceptions or violate institutional policy. If policy requires per-student or per-criterion approval, enforce it. An administrator must not automatically approve all results merely because a batch completed.
+
+Preserve immutable AI output, faculty edits, reviewer identity, timestamps, approval/rejection state and override reasons. The final assessment remains a distinct Kairos record.
+
+### 19.10 Conversation, curriculum and evaluation data model
+
+Add or adapt persistence for the following logical entities after auditing the existing schema:
+
+| Logical entity | Purpose |
+|---|---|
+| `griffin_conversations` | Owner, tenant, title, context, lifecycle and timestamps |
+| `griffin_messages` | User/assistant/system-visible task messages and structured message metadata |
+| `griffin_conversation_context` | Selected course, cohort, curriculum, assignment and rubric references/versions |
+| `griffin_attachments` | Uploaded file metadata, secure storage reference, hash, extraction state and ownership |
+| `griffin_batches` | Parent batch, manifest, configuration and aggregate status |
+| `griffin_batch_items` | One report/file mapping and child evaluation task |
+| `griffin_curriculum_drafts` | Griffin-proposed extracted curriculum structure and source references |
+| `griffin_curriculum_approvals` | Faculty/administrator approval and published curriculum version linkage |
+| `griffin_tasks` | Provider task lifecycle as defined earlier |
+| `griffin_report_evaluation_runs` | Versioned report evaluation output |
+| `griffin_faculty_reviews` | Human review and final decisions |
+
+These are logical entities, not instructions to duplicate existing Kairos records. Conversations and messages must reference canonical Kairos entities through stable IDs and tenant-safe relationships. Attachments must use private storage and controlled download permissions. Avoid storing large file bytes directly in ordinary relational rows unless the existing storage architecture explicitly requires it.
+
+### 19.11 Conversation and attachment API boundary
+
+Kairos frontend endpoints should be provider-neutral. Illustrative Kairos-owned operations include:
+
+- Create/list/read/archive conversations.
+- Append a user message and retrieve conversation history.
+- Update selected academic context.
+- Upload and inspect attachment metadata.
+- Create a batch from a confirmed attachment manifest.
+- Confirm or correct student/submission mappings.
+- Start, inspect, cancel or retry a batch.
+- Inspect batch items and individual evaluation results.
+- Create/read faculty reviews and approve/reject drafts.
+- Preview curriculum extraction and submit an approved curriculum revision.
+
+These are logical API capabilities, not claims that routes currently exist. Define exact route names after the backend framework and current routing conventions are verified.
+
+The Griffin provider contract must separately define how Kairos sends conversation turns/context and receives assistant messages, tool/task requests, structured outputs and task events. Do not assume the current generic `/v1/chat/completions` API supports file uploads, streaming, tools, structured task orchestration or durable conversation state. Kairos owns conversation persistence; Griffin should receive only the context required for each turn/task.
+
+### 19.12 Chat-to-workflow safety boundary
+
+Griffin may suggest an action such as "evaluate these 24 reports" or "prepare a curriculum draft." The Kairos backend must convert that suggestion into a typed, permission-checked action requiring explicit user confirmation before it creates evaluation tasks, changes curriculum state or attaches results to student records.
+
+Natural language is not authorisation. Uploaded documents and chat content are untrusted input. Griffin cannot grant itself access to student records, choose a different tenant, publish grades, approve curriculum or bypass review policy.
+
+### 19.13 Chat workspace acceptance criteria
+
+- [ ] A first-class Griffin Workspace is reachable from Kairos navigation.
+- [ ] User can create, search, resume, rename and archive permitted conversations.
+- [ ] Conversation context is saved server-side and tenant-scoped.
+- [ ] User can select existing curriculum/course/cohort context.
+- [ ] User can upload curriculum material and inspect a proposed structured extraction.
+- [ ] Curriculum drafts require authorised approval before becoming canonical.
+- [ ] Griffin/Kairos can ask for missing assignment, rubric and curriculum context.
+- [ ] User can attach individual reports and upload multi-file/folder batches.
+- [ ] File manifest, hashes, extraction status and validation errors are visible.
+- [ ] Every report is explicitly mapped to a student/submission before evaluation.
+- [ ] Ambiguous mappings block that file until resolved.
+- [ ] Parent batch and child evaluation tasks are independently tracked.
+- [ ] Partial success and per-file retry work correctly.
+- [ ] Results attach to the correct canonical student and submission records.
+- [ ] Faculty can preview institution/course/cohort/student/report/criterion/evidence levels according to permissions.
+- [ ] Faculty edits and approvals are stored separately from AI output.
+- [ ] Chat transcripts cannot publish grades or change canonical curriculum without explicit authorised workflow actions.
+- [ ] No Griffin credentials or direct provider calls exist in browser code.
+- [ ] Mock chat and evaluation outputs are visibly labelled and cannot leak into production records as real results.
+
+---
+
+## 20. Updated development sequencing for the Griffin Workspace
+
+The Griffin Workspace is part of the Kairos readiness target and must be implemented before Griffin deployment, using a mock provider where needed.
+
+### Phase 2A: workspace UX and domain foundation
+
+- Design and implement the Griffin Workspace shell, conversation sidebar, chat canvas, context panel, attachment tray and results view.
+- Define conversation, message, context, attachment, batch and review domain contracts.
+- Implement curriculum selection and curriculum draft review UX.
+- Implement file/folder intake, manifest review and student mapping UX.
+- Implement hierarchical faculty preview navigation and criterion/evidence views using deterministic fixtures.
+
+**Exit criteria:** The complete user journey can be demonstrated with mock data, and every screen clearly identifies mock results.
+
+### Phase 2B: backend workflow and persistence
+
+- Persist conversations and messages.
+- Persist selected context and immutable curriculum/rubric snapshots.
+- Implement secure attachment storage, file hashes, extraction and validation.
+- Implement parent batch/child task orchestration and mapping confirmation.
+- Link evaluation drafts to canonical student/submission records.
+- Implement faculty review, override, approval and audit flows.
+
+**Exit criteria:** The workspace works end-to-end against Kairos backend services and mock Griffin provider, including partial batch failure and faculty approval.
+
+### Phase 3B: Griffin conversational/task contract
+
+Before live provider integration, agree how Griffin supports:
+
+- Chat turn request/response and conversation context.
+- Clarification questions and typed action proposals.
+- Curriculum extraction and structured draft generation.
+- Report evaluation with rubric and curriculum context.
+- File transfer or Kairos-side text extraction.
+- Batch orchestration boundaries and per-report task IDs.
+- Streaming or non-streaming behaviour.
+- Structured result schemas and evidence references.
+
+Kairos should own durable conversations, uploads, batch records and student associations. Griffin should not become the only store of conversation or task state.
+
+**Exit criteria:** The real adapter can fulfil the same provider-neutral operations as the mock adapter without changing the workspace UI.
+
+### Updated overall readiness definition
+
+Kairos is not Griffin integration-ready until the Griffin Workspace, curriculum preparation flow, individual and folder-based report intake, student mapping, batch orchestration, hierarchical faculty preview and human approval workflow are implemented and tested with the mock provider. Deployment of Griffin should then activate the already-built workspace through the real adapter and configuration, subject to contract and end-to-end validation.
