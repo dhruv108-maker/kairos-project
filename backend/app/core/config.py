@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Never expose this value in frontend variables or logs.
     VERIFICO_BASE_URL: str = "https://api.theverifico.com"
     VERIFICO_API: SecretStr | None = None
+    # OCR is an external document-processing operation and requires explicit opt-in.
+    # A configured key alone must not silently enable document uploads.
+    VERIFICO_OCR_ENABLED: bool = False
 
     # Griffin remains disabled by default. The live provider is deliberately
     # not selectable until Griffin publishes the specialised matching and
