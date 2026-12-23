@@ -125,7 +125,7 @@ export default function GriffinWorkspace() {
     setNotice("");
     setSending(true);
     try {
-      const response = await griffinApi.chat({ messages: nextMessages, temperature: 0.2, max_tokens: 1024 });
+      const response = await griffinApi.chat({ messages: nextMessages, temperature: 0.2, max_tokens: 512 });
       const answer = response.choices?.[0]?.message;
       if (!answer?.content) throw new Error("Griffin returned an empty response.");
       setMessages([...nextMessages, answer]);
