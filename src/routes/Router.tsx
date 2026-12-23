@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
-import { lazy } from 'react';
+import { lazy, type ReactNode } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router';
 import Loadable from '../layouts/full/shared/loadable/Loadable';
 import RequireAuth from '@/components/auth/RequireAuth';
@@ -10,7 +10,7 @@ import { useAuth } from "@/context/auth/AuthContext";
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
 
-function RequireGriffinRole({ children, allowed }: { children: React.ReactNode; allowed: string[] }) {\n  const { account, isLoading } = useAuth();\n  if (isLoading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Checking access…</div>;\n  if (!account) return <Navigate to="/auth/auth2/login" replace />;\n  if (!account.roles.some((role) => allowed.includes(role.toUpperCase()))) return <Navigate to="/" replace />;\n  return <>{children}</>;\n}\n\n// Job discovery stays public, but it uses the same sidebar shell for every visitor.
+function RequireGriffinRole({ children, allowed }: { children: ReactNode; allowed: string[] }) {\n  const { account, isLoading } = useAuth();\n  if (isLoading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Checking access…</div>;\n  if (!account) return <Navigate to="/auth/auth2/login" replace />;\n  if (!account.roles.some((role) => allowed.includes(role.toUpperCase()))) return <Navigate to="/" replace />;\n  return <>{children}</>;\n}\n\n// Job discovery stays public, but it uses the same sidebar shell for every visitor.
 const JobsLayoutSwitch = () => <FullLayout allowAnonymous />;
 
 // dashboards
