@@ -8,6 +8,7 @@ from app.modules.griffin.provider import (
     GriffinProviderUnavailable,
     GriffinTaskNotFound,
     MockGriffinProvider,
+    UnavailableLiveGriffinProvider,
     create_griffin_provider,
 )
 
@@ -85,16 +86,21 @@ def test_mock_provider_is_rejected_in_production():
         )
 
 
-def test_live_provider_fails_closed_until_specialised_contract_exists():
-    with pytest.raises(GriffinProviderUnavailable, match="specialised Griffin"):
-        create_griffin_provider(
-            settings(
-                GRIFFIN_ENABLED=True,
-                GRIFFIN_PROVIDER="griffin",
-                GRIFFIN_BASE_URL="https://griffin.example.test",
-                GRIFFIN_API_KEY="not-a-real-key",
-            )
+@pytest.mark.asyncio
+async def test_live_provider_fails_closed_without_blocking_kairos_startup():
+    provider = create_griffin_provider(
+        settings(
+            GRIFFIN_ENABLED=True,
+            GRIFFIN_PROVIDER="griffin",
+            GRIFFIN_BASE_URL="https://griffin.example.test",
+            GRIFFIN_API_KEY="not-a-real-key",
         )
+    )
+    assert isinstance(provider, UnavailableLiveGriffinProvider)
+    assert (await provider.health()).status == "UNAVAILABLE"
+
+    with pytest.raises(GriffinProviderUnavailable, match="specialised Griffin"):
+        await provider.submit_task(task_request(), idempotency_key="request-001")
 
 
 def test_unsupported_provider_name_is_rejected():
