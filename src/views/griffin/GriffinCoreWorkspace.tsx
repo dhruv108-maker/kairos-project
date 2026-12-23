@@ -174,6 +174,7 @@ export default function GriffinCoreWorkspace() {
         activeCurriculum = await griffinApi.uploadCurriculum(activeWorkspaceId, curriculumFile, title.trim());
         if (!activeCurriculum.id) throw new Error("Griffin did not return the extracted curriculum record.");
         setCurriculum(activeCurriculum);
+        try { setCurriculumPreview(await griffinApi.getCurriculumPreview(activeCurriculum.id)); } catch { setCurriculumPreview(null); }
         setProgress(18);
       }
 
@@ -379,7 +380,6 @@ export default function GriffinCoreWorkspace() {
               </div>
               {resultRows.map((result) => {
                 const payload = readObject(result.griffin_result);
-                const resultSummary = readObject(payload.overall_summary);
                 const mapping = readObject(payload.curriculum_mapping);
                 const coverageAnalysis = readObject(payload.coverage_analysis);
                 const covered = Array.isArray(coverageAnalysis.covered_topics) ? coverageAnalysis.covered_topics : [];
