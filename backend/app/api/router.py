@@ -7,6 +7,7 @@ from app.api.students import router as students_router
 from app.api.user_preferences import router as user_preferences_router
 from app.api.internship_feedback import router as internship_feedback_router
 from app.modules.internships.router import router as modular_internships_router
+from app.modules.internships.application_tracker import router as application_tracker_router
 from app.modules.institutions.router import router as institutions_router
 from app.modules.institutions.invitation_router import admin_router as institution_invitation_router, accept_router as institution_invitation_accept_router
 from app.modules.reports.router import router as reports_router, requirement_router as report_requirement_router
@@ -61,3 +62,4 @@ api_router.include_router(public_jobs_router)
 
 # Opt-in modular endpoints live under /api/v1/modules/* while legacy routes remain unchanged.
 api_router.include_router(modular_internships_router, prefix="/modules")
+api_router.include_router(application_tracker_router, prefix="/modules")
