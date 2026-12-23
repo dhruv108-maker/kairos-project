@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
+import hmac
+import json
+import time
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.dependencies import CurrentAccount, DbSession
@@ -33,6 +38,29 @@ def _client() -> GriffinInferenceClient:
 
 def _upstream_error(exc: GriffinInferenceError) -> HTTPException:
     return HTTPException(status_code=502, detail=str(exc))
+
+def _access_token(account_id: str, resource_id: str, kind: str) -> str:
+    payload = {"sub": account_id, "rid": resource_id, "kind": kind, "exp": int(time.time()) + 86400}
+    raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).rstrip(b"=")
+    key = settings.JWT_SECRET_KEY.get_secret_value().encode()
+    sig = base64.urlsafe_b64encode(hmac.new(key, raw, hashlib.sha256).digest()).rstrip(b"=")
+    return raw.decode() + "." + sig.decode()
+
+def _check_access(token: str | None, account_id: str, resource_id: str, kind: str) -> None:
+    missing = HTTPException(status_code=404, detail="Griffin document resource not found")
+    if not token or "." not in token or len(token) > 2048:
+        raise missing
+    raw, supplied = token.split(".", 1)
+    key = settings.JWT_SECRET_KEY.get_secret_value().encode()
+    expected = base64.urlsafe_b64encode(hmac.new(key, raw.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+    if not hmac.compare_digest(supplied, expected):
+        raise missing
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+    except (ValueError, TypeError):
+        raise missing from None
+    if payload.get("sub") != account_id or payload.get("rid") != resource_id or payload.get("kind") != kind or payload.get("exp", 0) < time.time():
+        raise missing
 
 
 class ChatMessage(BaseModel):
@@ -102,31 +130,38 @@ async def griffin_parse_document(
         raise HTTPException(status_code=415, detail="Griffin document parsing currently accepts PDF files only")
     try:
         content = await asyncio.to_thread(path.read_bytes)
-        return await _client().parse_document(
-            filename=Path(item.original_name).name,
-            content=content,
-            mime_type=item.mime_type,
-            document_type=body.document_type,
-            options=body.options,
-        )
+        result = await _client().parse_document(filename=Path(item.original_name).name, content=content, mime_type=item.mime_type, document_type=body.document_type, options=body.options)
+        resource_id = result.get("job_id") or result.get("document_id")
+        kind = "job" if result.get("job_id") else "document"
+        if resource_id:
+            result["kairos_access_token"] = _access_token(account.id, str(resource_id), kind)
+            result["kairos_access_expires_in"] = 86400
+        return result
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
 
 @router.get("/documents/parse/{job_id}")
-async def griffin_parse_job(job_id: str, _: CurrentAccount) -> dict[str, Any]:
+async def griffin_parse_job(job_id: str, account: CurrentAccount, access_token: str | None = Header(default=None, alias="X-Kairos-Document-Access")) -> dict[str, Any]:
     if not job_id.strip() or len(job_id) > 256:
         raise HTTPException(status_code=422, detail="Invalid Griffin parse job identifier")
+    _check_access(access_token, account.id, job_id, "job")
     try:
-        return await _client().parse_job(job_id)
+        result = await _client().parse_job(job_id)
+        document_id = result.get("document_id")
+        if document_id:
+            result["kairos_access_token"] = _access_token(account.id, str(document_id), "document")
+            result["kairos_access_expires_in"] = 86400
+        return result
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
 
 @router.get("/documents/{document_id}/evidence")
-async def griffin_document_evidence(document_id: str, _: CurrentAccount) -> dict[str, Any]:
+async def griffin_document_evidence(document_id: str, account: CurrentAccount, access_token: str | None = Header(default=None, alias="X-Kairos-Document-Access")) -> dict[str, Any]:
     if not document_id.strip() or len(document_id) > 256:
         raise HTTPException(status_code=422, detail="Invalid Griffin document identifier")
+    _check_access(access_token, account.id, document_id, "document")
     try:
         return await _client().document_evidence(document_id)
     except GriffinInferenceError as exc:
