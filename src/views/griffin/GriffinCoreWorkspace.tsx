@@ -112,6 +112,7 @@ export default function GriffinCoreWorkspace() {
           const payload = await griffinApi.getResults(jobId);
           if (!active) return;
           setResults(payload);
+          setNotice("");
           setProgress(100);
           setPhase("complete");
           setStep("Evaluation completed");
@@ -251,7 +252,7 @@ export default function GriffinCoreWorkspace() {
           setPhase("error");
           setNotice(error instanceof Error ? error.message : "Unable to retrieve evaluation results.");
         }); },
-        (error) => { setPhase("error"); setNotice(error.message); },
+        (error) => { setNotice(`${error.message}. Griffin status polling will continue.`); },
         controller.signal,
       );
       setTab("results");
