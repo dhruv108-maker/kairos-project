@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import asyncio
 from typing import Any
 from uuid import uuid4
 
@@ -75,10 +76,33 @@ def create_app() -> FastAPI:
     async def griffin_status(request: Request) -> dict[str, Any]:
         client = get_griffin(request)
         try:
-            health_data, ready_data, version_data = await __import__("asyncio").gather(
+            health_data, ready_data, version_data = await asyncio.gather(
                 client.health(), client.readiness(), client.version()
             )
             return {"enabled": True, "connected": True, "health": health_data, "readiness": ready_data, "version": version_data}
+        except GriffinError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.get("/api/v1/griffin/capabilities", dependencies=[Depends(require_api_key)])
+    async def griffin_capabilities(request: Request) -> dict[str, Any]:
+        client = get_griffin(request)
+        try:
+            models = await client.models()
+            version = await client.version()
+            return {
+                "provider": "griffin",
+                "generic_inference": {"available": True, "chat_completions": True, "text_generation": True},
+                "specialized": {
+                    "document_parsing": False,
+                    "curriculum_extraction": False,
+                    "curriculum_analysis": False,
+                    "report_evaluation": False,
+                    "learning_outcome_mapping": False,
+                },
+                "model_catalog": models,
+                "version": version,
+                "note": "Specialized capabilities remain disabled until Griffin publishes and deploys dedicated versioned API contracts.",
+            }
         except GriffinError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
