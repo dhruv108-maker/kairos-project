@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import Aurora from "@/components/Aurora";
 
 type SessionKind = "curriculum" | "course-review" | "report-analysis";
 type Session = { id: string; title: string; kind: SessionKind; updatedAt: string };
@@ -178,7 +179,25 @@ export default function GriffinWorkspace() {
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
-          <div className="mx-auto flex min-h-[480px] w-full max-w-3xl flex-col justify-center px-5 py-12 sm:px-10">
+          <div className="relative isolate mx-auto flex min-h-[480px] w-full max-w-5xl flex-col justify-center overflow-hidden px-5 py-12 sm:px-10">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[340px] opacity-75" aria-hidden="true">
+              <Aurora
+                colorStops={["#7C6CFF", "#63C8E8", "#B6A0FF"]}
+                amplitude={0.85}
+                blend={0.72}
+                height={0.48}
+                speed={0.32}
+                scale={0.82}
+                glow={0.42}
+                brightness={0.82}
+                layers={2}
+                mouseInteraction
+                intro
+                opacity={0.72}
+                lightMode
+              />
+            </div>
+            <div className="relative z-10 mx-auto w-full max-w-3xl">
             <Empty className="gap-4 border-0 p-0">
               <EmptyHeader className="max-w-xl gap-2">
                 <EmptyMedia variant="icon" className="mb-1 size-12 rounded-2xl border border-primary/15 bg-primary/[0.06] text-primary [&_svg]:size-5"><Sparkles /></EmptyMedia>
@@ -197,6 +216,7 @@ export default function GriffinWorkspace() {
                   <span className="mt-1 block text-[11px] leading-[1.55] text-muted-foreground">{item.title === "Build a curriculum" ? "Map modules and learning outcomes." : item.title === "Review course material" ? "Find gaps and alignment issues." : "Review evidence against a rubric."}</span>
                 </button>;
               })}
+            </div>
             </div>
           </div>
         </ScrollArea>
