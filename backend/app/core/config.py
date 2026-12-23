@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     GRIFFIN_ENABLED: bool = False
     GRIFFIN_PROVIDER: str = "disabled"
     GRIFFIN_BASE_URL: str | None = None
+    # Full Griffin Academic API host. Keep separate when inference and evaluation are deployed independently.
+    GRIFFIN_EVALUATION_BASE_URL: str | None = None
     GRIFFIN_MODEL_ID: str | None = None
     GRIFFIN_API_KEY: SecretStr | None = None
     GRIFFIN_CONNECT_TIMEOUT_SECONDS: float = 5.0
