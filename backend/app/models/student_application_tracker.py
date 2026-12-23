@@ -1,6 +1,6 @@
 """Student-managed application records outside the Kairos Jobs application flow."""
 from datetime import date, datetime
-from sqlalchemy import Date, ForeignKey, Index, String, Text, TIMESTAMP, func
+from sqlalchemy import Date, ForeignKey, Index, Integer, String, Text, TIMESTAMP, func
 from sqlalchemy.dialects.mysql import BIGINT as MYSQL_BIGINT
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
@@ -14,13 +14,13 @@ class StudentApplicationTracker(Base):
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     student_profile_id: Mapped[int] = mapped_column(
-        MYSQL_BIGINT(unsigned=True).with_variant(String(36), "sqlite"),
+        MYSQL_BIGINT(unsigned=True).with_variant(Integer, "sqlite"),
         ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False
     )
     source_type: Mapped[str] = mapped_column(String(24), nullable=False)
     opportunity_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("internship_opportunities.id", ondelete="SET NULL"))
     shared_by_faculty_id: Mapped[int | None] = mapped_column(
-        MYSQL_BIGINT(unsigned=True).with_variant(String(36), "sqlite"),
+        MYSQL_BIGINT(unsigned=True).with_variant(Integer, "sqlite"),
         ForeignKey("faculty.id", ondelete="SET NULL")
     )
     created_by_account_id: Mapped[int] = mapped_column(
