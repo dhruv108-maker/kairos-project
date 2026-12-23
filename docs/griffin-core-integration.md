@@ -20,7 +20,8 @@ All endpoints are mounted below `/api/v1` and require an authenticated Kairos se
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /griffin/core/status` | Verify the full Griffin Academic API and its database are ready |\n| `POST /griffin/core/workspaces` | Create an evaluation workspace |
+| `GET /griffin/core/status` | Verify the full Griffin Academic API and its database are ready |
+| `POST /griffin/core/workspaces` | Create an evaluation workspace |
 | `POST /griffin/core/curriculum` | Upload and parse one curriculum PDF |
 | `GET /griffin/core/curriculum/{curriculum_id}/preview` | Retrieve extracted units and topics |
 | `POST /griffin/core/reports` | Upload a batch of report PDFs |
