@@ -55,9 +55,8 @@ class Settings(BaseSettings):
     # A configured key alone must not silently enable document uploads.
     VERIFICO_OCR_ENABLED: bool = False
 
-    # Griffin remains disabled by default. The live provider is deliberately
-    # not selectable until Griffin publishes the specialised matching and
-    # report-evaluation contract required by Kairos.
+    # Griffin remains disabled by default. Enable only after the generic
+    # inference host and full Academic API host are deployed and verified.
     GRIFFIN_ENABLED: bool = False
     GRIFFIN_PROVIDER: str = "disabled"
     GRIFFIN_BASE_URL: str | None = None
