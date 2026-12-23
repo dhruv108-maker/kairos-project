@@ -138,9 +138,14 @@ async def upload_reports(
     await _authorise(account, db)
     if not files or len(files) > MAX_REPORT_COUNT:
         raise HTTPException(status_code=422, detail=f"Upload between 1 and {MAX_REPORT_COUNT} report PDFs")
-    prepared = [await _read_pdf(item) for item in files]
-    if sum(len(content) for _, content in prepared) > 100 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Combined report uploads exceed 100 MB")
+    prepared: list[tuple[str, bytes]] = []
+    total_bytes = 0
+    for item in files:
+        document = await _read_pdf(item)
+        total_bytes += len(document[1])
+        if total_bytes > 100 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Combined report uploads exceed 100 MB")
+        prepared.append(document)
     try:
         uploaded = await _client().upload_reports(
             workspace_id, prepared, student_name=student_name,
