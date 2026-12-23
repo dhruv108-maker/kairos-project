@@ -71,6 +71,10 @@ export default function GriffinCoreWorkspace() {
       try {
         const status = await griffinApi.getEvaluationStatus(jobId);
         if (!active) return;
+        try {
+          const logPayload = await griffinApi.getEvaluationLogs(jobId);
+          if (active && Array.isArray(logPayload.events)) setEvents(logPayload.events as GriffinEvaluationEvent[]);
+        } catch { /* status remains authoritative if log retrieval is unavailable */ }
         const nextProgress = asNumber(status.progress_percentage ?? status.progress);
         if (nextProgress !== null) setProgress(Math.max(0, Math.min(100, nextProgress)));
         setStep(status.current_step || "Griffin is processing the evaluation");
