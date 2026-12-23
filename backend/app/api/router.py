@@ -22,6 +22,7 @@ from app.modules.analytics.router import router as analytics_router
 from app.modules.employers.router import router as employers_router, public_router as public_jobs_router
 from app.modules.employers.recruitment_router import router as recruitment_workflow_router
 from app.modules.employers.student_offer_router import router as student_offer_router
+from app.modules.griffin.router import router as griffin_router
 from app.modules.identity_verification.router import router as identity_verification_router
 from app.modules.employers.campus_recruitment_router import router as campus_recruitment_router
 from app.modules.employers.saved_jobs_router import router as saved_jobs_router
@@ -29,6 +30,7 @@ from app.modules.employers.hiringcafe_router import router as hiringcafe_router
 
 api_router = APIRouter()
 api_router.include_router(auth_router)
+api_router.include_router(griffin_router)
 api_router.include_router(user_preferences_router)
 api_router.include_router(internship_feedback_router)
 api_router.include_router(analytics_router)
