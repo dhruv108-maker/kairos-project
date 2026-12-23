@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   griffinApi,
-  type GriffinCurriculumResponse,\n  type GriffinCurriculumPreview,
+  type GriffinCurriculumResponse,
+  type GriffinCurriculumPreview,
   type GriffinEvaluationEvent,
   type GriffinReportResponse,
   type GriffinResultsResponse,
@@ -45,7 +46,8 @@ export default function GriffinCoreWorkspace() {
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState("Ready to prepare an evaluation");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);\n  const [curriculumPreview, setCurriculumPreview] = useState<GriffinCurriculumPreview | null>(null);
+  const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);
+  const [curriculumPreview, setCurriculumPreview] = useState<GriffinCurriculumPreview | null>(null);
   const [reports, setReports] = useState<GriffinReportResponse[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
   const [results, setResults] = useState<GriffinResultsResponse | null>(null);
