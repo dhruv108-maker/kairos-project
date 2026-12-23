@@ -28,6 +28,7 @@ backend/
       curriculum/
       employers/
       evaluations/
+      griffin/                 # Provider boundary and internal Griffin contracts
       reports/
       student_portfolio/
       storage/
