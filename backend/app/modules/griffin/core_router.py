@@ -142,6 +142,9 @@ async def upload_reports(
         if len(files) > 1:
             raise HTTPException(status_code=403, detail="Student accounts can submit only their own report")
         student_name = account.full_name
+    elif len(files) > 1:
+        # Let Griffin identify each candidate independently in a batch.
+        student_name = None
     if not files or len(files) > MAX_REPORT_COUNT:
         raise HTTPException(status_code=422, detail=f"Upload between 1 and {MAX_REPORT_COUNT} report PDFs")
     prepared: list[tuple[str, bytes]] = []
