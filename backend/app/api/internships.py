@@ -116,6 +116,13 @@ def _opportunity_json(opportunity: InternshipOpportunity, provider: InternshipPr
     }
 
 
+def _public_application_status(application: InternshipApplication) -> str:
+    """Expose the recruitment lifecycle while retaining the canonical DB status."""
+    if application.recruitment_stage:
+        return application.recruitment_stage
+    return "SUBMITTED" if application.status == "APPLIED" else application.status
+
+
 async def _require_any_role(db: DbSession, account: CurrentAccount, roles: tuple[str, ...]) -> None:
     for role in roles:
         try:
@@ -184,7 +191,7 @@ async def apply_to_opportunity(opportunity_id: str, account: CurrentAccount, db:
         "id": application.id,
         "opportunity_id": application.opportunity_id,
         "student_id": application.student_id,
-        "status": application.status,
+        "status": _public_application_status(application),
         "applied_at": application.applied_at.isoformat() if application.applied_at else None,
     }
 
@@ -200,7 +207,7 @@ async def list_my_applications(account: CurrentAccount, db: DbSession) -> dict:
         "items": [
             {
                 "id": application.id,
-                "status": application.status,
+                "status": _public_application_status(application),
                 "applied_at": application.applied_at.isoformat() if application.applied_at else None,
                 "opportunity": _opportunity_json(opportunity, provider),
             }
