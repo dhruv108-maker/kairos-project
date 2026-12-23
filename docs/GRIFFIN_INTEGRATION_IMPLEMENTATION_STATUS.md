@@ -9,7 +9,7 @@
 - Added a server-side Griffin HTTP client using httpx.
 - Added API-key handling, bounded connect/read timeouts and sanitised provider errors.
 - Added Kairos endpoints for Griffin status, model discovery, capability discovery and generic chat.
-- Added typed frontend request/response contracts and a Kairos API client module.
+- Added typed frontend request/response contracts. A browser API client is intentionally deferred until a real authenticated BFF/session boundary exists.
 - Added backend unit/API tests and a GitHub Actions workflow.
 - Added environment template and backend Dockerfile.
 
