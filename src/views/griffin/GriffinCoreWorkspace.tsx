@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   griffinApi,
-  type GriffinCurriculumResponse,
+  type GriffinCurriculumResponse,\n  type GriffinCurriculumPreview,
   type GriffinEvaluationEvent,
   type GriffinReportResponse,
   type GriffinResultsResponse,
@@ -45,7 +45,7 @@ export default function GriffinCoreWorkspace() {
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState("Ready to prepare an evaluation");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);
+  const [curriculum, setCurriculum] = useState<GriffinCurriculumResponse | null>(null);\n  const [curriculumPreview, setCurriculumPreview] = useState<GriffinCurriculumPreview | null>(null);
   const [reports, setReports] = useState<GriffinReportResponse[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
   const [results, setResults] = useState<GriffinResultsResponse | null>(null);
@@ -258,7 +258,7 @@ export default function GriffinCoreWorkspace() {
         </div>
         <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
           <span className={`size-2 rounded-full ${connected ? "bg-emerald-500" : connected === false ? "bg-rose-500" : "bg-amber-500"}`} />
-          {connected === true ? "Griffin connected" : connected === false ? "Griffin unavailable" : "Checking Griffin"}
+          {connected === true ? "Inference service reachable" : connected === false ? "Inference service unavailable" : "Checking inference service"}
         </div>
       </header>
 
@@ -362,7 +362,7 @@ export default function GriffinCoreWorkspace() {
 
       {tab === "curriculum" && (
         <div className="space-y-4">
-          {curriculum ? <Card><CardHeader><CardTitle>{curriculum.title}</CardTitle><CardDescription>{curriculum.filename}</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted units</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_units}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted topics</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_topics}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Curriculum record</p><p className="mt-1 truncate font-mono text-xs">{curriculum.id}</p></div></CardContent></Card> : <Card><CardContent className="py-12 text-center"><BookOpen className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">No curriculum extracted yet</p><p className="mt-1 text-sm text-muted-foreground">Upload a curriculum PDF and run the preparation stage to view extracted structure.</p><Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Add curriculum</Button></CardContent></Card>}
+          {curriculum ? <div className="space-y-4"><Card><CardHeader><CardTitle>{curriculum.title}</CardTitle><CardDescription>{curriculum.filename}</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted units</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_units}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Extracted topics</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_topics}</p></div><div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Curriculum record</p><p className="mt-1 truncate font-mono text-xs">{curriculum.id}</p></div></CardContent></Card>{curriculumPreview?.units?.length ? <Card><CardHeader><CardTitle>Extracted curriculum outline</CardTitle><CardDescription>Units and topics parsed from the uploaded source document.</CardDescription></CardHeader><CardContent className="space-y-3">{curriculumPreview.units.map((unit) => <details key={unit.id} className="rounded-lg border p-3" open={curriculumPreview.units.length <= 4}><summary className="cursor-pointer text-sm font-medium">Unit {unit.unit_number}: {unit.unit_title}<span className="ml-2 text-xs font-normal text-muted-foreground">{unit.topics.length} topics</span></summary>{unit.description && <p className="mt-2 text-xs text-muted-foreground">{unit.description}</p>}<ul className="mt-3 space-y-2">{unit.topics.map((topic) => <li key={topic.id} className="flex gap-2 text-sm"><span className="font-mono text-xs text-muted-foreground">{topic.code || "•"}</span><span>{topic.title}</span></li>)}</ul></details>)}</CardContent></Card> : <Card><CardContent className="py-6 text-sm text-muted-foreground">Griffin returned curriculum totals, but a structured outline preview was not available for this document.</CardContent></Card>}</div> : <Card><CardContent className="py-12 text-center"><BookOpen className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">No curriculum extracted yet</p><p className="mt-1 text-sm text-muted-foreground">Upload a curriculum PDF and run the preparation stage to view extracted structure.</p><Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Add curriculum</Button></CardContent></Card>}
         </div>
       )}
 
