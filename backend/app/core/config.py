@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     GRIFFIN_ENABLED: bool = False
     GRIFFIN_PROVIDER: str = "disabled"
     GRIFFIN_BASE_URL: str | None = None
+    GRIFFIN_MODEL_ID: str | None = None
     GRIFFIN_API_KEY: SecretStr | None = None
     GRIFFIN_CONNECT_TIMEOUT_SECONDS: float = 5.0
     GRIFFIN_READ_TIMEOUT_SECONDS: float = 120.0
