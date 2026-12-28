@@ -2,10 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BookOpen, Bookmark, BrainCircuit, BriefcaseBusiness, ChevronDown,
-  ClipboardList, FileText, GraduationCap, House, LayoutDashboard, LogOut,
-  Menu, NotebookTabs, PanelLeftClose, PanelLeftOpen, Settings, Settings2,
-  ShieldCheck, Sparkles, Ticket, UserRound, Users, X, type LucideIcon,
+  ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, X,
+  type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -39,6 +37,7 @@ function childIsItem(item: ChildItem | null): item is ChildItem {
 function routeMatches(pathname: string, url?: string): boolean {
   if (!url) return false;
   if (pathname === url) return true;
+  if (url === "/jobs") return false;
   return pathname.startsWith(url.endsWith("/") ? url : url + "/");
 }
 
@@ -108,7 +107,7 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
       <NavLink
         to={item.url}
         onClick={onNavigate}
-        end={item.url === "/"}
+        end={item.url === "/" || item.url === "/jobs"}
         aria-current={current ? "page" : undefined}
         aria-disabled={item.disabled || undefined}
         tabIndex={item.disabled ? -1 : undefined}
