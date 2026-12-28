@@ -21,9 +21,9 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   if (!account && !allowAnonymous) return <Navigate to="/auth/auth2/login" replace />;
 
   return (
-    <SidebarProvider defaultOpen={true} style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
+    <SidebarProvider defaultOpen={true} className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-[#F4F4F5] p-3 sm:p-4" style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
       <Sidebar />
-      <SidebarInset className="relative isolate m-2 overflow-hidden rounded-2xl! border border-border/80 bg-card/75 shadow-sm backdrop-blur-xl">
+      <SidebarInset className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <Aurora
             colorStops={["#0F766E", "#34A78A", "#A7DCC6"]}
@@ -44,8 +44,8 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
         </div>
         <div className="relative z-10">
           <Header />
-          <div className="flex flex-1 flex-col gap-4 p-4">
-            <div className={cn("w-full mx-auto", "container")}>
+          <div className="flex flex-1 flex-col gap-4 px-2 pb-3 pt-2 sm:px-4">
+            <div className={cn("kairos-workspace-content mx-auto w-full max-w-[1320px]")}>
               <div className="min-h-[calc(100vh-140px)]"><Outlet /></div>
               <div className="pt-6"><Footer /></div>
             </div>
