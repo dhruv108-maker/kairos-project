@@ -37,7 +37,7 @@ const MetricCard = ({ metric, loading, index = 0, dark = false }: { metric: Metr
   const highlighted = dark && metric.label === "Applications" && String(metric.value) === "1";
   if (dark) return (
     <article
-      className="kairos-fade-in-up group rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-[12px] transition-colors duration-300 hover:border-emerald-300/30 hover:bg-white/[0.075]"
+      className="kairos-fade-in-up group rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-[12px] transition-all duration-300 hover:-translate-y-1 hover:border-white/15 hover:bg-white/[0.09]"
       style={{ animationDelay: `${index * 90}ms` }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -117,7 +117,7 @@ const ModernDashboard = () => {
 
   return <main className="mx-auto w-full max-w-7xl space-y-8 pb-8">
     {role === "student" ? (
-      <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-zinc-950/80 via-black to-zinc-950/90 p-6 text-white shadow-2xl shadow-zinc-950/10 sm:p-8 lg:p-10">
+      <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-[12px] sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
           <svg className="h-full w-full opacity-[0.15]" viewBox="0 0 180 180" preserveAspectRatio="none">
             <filter id="kairos-noise-grain"><feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="3" stitchTiles="stitch" /></filter>
@@ -157,9 +157,9 @@ const ModernDashboard = () => {
       </section>
     ) : (
       <>
-        <section className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end">
-          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">KAIROS / WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-[2.15rem]">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{intro}</p><p className="mt-3 text-sm">Good to see you, <span className="font-semibold">{firstName}</span>.</p></div>
-          <div className="flex items-center gap-2 self-start rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground sm:self-auto"><span className="h-2 w-2 rounded-full bg-teal-600" /> Signed in as {role === "unknown" ? "member" : role === "authority" ? "higher authority" : role}</div>
+        <section className="relative isolate overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-[12px] sm:flex-row sm:items-end sm:p-8">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#34D399]">KAIROS / WORKSPACE</p><h1 className="mt-2 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">{intro}</p><p className="mt-3 text-sm text-white/65">Good to see you, <span className="font-semibold text-white">{firstName}</span>.</p></div>
+          <div className="flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white/65 backdrop-blur-[12px] sm:self-auto"><span className="h-2 w-2 rounded-full bg-teal-600" /> Signed in as {role === "unknown" ? "member" : role === "authority" ? "higher authority" : role}</div>
         </section>
         {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /><div><p className="font-medium text-destructive">Overview data could not be loaded</p><p className="mt-1 text-muted-foreground">{error}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => window.location.reload()}>Try again</Button></div></div>}
         {metrics.length > 0 && <section aria-labelledby="summary-heading"><SectionHeading eyebrow="At a glance" title="Your current snapshot" description="Numbers are loaded from the authenticated Kairos API; unavailable values are not replaced with estimates."/><h2 id="summary-heading" className="sr-only">Your current snapshot</h2><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric) => <MetricCard key={metric.label} metric={metric} loading={isLoading} />)}</div></section>}
@@ -168,11 +168,11 @@ const ModernDashboard = () => {
 
 
     {role === "student" && (
-      <section aria-labelledby="report-requirements-title" className="grid gap-6 rounded-[2.5rem] border border-zinc-200/80 bg-[#F4F4F5] p-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
+      <section aria-labelledby="report-requirements-title" className="grid gap-6 rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-[12px] sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">MY WORK</p>
-          <h2 id="report-requirements-title" className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-zinc-950">Report requirements</h2>
-          <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-500">Keep your submissions and due dates in view. Your current report workflow is collected here.</p>
+          <h2 id="report-requirements-title" className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-white">Report requirements</h2>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-white/60">Keep your submissions and due dates in view. Your current report workflow is collected here.</p>
           <div className="mt-7 flex flex-wrap gap-2">
             <Link to="/jobs" className="kairos-shortcut-pill">Jobs Hub <ArrowRight className="size-3.5" /></Link>
             <Link to="/griffin/core" className="kairos-shortcut-pill">Griffin AI <ArrowRight className="size-3.5" /></Link>
@@ -182,34 +182,34 @@ const ModernDashboard = () => {
 
         <div>
           {requirementsError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{requirementsError}</p>}
-          <Card className="overflow-hidden rounded-[1.5rem] border border-zinc-100 bg-white p-0 shadow-sm">
+          <Card className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/[0.06] p-0 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-[12px]">
             <CardContent className="p-8">
               {isLoading && requirements.length === 0 ? (
                 <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
               ) : requirements.length ? (
-                <div className="divide-y divide-zinc-100">
+                <div className="divide-y divide-white/10">
                   {requirements.map(({ requirement, submission_status }) => (
                     <div key={requirement.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-semibold text-zinc-900">{requirement.title}</p>
-                          <Badge variant="outline" className="rounded-full border-zinc-200 text-zinc-600">{requirement.is_required ? "Required" : "Optional"}</Badge>
+                          <p className="font-semibold text-white">{requirement.title}</p>
+                          <Badge variant="outline" className="rounded-full border-white/15 text-white/65">{requirement.is_required ? "Required" : "Optional"}</Badge>
                         </div>
-                        {requirement.description && <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{requirement.description}</p>}
-                        <p className="mt-2 text-xs text-zinc-400">Due {dateLabel(requirement.due_date)}</p>
+                        {requirement.description && <p className="mt-1 line-clamp-2 text-sm text-white/60">{requirement.description}</p>}
+                        <p className="mt-2 text-xs text-white/40">Due {dateLabel(requirement.due_date)}</p>
                       </div>
-                      <Badge variant="outline" className="w-fit rounded-full border-emerald-200 bg-emerald-50 text-emerald-700">{statusLabel(submission_status)}</Badge>
+                      <Badge variant="outline" className="w-fit rounded-full border-emerald-300/20 bg-emerald-300/10 text-[#34D399]">{statusLabel(submission_status)}</Badge>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
-                  <span className="flex size-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
+                  <span className="flex size-14 items-center justify-center rounded-full border border-emerald-300/20 bg-emerald-300/10 text-[#34D399]">
                     <CheckCircle2 className="size-7" aria-hidden="true" />
                   </span>
-                  <p className="mt-5 text-lg font-semibold tracking-tight text-zinc-950">You’re all caught up</p>
-                  <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-500">No report requirements were returned for your account.</p>
-                  <Link to="/jobs" className="mt-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-all duration-300 hover:scale-[1.03] hover:border-emerald-200 hover:text-emerald-700">
+                  <p className="mt-5 text-lg font-semibold tracking-tight text-white">You’re all caught up</p>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-white/60">No report requirements were returned for your account.</p>
+                  <Link to="/jobs" className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:scale-[1.03] hover:border-emerald-200 hover:text-emerald-700">
                     Explore Jobs Hub <ArrowRight className="size-4" />
                   </Link>
                 </div>
@@ -229,7 +229,7 @@ const ModernDashboard = () => {
 
     {(role === "unknown" || (role === "authority" || role === "platform") && !data && !isLoading && !error) && <Card className="rounded-xl border-border/80 shadow-none"><CardContent className="flex flex-col items-start gap-3 p-6 sm:flex-row"><Building2 className="h-6 w-6 text-primary"/><div><h2 className="font-semibold">Institution context required</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">The current account response does not include a selected institution. Institution metrics are shown only when the API can resolve an authorized institution scope; this page will not guess or combine scopes.</p></div></CardContent></Card>}
 
-    <footer className="flex flex-col gap-2 border-t border-border/80 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><span>Kairos · Role-aware workspace</span><span>Only data returned by authorized API endpoints is shown.</span></footer>
+    <footer className="flex flex-col gap-2 border-t border-white/10 pt-4 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between"><span>Kairos · Role-aware workspace</span><span>Only data returned by authorized API endpoints is shown.</span></footer>
   </main>;
 };
 
