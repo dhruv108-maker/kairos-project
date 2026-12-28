@@ -34,13 +34,13 @@ function SectionLabel({ children }: React.PropsWithChildren) {
 }
 
 function SurfaceCard({ children, className = "" }: React.PropsWithChildren<{ className?: string }>) {
-  return <article className={`rounded-[24px] border border-[#E2E8F5] bg-gradient-to-b from-white via-white to-[#F3F0FF]/80 shadow-[0_10px_30px_-10px_rgba(99,56,248,0.06)] ${className}`}>{children}</article>;
+  return <article className={`liquid-glass rounded-[24px] ${className}`}>{children}</article>;
 }
 
 function InsightCallout({ children, to }: React.PropsWithChildren<{ to: string }>) {
-  return <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F4F6FC] p-3">
-    <p className="min-w-0 border-l-2 border-[#6338F8] pl-3 text-xs leading-5 text-zinc-600">{children}</p>
-    <Link to={to} aria-label="Open details" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-[#6338F8] shadow-[0_1px_4px_rgba(15,23,42,0.08)] transition hover:translate-x-0.5"><ChevronRight className="size-4" /></Link>
+  return <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-transparent p-3">
+    <p className="min-w-0 border-l-2 border-[#6338F8] pl-3 text-xs leading-5 text-slate-800">{children}</p>
+    <Link to={to} aria-label="Open details" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/30 text-[#1e293b] shadow-sm transition hover:translate-x-0.5"><ChevronRight className="size-4" /></Link>
   </div>;
 }
 
@@ -53,7 +53,7 @@ function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, l
       <TrendingUp className="size-4 text-emerald-500" />
     </div>
     <div className="flex items-end justify-between gap-2">
-      {loading ? <Skeleton className="h-9 w-20 bg-[#F4F6FC]" /> : <p className={`font-semibold text-zinc-900 ${value === "Pending" ? "text-2xl" : "text-3xl"} tabular-nums`}>{value}</p>}
+      {loading ? <Skeleton className="h-9 w-20 bg-white/25" /> : <p className={`font-semibold text-slate-950 ${value === "Pending" ? "text-2xl" : "text-3xl"} tabular-nums`}>{value}</p>}
       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold text-white ${statusTone === "green" ? "bg-emerald-500" : "bg-rose-500"}`}>{status}</span>
     </div>
     <InsightCallout to={to}>{note}</InsightCallout>
@@ -62,14 +62,14 @@ function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, l
 
 function DynamicsChart({ completion }: { completion?: number }) {
   const readiness = typeof completion === "number" ? Math.max(0, Math.min(100, completion)) : 67;
-  return <div className="mt-5 rounded-2xl bg-[#F8F9FD] p-3 sm:p-4">
+  return <div className="mt-5 rounded-2xl border border-white/30 bg-transparent p-3 sm:p-4">
     <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-zinc-500">
       <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#6338F8]" />Readiness</span>
       <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#22C55E]" />Completed</span>
       <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#EF4444]" />Pending</span>
     </div>
     <svg viewBox="0 0 660 230" role="img" aria-label={`Readiness level ${readiness} percent`} className="h-auto w-full">
-      {[42, 88, 134, 180].map(y => <line key={y} x1="38" x2="636" y1={y} y2={y} stroke="#E2E8F5" strokeDasharray="3 6" />)}
+      {[42, 88, 134, 180].map(y => <line key={y} x1="38" x2="636" y1={y} y2={y} stroke="rgba(255,255,255,.35)" strokeDasharray="3 6" />)}
       {[0,1,2,3,4,5].map((n) => {
         const x = 82 + n * 104;
         const done = [28, 46, 35, 64, 55, 76][n];
@@ -82,7 +82,7 @@ function DynamicsChart({ completion }: { completion?: number }) {
       })}
       <path d="M82 143 C138 129 168 124 220 118 S326 111 365 93 S480 87 535 68 S595 61 618 52" fill="none" stroke="#6338F8" strokeWidth="3" strokeLinecap="round" strokeDasharray="7 6" />
       <circle cx="535" cy="68" r="6" fill="#fff" stroke="#6338F8" strokeWidth="3" />
-      <g transform="translate(500 18)"><rect width="77" height="31" rx="15.5" fill="#fff" stroke="#E2E8F5" /><text x="38.5" y="20" textAnchor="middle" fill="#18181B" fontSize="12" fontWeight="700">{readiness}% ready</text></g>
+      <g transform="translate(500 18)"><rect width="77" height="31" rx="15.5" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.55)" /><text x="38.5" y="20" textAnchor="middle" fill="#18181B" fontSize="12" fontWeight="700">{readiness}% ready</text></g>
     </svg>
   </div>;
 }
@@ -92,7 +92,7 @@ function Donut({ completion }: { completion: number }) {
   const circumference = 2 * Math.PI * 43;
   return <div className="flex items-center gap-5">
     <svg viewBox="0 0 112 112" className="size-28 shrink-0" role="img" aria-label={`Profile completion ${value} percent`}>
-      <circle cx="56" cy="56" r="43" fill="none" stroke="#E9EAF4" strokeWidth="12" />
+      <circle cx="56" cy="56" r="43" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="12" />
       <circle cx="56" cy="56" r="43" fill="none" stroke="#6338F8" strokeWidth="12" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - value / 100)} transform="rotate(-90 56 56)" />
       <text x="56" y="61" textAnchor="middle" fill="#18181B" fontSize="21" fontWeight="700">{value}%</text>
     </svg>
