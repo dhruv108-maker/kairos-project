@@ -7,7 +7,7 @@ const routeTitles: Record<string, string> = {
   "/": "Overview", "/dashboards/modern": "Overview", "/overview": "Overview",
   "/griffin": "Griffin AI Hub", "/griffin/core": "Griffin AI Hub", "/jobs": "Jobs Hub",
   "/internships/during": "Internship Workspace", "/settings": "Settings",
-  "/student/profile": "Student Profile", "/aadhaar-verification": "Aadhaar Verification",
+  "/student/profile": "Student Profile",
   "/pages/user-profile": "My Profile", "/apps/notes": "Notes", "/apps/tickets": "Support Tickets", "/apps/blog/post": "Blog"
 };
 
