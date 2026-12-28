@@ -858,7 +858,7 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[2rem] border border-white/80 bg-white/55 text-zinc-900 backdrop-blur-[20px]">
       <header className={cn("flex min-h-[76px] shrink-0 items-center justify-between border-b border-zinc-200/60 px-4 pb-4 pt-4", collapsed && "justify-center px-2")}>
         <Link to="/overview" onClick={onNavigate} aria-label="Kairos Overview" className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-zinc-900">K</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-white">K</span>
           <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
             <span className="font-sans text-xl font-semibold tracking-[-0.05em] text-zinc-900">Kairos</span>
             <span aria-label="Kairos online" className="size-1.5 shrink-0 rounded-full bg-[#34D399]" />
