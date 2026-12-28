@@ -84,6 +84,9 @@ export default function GriffinCoreWorkspace() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [events, setEvents] = useState<GriffinEvaluationEvent[]>([]);
   const [topicQuery, setTopicQuery] = useState("");
+  const [apiDetailsOpen, setApiDetailsOpen] = useState(false);
+  const [apiNoticeDismissed, setApiNoticeDismissed] = useState(false);
+  const [pipelineOpen, setPipelineOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const curriculumInput = useRef<HTMLInputElement>(null);
   const reportsInput = useRef<HTMLInputElement>(null);
@@ -187,7 +190,7 @@ export default function GriffinCoreWorkspace() {
   };
 
   const totalBytes = reportFiles.reduce((total, file) => total + file.size, curriculumFile?.size ?? 0);
-  const canStart = Boolean(title.trim() && curriculumFile && reportFiles.length && connected !== false && !busy && phase !== "processing");
+  const canStart = readiness.every((item) => item.done) && Boolean(curriculumFile && reportFiles.length && !busy && phase !== "processing");
 
   const startEvaluation = async () => {
     if (!canStart || !curriculumFile || busy) return;
@@ -298,22 +301,29 @@ export default function GriffinCoreWorkspace() {
   const confidence = resultRows.length > 1 ? averageMetric("confidence_score") : asNumber(overall.overall_confidence ?? resultRows[0]?.confidence_score);
 
   return (
-    <div className="kairos-workspace mx-auto w-full max-w-7xl space-y-7 ios-fade-up">
-      <header className="apple-glass rounded-[26px] p-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-800"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
-          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.03em] text-slate-950">Curriculum & Report Evaluation</h1>
-          <p className="mt-2 max-w-2xl text-[15px] font-medium leading-relaxed text-slate-800">Build an evidence-grounded evaluation from an institutional curriculum and one or more student reports. Griffin extracts the curriculum, maps report evidence and returns traceable findings.</p>
-        </div>
-        <div className="flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-3 py-2.5 text-[13px] text-slate-800 backdrop-blur-xl">
-          <span className={`size-2 rounded-full ${connected ? "bg-emerald-500" : connected === false ? "bg-rose-500" : "bg-amber-500"}`} />
-          {connected === true ? "Griffin Academic API ready" : connected === false ? "Griffin Academic API unavailable" : "Checking Griffin Academic API"}
-        </div>
+    <div className="kairos-workspace mx-auto w-full max-w-7xl space-y-5 ios-fade-up">
+      <header className="space-y-1">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
+        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-slate-950">Curriculum & Report Evaluation</h1>
+        <p className="text-[15px] text-slate-800">Prepare an evidence-grounded academic review using an institutional curriculum and student reports.</p>
       </header>
 
-      <div className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-[16px] border border-white/70 bg-white/45 p-1 backdrop-blur-xl">
+      {connected === false && !apiNoticeDismissed && (
+        <div role="status" className="rounded-[16px] border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-amber-950 backdrop-blur-2xl">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium"><ShieldCheck className="size-4 shrink-0 text-amber-700" /><span className="truncate">Griffin Academic API host is not configured (GRIFFIN_EVALUATION_BASE_URL)</span></div>
+            <div className="flex shrink-0 items-center gap-1">
+              <button type="button" className="rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-amber-950 hover:bg-amber-100" aria-expanded={apiDetailsOpen} onClick={() => setApiDetailsOpen((open) => !open)}>{apiDetailsOpen ? "Hide details" : "Configure"}</button>
+              <button type="button" className="flex size-7 items-center justify-center rounded-lg text-amber-900/70 hover:bg-amber-100" aria-label="Dismiss API configuration notice" onClick={() => setApiNoticeDismissed(true)}><X className="size-4" /></button>
+            </div>
+          </div>
+          {apiDetailsOpen && <div className="mt-2 border-t border-amber-300/60 pt-2 text-[13px] leading-5 text-amber-950">Set <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">GRIFFIN_EVALUATION_BASE_URL</code> on the backend to the Griffin Academic API host and confirm its database is available. Provider credentials must remain server-side. Refresh this workspace after configuration.</div>}
+        </div>
+      )}
+
+      <div className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-[16px] border border-white/75 bg-white/50 p-1 backdrop-blur-xl">
         {([["setup", "Evaluation setup", FolderKanban], ["curriculum", "Curriculum structure", BookOpen], ["results", "Evidence & results", Activity]] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border border-transparent px-4 py-2 text-[14px] transition-all duration-200 ease-out ${tab === id ? "bg-white/90 font-semibold text-slate-950 shadow-xs" : "text-slate-700 hover:bg-white/40 hover:text-slate-950"}`}>
+          <button key={id} type="button" onClick={() => setTab(id)} className={"inline-flex min-h-10 items-center gap-2 rounded-[12px] border border-transparent px-4 py-2 text-[14px] transition-all duration-200 ease-out " + (tab === id ? "bg-white/95 font-semibold text-slate-950 shadow-2xs" : "text-slate-700 hover:bg-white/55 hover:text-slate-950")}>
             <Icon className="size-4" />{label}
             {id === "results" && resultRows.length > 0 && <Badge variant="secondary">{resultRows.length}</Badge>}
           </button>
@@ -321,94 +331,115 @@ export default function GriffinCoreWorkspace() {
       </div>
 
       {tab === "setup" && (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-5">
-            <Card>
-              <CardHeader><CardTitle>Evaluation details</CardTitle><CardDescription>Define the academic review context before adding source documents.</CardDescription></CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2 sm:col-span-2"><label htmlFor="griffin-title" className="text-[14px] font-semibold text-slate-800">Evaluation title <span className="text-destructive">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science curriculum alignment" disabled={Boolean(workspaceId)} /></div>
-                <div className="space-y-2"><label htmlFor="griffin-institution" className="text-[14px] font-semibold text-slate-800">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" /></div>
-                <div className="space-y-2"><label htmlFor="griffin-student" className="text-[14px] font-semibold text-slate-800">Student name <span className="text-slate-700">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly || reportFiles.length > 1} placeholder={reportFiles.length > 1 ? "Candidate identity extracted per report" : "Candidate name for report labels"} /></div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="size-4" /></span><div><CardTitle>Institutional curriculum</CardTitle><CardDescription>One authoritative curriculum or syllabus PDF anchors the evaluation.</CardDescription></div><Badge variant="outline" className="ml-auto">Required</Badge></div></CardHeader>
-              <CardContent>
-                {curriculum ? (
-                  <div className="flex items-center gap-3 rounded-[14px] border border-emerald-500/30 bg-emerald-500/10 p-4">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background text-emerald-700"><CheckCircle2 className="size-5" /></span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{curriculum.filename}</p><p className="text-[13px] text-slate-700">{curriculum.total_units} units · {curriculum.total_topics} extracted topics</p></div>
-                    <Badge variant="secondary">Extracted</Badge>
-                  </div>
-                ) : curriculumFile ? (
-                  <div className="flex items-center gap-3 rounded-[14px] border border-white/60 bg-white/30 p-4">
-                    <FileText className="size-5 text-primary" />
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{curriculumFile.name}</p><p className="text-[13px] text-slate-700">PDF · {formatSize(curriculumFile.size)}</p></div>
-                    <Button size="icon" variant="ghost" aria-label="Remove curriculum" disabled={busy || Boolean(workspaceId)} onClick={() => setCurriculumFile(null)}><X className="size-4" /></Button>
-                  </div>
-                ) : (
-                  <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("curriculum"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "curriculum")}
-                    className={`ios-dropzone flex min-h-40 cursor-pointer flex-col items-center justify-center p-5 text-center ${dragTarget === "curriculum" ? "border-[#007AFF] bg-white/55" : "border-slate-400/50 hover:border-[#007AFF] hover:bg-white/55"}`}>
-                    <input ref={curriculumInput} type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onCurriculumChange} />
-                    <UploadCloud className="mb-2 size-6 text-slate-700" />
-                    <span className="text-[14px] font-semibold text-slate-900">Drop curriculum PDF or browse</span>
-                    <span className="mt-1 text-[13px] text-slate-700">PDF only · Maximum 25 MB</span>
-                  </label>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText className="size-4" /></span><div><CardTitle>Student reports</CardTitle><CardDescription>Add individual reports for single or batch evaluation.</CardDescription></div><Badge variant="outline" className="ml-auto">Required</Badge></div></CardHeader>
-              <CardContent className="space-y-4">
-                <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("reports"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "reports")}
-                  className={`ios-dropzone flex min-h-36 cursor-pointer flex-col items-center justify-center p-5 text-center ${dragTarget === "reports" ? "border-[#007AFF] bg-white/55" : "border-slate-400/50 hover:border-[#007AFF] hover:bg-white/55"}`}>
-                  <input ref={reportsInput} type="file" accept=".pdf,application/pdf" multiple={!studentOnly} className="sr-only" onChange={onReportsChange} />
-                  <UploadCloud className="mb-2 size-6 text-slate-700" />
-                  <span className="text-[14px] font-semibold text-slate-900">Drop report PDFs or browse multiple files</span>
-                  <span className="mt-1 text-[13px] text-slate-700">{studentOnly ? "One personal report only · 25 MB maximum" : "Up to 30 reports · 25 MB each · 100 MB combined"}</span>
-                </label>
-                {(reportFiles.length > 0 || reports.length > 0) && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[13px] text-slate-700"><span>{reports.length ? "Reports uploaded to Griffin" : "Selected reports"}</span><span>{reports.length || reportFiles.length} / {maxReportsForRole}</span></div>
-                    {(reports.length ? reports : reportFiles).map((item) => {
-                      const name = "filename" in item ? item.filename : item.name;
-                      const key = "id" in item ? item.id : `${item.name}-${item.lastModified}`;
-                      return <div key={key} className="flex items-center gap-3 rounded-[14px] border border-white/60 bg-white/25 px-3 py-3"><FileText className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate text-sm">{name}</span>{"size" in item && <span className="text-[13px] text-slate-700">{formatSize(item.size)}</span>}{!reports.length && <Button size="icon" variant="ghost" aria-label={`Remove ${name}`} disabled={busy || Boolean(workspaceId)} onClick={() => setReportFiles((previous) => previous.filter((file) => file !== item))}><Trash2 className="size-4" /></Button>}</div>;
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {notice && <div role="alert" className="ios-error-callout rounded-[16px] px-4 py-3 text-[14px]">{notice}</div>}
-
-            {(busy || phase === "processing" || phase === "complete") && (
-              <Card><CardContent className="space-y-3 pt-5">
-                <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-medium">{phase === "complete" ? <CheckCircle2 className="size-4 text-emerald-600" /> : <LoaderCircle className="size-4 animate-spin text-primary" />}{step}</div><span className="font-mono text-sm tabular-nums">{Math.round(progress)}%</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
-                {workspaceId && <p className="text-[13px] text-slate-700">Workspace: <span className="font-mono">{workspaceId}</span></p>}
-                {jobId && <p className="text-[13px] text-slate-700">Evaluation job: <span className="font-mono">{jobId}</span></p>}
-              </CardContent></Card>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 ios-liquid-glass rounded-[20px] p-4">
-              <div className="text-[13px] text-slate-700">{curriculumFile ? "Curriculum ready" : "Curriculum required"} · {reportFiles.length} report{reportFiles.length === 1 ? "" : "s"} selected · {formatSize(totalBytes)} total</div>
-              {phase === "complete" ? <Button onClick={resetEvaluation} variant="outline">New evaluation</Button> : <Button disabled={!canStart} onClick={() => void startEvaluation()}>{busy ? "Preparing evaluation…" : phase === "processing" ? "Evaluation running…" : "Run Griffin evaluation"}<ArrowRight className="size-4" /></Button>}
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          <section className="apple-glass divide-y divide-slate-900/10 overflow-hidden rounded-[26px] lg:col-span-8">
+            <div className="p-6">
+              <div className="mb-5 flex items-center gap-3"><span className="text-[12px] font-bold tracking-[0.12em] text-slate-500">01</span><div><h2 className="text-[17px] font-semibold text-slate-950">Review context</h2><p className="text-[13px] text-slate-700">Set the academic review identity and scope.</p></div></div>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-title" className="text-[13px] font-semibold text-slate-800">Evaluation title <span className="text-rose-600">*</span></label><Input id="griffin-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} placeholder="e.g. BSc Data Science alignment" disabled={Boolean(workspaceId)} className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
+                <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-institution" className="text-[13px] font-semibold text-slate-800">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
+                <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-student" className="text-[13px] font-semibold text-slate-800">Student name <span className="font-normal text-slate-600">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly || reportFiles.length > 1} placeholder={reportFiles.length > 1 ? "Identity extracted per report" : "Candidate name"} className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
+              </div>
             </div>
-          </div>
 
-          <aside className="space-y-4">
-            <Card><CardHeader><CardTitle>Readiness checklist</CardTitle><CardDescription>All required sources must be present.</CardDescription></CardHeader><CardContent className="space-y-3">{readiness.map((item) => <div key={item.label} className="flex items-center gap-2 text-sm"><CheckCircle2 className={`size-4 ${item.done ? "text-emerald-600" : "text-slate-500"}`} /><span className={item.done ? "" : "text-slate-700"}>{item.label}</span></div>)}</CardContent></Card>
-            {connected === false && <div role="alert" className="ios-warning-callout rounded-[20px] p-4"><p className="text-sm font-semibold">Academic evaluation API is not ready</p><p className="mt-2 text-[14px] leading-relaxed text-amber-950">The generic Griffin inference endpoint is separate from the curriculum and report engine. Configure <code>GRIFFIN_EVALUATION_BASE_URL</code> to the full Griffin Academic API host, with its database available, before starting evaluations.</p></div>}
-            <Card><CardHeader><CardTitle>Evaluation pipeline</CardTitle><CardDescription>Stages reported by Griffin's backend.</CardDescription></CardHeader><CardContent className="space-y-3">{["Create evaluation workspace", "Extract curriculum units and topics", "Ingest student report documents", "Align evidence against curriculum", "Generate traceable results"].map((label, index) => <div key={label} className="flex items-center gap-3 text-[14px] text-slate-700"><span className="flex size-6 items-center justify-center rounded-full border border-white/60 bg-white/25 text-xs">{index + 1}</span>{label}</div>)}</CardContent></Card>
-            <div className="rounded-[14px] border border-white/60 bg-muted/30 p-4"><div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="size-4 text-primary" /> Evidence-first assessment</div><p className="mt-2 text-[14px] leading-relaxed text-slate-700">Griffin's findings are decision support. Faculty review remains responsible for academic judgement and final sign-off.</p></div>
-            {workspaceId && <Button variant="outline" className="w-full" onClick={resetEvaluation}><RefreshCw className="size-4" /> Start over</Button>}
+            <div className="p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3"><span className="text-[12px] font-bold tracking-[0.12em] text-slate-500">02</span><div><h2 className="text-[17px] font-semibold text-slate-950">Institutional curriculum</h2><p className="text-[13px] text-slate-700">One authoritative curriculum or syllabus anchors the evaluation.</p></div></div>
+                <span className="rounded-full border border-slate-300/80 bg-white/65 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Required</span>
+              </div>
+              {curriculum ? (
+                <div className="flex min-h-14 items-center gap-3 rounded-[14px] border border-emerald-500/30 bg-emerald-50/75 px-3 py-2">
+                  <FileText className="size-5 shrink-0 text-emerald-700" />
+                  <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-slate-950">{curriculum.filename}</p><p className="text-[12px] text-slate-700">{curriculum.total_units} units · {curriculum.total_topics} extracted topics</p></div>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-800"><span className="size-1.5 rounded-full bg-emerald-500" /> Ready</span>
+                  <Button size="icon" variant="ghost" aria-label="Remove curriculum" disabled={busy || Boolean(workspaceId)} onClick={() => { setCurriculum(null); setCurriculumPreview(null); setCurriculumFile(null); }}><X className="size-4" /></Button>
+                </div>
+              ) : curriculumFile ? (
+                <div className="flex h-14 items-center gap-3 rounded-[14px] border border-white/80 bg-white/65 px-3">
+                  <FileText className="size-5 shrink-0 text-slate-700" />
+                  <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-slate-950">{curriculumFile.name}</p><p className="text-[12px] text-slate-700">{formatSize(curriculumFile.size)} · PDF</p></div>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-800"><span className="size-1.5 rounded-full bg-emerald-500" /> Ready</span>
+                  <Button size="icon" variant="ghost" aria-label="Replace curriculum PDF" disabled={busy || Boolean(workspaceId)} onClick={() => curriculumInput.current?.click()}><RefreshCw className="size-4" /></Button>
+                  <Button size="icon" variant="ghost" aria-label="Remove curriculum" disabled={busy || Boolean(workspaceId)} onClick={() => setCurriculumFile(null)}><X className="size-4" /></Button>
+                </div>
+              ) : (
+                <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("curriculum"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "curriculum")} className={"ios-dropzone flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-[16px] px-4 text-center " + (dragTarget === "curriculum" ? "border-[#007AFF] bg-white/70" : "border-slate-400/60 bg-white/45 hover:border-[#007AFF] hover:bg-white/70")}>
+                  <input ref={curriculumInput} type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onCurriculumChange} />
+                  <UploadCloud className="size-5 shrink-0 text-slate-700" /><span className="text-[13px] font-medium text-slate-800">Drop curriculum PDF or browse <span className="font-normal text-slate-600">· PDF only, max 25 MB</span></span>
+                </label>
+              )}
+            </div>
+
+            <div className="p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3"><span className="text-[12px] font-bold tracking-[0.12em] text-slate-500">03</span><div><h2 className="text-[17px] font-semibold text-slate-950">Student reports</h2><p className="text-[13px] text-slate-700">{studentOnly ? "Add your own report for evaluation." : "Add individual reports for single or batch evaluation."}</p></div></div>
+                <span className="rounded-full border border-slate-300/80 bg-white/65 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Required</span>
+              </div>
+              <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("reports"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "reports")} className={"ios-dropzone flex h-20 cursor-pointer items-center justify-center gap-3 rounded-[16px] border-[1.5px] border-dashed border-slate-400/60 bg-white/45 px-4 text-center transition-colors hover:border-[#007AFF] hover:bg-white/70 " + (dragTarget === "reports" ? "border-[#007AFF] bg-white/75" : "")}>
+                <input ref={reportsInput} type="file" accept=".pdf,application/pdf" multiple={!studentOnly} className="sr-only" onChange={onReportsChange} />
+                <UploadCloud className="size-5 shrink-0 text-slate-700" /><span className="text-[13px] font-semibold text-slate-800">Drop student report PDFs or browse <span className="font-normal text-slate-600">(Max 25 MB)</span></span>
+              </label>
+              {(reportFiles.length > 0 || reports.length > 0) && (
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-center justify-between text-[12px] text-slate-700"><span>{reports.length ? "Reports uploaded to Griffin" : "Selected reports"}</span><span className="tabular-nums">{reports.length || reportFiles.length} / {maxReportsForRole}</span></div>
+                  {(reports.length ? reports : reportFiles).map((item) => {
+                    const name = "filename" in item ? item.filename : item.name;
+                    const key = "id" in item ? item.id : item.name + "-" + item.lastModified;
+                    return <div key={key} className="flex min-h-12 items-center gap-3 rounded-[12px] border border-white/75 bg-white/55 px-3 py-2">
+                      <FileText className="size-4 shrink-0 text-slate-700" /><span className="min-w-0 flex-1 truncate text-[13px] text-slate-900">{name}</span>
+                      {"size" in item && <span className="text-[12px] text-slate-700">{formatSize(item.size)}</span>}
+                      {!reports.length && <Button size="icon" variant="ghost" aria-label={"Remove " + name} disabled={busy || Boolean(workspaceId)} onClick={() => setReportFiles((previous) => previous.filter((file) => file !== item))}><X className="size-4" /></Button>}
+                    </div>;
+                  })}
+                </div>
+              )}
+            </div>
+            {notice && <div role="alert" className="mx-6 mb-5 rounded-[14px] border border-rose-200/80 bg-rose-50/90 px-4 py-3 text-[13px] text-rose-900">{notice}</div>}
+            {(busy || phase === "processing" || phase === "complete") && (
+              <div className="space-y-3 border-t border-slate-900/10 p-6">
+                <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-[13px] font-medium text-slate-800">{phase === "complete" ? <CheckCircle2 className="size-4 text-emerald-600" /> : <LoaderCircle className="size-4 animate-spin text-slate-700" />}{step}</div><span className="font-mono text-[12px] tabular-nums text-slate-700">{Math.round(progress)}%</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-900/10"><div className="h-full rounded-full bg-[#007AFF] transition-all" style={{ width: String(progress) + "%" }} /></div>
+                {workspaceId && <p className="text-[12px] text-slate-700">Workspace: <span className="font-mono">{workspaceId}</span></p>}
+                {jobId && <p className="text-[12px] text-slate-700">Evaluation job: <span className="font-mono">{jobId}</span></p>}
+              </div>
+            )}
+          </section>
+
+          <aside className="apple-glass sticky top-5 space-y-6 rounded-[26px] p-6 lg:col-span-4">
+            <section>
+              <div className="flex items-center justify-between gap-3"><div><h2 className="text-[17px] font-semibold text-slate-950">Readiness</h2><p className="mt-0.5 text-[13px] text-slate-700">{readiness.filter((item) => item.done).length} of {readiness.length} ready</p></div><span className="font-mono text-[22px] font-semibold tabular-nums text-slate-950">{Math.round((readiness.filter((item) => item.done).length / readiness.length) * 100)}%</span></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-900/10"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: String((readiness.filter((item) => item.done).length / readiness.length) * 100) + "%" }} /></div>
+              <div className="mt-4 space-y-3">
+                {readiness.map((item, index) => <div key={item.label} className="flex items-center gap-2.5 text-[13px]">
+                  {item.done ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600" /> : index === 3 ? <ShieldCheck className="size-4 shrink-0 text-amber-600" /> : <span className="flex size-4 shrink-0 items-center justify-center rounded-full border border-slate-400 text-[10px] text-slate-500">○</span>}
+                  <span className={item.done ? "text-slate-900" : "text-slate-700"}>{index === 3 ? "Academic API connected" : item.label === "At least one report PDF" ? "Student report PDF" : item.label}</span>
+                  <span className="ml-auto text-[11px] text-slate-500">{item.done ? "Ready" : index === 3 ? "Required" : "Pending"}</span>
+                </div>)}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              {phase === "complete" ? <Button onClick={resetEvaluation} className="h-11 w-full rounded-[14px] bg-slate-950 text-white hover:bg-slate-800">New evaluation <RefreshCw className="size-4" /></Button> : (
+                <Button disabled={!canStart} onClick={() => void startEvaluation()} className="h-11 w-full rounded-[14px] bg-slate-950 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-900/40 disabled:text-white/80">
+                  {busy ? "Preparing evaluation…" : phase === "processing" ? "Evaluation running…" : "Run Evaluation"} <ArrowRight className="size-4" />
+                </Button>
+              )}
+              <p className="text-center text-[12px] text-slate-600">{canStart ? "All checks passed. Ready to run." : "Complete all four checks to enable evaluation."}</p>
+            </section>
+
+            <section className="border-t border-slate-900/10 pt-4">
+              <button type="button" aria-expanded={pipelineOpen} onClick={() => setPipelineOpen((open) => !open)} className="flex w-full items-center justify-between text-left"><span className="text-[14px] font-semibold text-slate-950">Evaluation pipeline</span><span className="text-[12px] font-medium text-slate-700">{pipelineOpen ? "Hide" : "Preview"}</span></button>
+              {pipelineOpen && <ol className="mt-4 space-y-3">{["Create workspace", "Extract curriculum topics", "Map report evidence"].map((label, index) => <li key={label} className="flex items-start gap-3 text-[13px] text-slate-700"><span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/55 text-[11px] font-semibold text-slate-700">{index + 1}</span><span className="pt-0.5">{label}</span></li>)}</ol>}
+            </section>
+
+            <div className="border-t border-slate-900/10 pt-4">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-900"><ShieldCheck className="size-4 text-slate-700" /> Evidence-first assessment</div>
+              <p className="mt-1.5 text-[12px] leading-5 text-slate-700">Griffin findings support decisions. Faculty retain responsibility for academic judgement and final sign-off.</p>
+              {workspaceId && <Button variant="outline" className="mt-3 w-full" onClick={resetEvaluation}><RefreshCw className="size-4" /> Start over</Button>}
+            </div>
           </aside>
         </div>
       )}
-
       {tab === "curriculum" && (
         <div className="space-y-4">
           {curriculum ? <div className="space-y-4"><Card><CardHeader><CardTitle>{curriculum.title}</CardTitle><CardDescription>{curriculum.filename}</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl border p-4"><p className="text-[13px] text-slate-700">Extracted units</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_units}</p></div><div className="rounded-xl border p-4"><p className="text-[13px] text-slate-700">Extracted topics</p><p className="mt-1 text-2xl font-semibold tabular-nums">{curriculum.total_topics}</p></div><div className="rounded-xl border p-4"><p className="text-[13px] text-slate-700">Curriculum record</p><p className="mt-1 truncate font-mono text-xs">{curriculum.id}</p></div></CardContent></Card>{curriculumPreview?.units?.length ? <Card><CardHeader><CardTitle>Extracted curriculum outline</CardTitle><CardDescription>Units and topics parsed from the uploaded source document.</CardDescription></CardHeader><CardContent className="space-y-3">{curriculumPreview.units.map((unit) => <details key={unit.id} className="rounded-[14px] border border-white/60 bg-white/20 p-3" open={curriculumPreview.units.length <= 4}><summary className="cursor-pointer text-sm font-medium">Unit {unit.unit_number}: {unit.unit_title}<span className="ml-2 text-xs font-normal text-slate-700">{unit.topics.length} topics</span></summary>{unit.description && <p className="mt-2 text-[13px] text-slate-700">{unit.description}</p>}<ul className="mt-3 space-y-2">{unit.topics.map((topic) => <li key={topic.id} className="flex gap-2 text-sm"><span className="font-mono text-[13px] text-slate-700">{topic.code || "•"}</span><span>{topic.title}</span></li>)}</ul></details>)}</CardContent></Card> : <Card><CardContent className="py-6 text-[14px] text-slate-700">Griffin returned curriculum totals, but a structured outline preview was not available for this document.</CardContent></Card>}</div> : <Card><CardContent className="py-12 text-center"><BookOpen className="mx-auto mb-3 size-7 text-slate-700" /><p className="font-medium">No curriculum extracted yet</p><p className="mt-1 text-[14px] text-slate-700">Upload a curriculum PDF and run the preparation stage to view extracted structure.</p><Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Add curriculum</Button></CardContent></Card>}
