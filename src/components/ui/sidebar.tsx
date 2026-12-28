@@ -886,7 +886,7 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
         </div>
       </nav>
 
-      <footer className={cn("shrink-0 border-t border-zinc-200/80 p-3 pt-3", collapsed && "px-2")}>
+      <footer className={cn("shrink-0 border-t border-white/10 p-3 pt-3", collapsed && "px-2")}>
         <div className={cn("rounded-2xl border border-white/10 bg-white/[0.05] p-2.5 shadow-none", collapsed && "flex flex-col items-center gap-2 p-2")}>
           <Link to="/profile" onClick={onNavigate} title={displayEmail} className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[11px] font-semibold text-white">DV</span>
@@ -919,7 +919,7 @@ export function DesktopSidebar() {
         transition={{ duration: 0.28, ease: KAIROS_EASE }}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => { if (!pinned) setOpen(false) }}
-        className="sticky top-5 z-30 h-[calc(100vh-2.5rem)] overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.05] shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-[20px]"
+        className="kairos-sidebar sticky top-5 z-30 h-[calc(100vh-2.5rem)] overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.05] shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-[20px]"
       >
         <SidebarBody collapsed={collapsed} onTogglePin={() => setPinned((value) => !value)} />
       </motion.aside>
