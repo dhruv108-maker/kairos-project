@@ -9,7 +9,6 @@
   &::-webkit-scrollbar { display: none; }
 }
 
-@custom-variant dark (&:is(.dark *));
 @custom-variant style-lyra (&:where(.style-lyra *));
 
 @font-face {
