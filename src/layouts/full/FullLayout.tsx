@@ -20,7 +20,7 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   if (!account && !allowAnonymous) return <Navigate to="/auth/auth2/login" replace />;
 
   return (
-    <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-[#F4F4F5] p-3 sm:p-4">
+    <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-transparent p-3 sm:p-4">
       <div className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <Aurora
