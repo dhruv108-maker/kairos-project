@@ -117,7 +117,7 @@ const ModernDashboard = () => {
 
   return <main className="mx-auto w-full max-w-7xl space-y-8 pb-8">
     {role === "student" ? (
-      <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-zinc-950/40 via-black to-zinc-950/90 p-6 text-white shadow-2xl shadow-zinc-950/10 sm:p-8 lg:p-10">
+      <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-zinc-950/80 via-black to-zinc-950/90 p-6 text-white shadow-2xl shadow-zinc-950/10 sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
           <svg className="h-full w-full opacity-[0.15]" viewBox="0 0 180 180" preserveAspectRatio="none">
             <filter id="kairos-noise-grain"><feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="3" stitchTiles="stitch" /></filter>
@@ -168,7 +168,7 @@ const ModernDashboard = () => {
 
 
     {role === "student" && (
-      <section aria-labelledby="report-requirements-title" className="grid gap-6 rounded-[2.5rem] border border-zinc-200/80 bg-zinc-100/90 p-5 sm:p-7 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10 lg:p-10">
+      <section aria-labelledby="report-requirements-title" className="grid gap-6 rounded-[2.5rem] border border-zinc-200/80 bg-[#F4F4F5] p-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">MY WORK</p>
           <h2 id="report-requirements-title" className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-zinc-950">Report requirements</h2>
@@ -182,7 +182,7 @@ const ModernDashboard = () => {
 
         <div>
           {requirementsError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{requirementsError}</p>}
-          <Card className="overflow-hidden rounded-[1.5rem] border border-zinc-100 bg-white p-0 shadow-[0_18px_55px_rgba(24,24,27,0.06)]">
+          <Card className="overflow-hidden rounded-[1.5rem] border border-zinc-100 bg-white p-0 shadow-sm">
             <CardContent className="p-6 sm:p-8">
               {isLoading && requirements.length === 0 ? (
                 <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
