@@ -1,48 +1,42 @@
-import { useEffect, useState } from "react";
-import { Bell, ChevronRight, Moon, Sun } from "lucide-react";
-import { useLocation } from "react-router";
+import { useMemo, useState } from "react";
+import { Bell, Search, Sparkles, Sun, Moon } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "@/context/auth/AuthContext";
 
 const routeTitles: Record<string, string> = {
   "/": "Overview", "/dashboards/modern": "Overview", "/overview": "Overview",
-  "/griffin": "Griffin", "/griffin/core": "Griffin", "/jobs": "Jobs Hub",
+  "/griffin": "Griffin AI Hub", "/griffin/core": "Griffin AI Hub", "/jobs": "Jobs Hub",
   "/internships/during": "Internship Workspace", "/settings": "Settings",
-  "/student/profile": "Student Profile", "/pages/user-profile": "My Profile",
-  "/apps/notes": "Notes", "/apps/tickets": "Support Tickets", "/apps/blog/post": "Blog",
+  "/student/profile": "Student Profile", "/aadhaar-verification": "Aadhaar Verification",
+  "/pages/user-profile": "My Profile", "/apps/notes": "Notes", "/apps/tickets": "Support Tickets", "/apps/blog/post": "Blog"
 };
 
 export default function Topbar() {
   const location = useLocation();
   const { account } = useAuth();
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
+  const [search, setSearch] = useState("");
   const title = routeTitles[location.pathname] ?? (location.pathname.startsWith("/jobs/") ? "Jobs Hub" : "Kairos workspace");
-  const initials = (account?.full_name || "Dhruv Verma").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "DV";
-
+  const initials = useMemo(() => (account?.full_name || "Dhruv Verma").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "DV", [account?.full_name]);
   return (
-    <header className="sticky top-0 z-20 mb-6 border-b border-zinc-200/60 px-1 pb-4 pt-1">
-      <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center justify-between gap-4 rounded-full border border-white/90 bg-white/75 px-5 py-2.5 text-zinc-800 shadow-xs backdrop-blur-[20px]">
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          <span className="shrink-0 text-zinc-400">Kairos</span>
-          <ChevronRight className="size-3.5 shrink-0 text-zinc-300" aria-hidden="true" />
-          <span aria-current="page" className="truncate font-semibold text-zinc-900">{title}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button type="button" onClick={() => setDark(value => !value)} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} className="flex size-9 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 text-zinc-500 transition hover:bg-white hover:text-zinc-900">
-            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
-          <button type="button" aria-label="Notifications" className="relative flex size-9 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 text-zinc-600 transition hover:bg-white hover:text-zinc-900">
-            <Bell className="size-4" />
-            <span aria-hidden="true" className="absolute right-2 top-2 size-1.5 rounded-full bg-[#34D399]" />
-          </button>
-          <div className="flex items-center gap-2 rounded-full border border-zinc-200/70 bg-white/80 py-1 pl-1 pr-3">
-            <span className="flex size-8 items-center justify-center rounded-full border border-zinc-200 bg-zinc-900 text-[11px] font-semibold text-white">{initials}</span>
-            <span className="hidden max-w-32 truncate text-xs font-medium text-zinc-700 sm:block">{account?.full_name || "Dhruv Verma"}</span>
+    <header className="kairos-topbar-wrap sticky top-0 z-20 mb-5 px-0 pb-2 pt-0">
+      <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center gap-3 rounded-full border border-[#E2E8F5] bg-white px-3 py-1.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.2)]">
+        <label className="flex h-11 min-w-0 flex-1 max-w-xl items-center gap-2.5 rounded-full border border-[#E2E8F5] bg-white px-4 text-slate-400">
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search internships, applications, or reports" placeholder="Search internships, applications, or reports..." className="h-full w-full min-w-0 bg-transparent text-sm text-zinc-900 outline-none placeholder:text-slate-400" />
+        </label>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex h-11 items-center gap-1 rounded-full border border-[#E2E8F5] bg-white p-1" aria-label="Light theme active">
+            <span className="flex size-8 items-center justify-center rounded-full bg-[#F4F6FC] text-[#6338F8]"><Sun className="size-4" /></span>
+            <span className="flex size-8 items-center justify-center rounded-full text-slate-300"><Moon className="size-4" /></span>
           </div>
+          <button type="button" aria-label="Notifications" className="relative flex size-11 items-center justify-center rounded-full border border-[#E2E8F5] bg-white text-slate-500 transition hover:bg-[#F4F6FC] hover:text-zinc-900">
+            <Bell className="size-[18px]" /><span aria-hidden="true" className="absolute right-[11px] top-[10px] size-1.5 rounded-full bg-rose-500" />
+          </button>
+          <Link to="/griffin/core" aria-label="Open Griffin AI Hub" className="flex size-11 items-center justify-center rounded-full bg-[#6338F8] text-white shadow-[0_6px_16px_rgba(99,56,248,0.24)] transition hover:bg-[#5227E5]"><Sparkles className="size-[18px]" /></Link>
+          <Link to="/pages/user-profile" className="flex size-11 items-center justify-center rounded-full border border-[#E2E8F5] bg-white text-xs font-semibold text-zinc-700" aria-label={account?.full_name || "User profile"}>{initials}</Link>
         </div>
       </nav>
+      <div className="sr-only" aria-live="polite">{title}</div>
     </header>
   );
 }
