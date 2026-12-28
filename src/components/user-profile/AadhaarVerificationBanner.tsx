@@ -68,17 +68,17 @@ export default function AadhaarVerificationBanner() {
   return (
     <section
       aria-labelledby="aadhaar-verification-banner-title"
-      className="flex flex-col gap-4 rounded-xl border border-border/80 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.045] p-4 backdrop-blur-[12px] sm:flex-row sm:items-center sm:justify-between sm:p-5"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/5 text-primary">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-emerald-300/20 bg-emerald-300/10 text-emerald-300">
           <ShieldCheck className="size-5" aria-hidden="true" />
         </div>
         <div className="min-w-0 space-y-1">
-          <h2 id="aadhaar-verification-banner-title" className="text-sm font-semibold text-foreground sm:text-base">
+          <h2 id="aadhaar-verification-banner-title" className="text-sm font-semibold text-white sm:text-base">
             {content.title}
           </h2>
-          <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          <p className="max-w-3xl text-sm leading-6 text-white/65">
             {content.description}
           </p>
         </div>
@@ -86,10 +86,12 @@ export default function AadhaarVerificationBanner() {
       <Link
         to="/student/profile"
         aria-label={content.action}
-        className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:self-center"
+        className="group inline-flex min-h-12 shrink-0 items-center justify-center gap-3 self-start rounded-full bg-white py-2 pl-6 pr-2 font-medium text-zinc-900 outline-none transition-all duration-300 hover:scale-105 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 sm:self-center"
       >
-        {content.action}
-        <ArrowRight className="size-4" aria-hidden="true" />
+        <span>{content.action}</span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-white transition-colors duration-300 group-hover:bg-zinc-700">
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
       </Link>
     </section>
   );
