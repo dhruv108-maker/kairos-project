@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Bell, Search, ChevronRight } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "@/context/auth/AuthContext";
 const routeTitles:Record<string,string[]>={"/student/profile":["Account","Student Profile"],"/overview":["Workspace","Overview"],"/":["Workspace","Overview"],"/griffin/core":["Intelligence","Griffin AI"],"/jobs":["Workspace","Jobs Hub"],"/settings":["Account","Settings"],"/internships/during":["Workspace","Internship Workspace"]};
 export default function Topbar(){
