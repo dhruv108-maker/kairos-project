@@ -953,7 +953,7 @@ export function MobileSidebar() {
 
 export function KairosSidebarLayout({ children, className }: React.PropsWithChildren<{ className?: string }>) {
   return (
-    <SidebarProvider defaultOpen={false} className={cn("relative flex min-h-screen w-full gap-4 p-3 text-white md:gap-5 md:p-5", className)}>
+    <SidebarProvider defaultOpen={false} className={cn("relative isolate flex min-h-screen w-full gap-4 p-3 text-white md:gap-5 md:p-5", className)}>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-black">
         <img src="/textures/kairos-dark-architecture.svg" alt="" className="h-full w-full object-cover opacity-60" />
         <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/40 via-black/70 to-zinc-950/95" />
