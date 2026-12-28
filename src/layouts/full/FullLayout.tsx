@@ -1,7 +1,7 @@
 import { FC } from "react";
 import { Navigate, Outlet } from "react-router";
 import Topbar from "@/components/Topbar";
-import { KairosSidebarLayout } from "src/components/ui/sidebar";
+import { KairosSidebarLayout } from "@/components/Sidebar";
 import { cn } from "src/lib/utils";
 import Footer from "./shared/footer/Footer";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -20,7 +20,7 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   if (!account && !allowAnonymous) return <Navigate to="/auth/auth2/login" replace />;
 
   return (
-    <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-transparent p-3 sm:p-4">
+    <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-transparent p-3 sm:p-4 md:p-6">
       <div className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <Aurora
