@@ -27,9 +27,8 @@ import { PanelLeftIcon } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Link, NavLink, useNavigate } from "react-router-dom"
 import {
-  Activity, BookOpen, BrainCircuit, BriefcaseBusiness, ChevronDown, FileText,
-  GraduationCap, House, LayoutDashboard, LogOut, Menu, NotebookTabs, Settings,
-  ShieldCheck, Ticket, UserRound, Users, X, Sparkles,
+  BookOpen, BrainCircuit, BriefcaseBusiness, FileText, GraduationCap, House,
+  LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Ticket, UserRound, Users, X,
   type LucideIcon,
 } from "lucide-react"
 import { useAuth } from "@/context/auth/AuthContext"
