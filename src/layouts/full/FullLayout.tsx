@@ -20,7 +20,7 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
           <div className="min-h-[calc(100vh-112px)]">
             <Outlet />
           </div>
-          <div className="mt-6 border-t border-white/50 pt-4 text-white drop-shadow-sm">
+          <div className="mt-6 rounded-xl border border-white/60 bg-white/75 px-4 py-3 pt-4 text-slate-700 shadow-sm backdrop-blur-[16px]">
             <Footer />
           </div>
         </div>
