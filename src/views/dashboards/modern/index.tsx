@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth/AuthContext";
 import { apiRequest, getRoleDashboard } from "@/api/kairos-client";
+import AadhaarVerificationBanner from "@/components/user-profile/AadhaarVerificationBanner";
 
 type ReportRequirement = { requirement: { id: string; title: string; description?: string | null; due_date?: string | null; is_required: boolean }; submission_status?: string | null };
 type DashboardPayload = {
@@ -31,8 +32,28 @@ const roleOf = (roles: string[]) => {
 };
 const statusLabel = (status?: string | null) => (status || "Not started").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
-const MetricCard = ({ metric, loading }: { metric: Metric; loading: boolean }) => {
+const MetricCard = ({ metric, loading, index = 0, dark = false }: { metric: Metric; loading: boolean; index?: number; dark?: boolean }) => {
   const Icon = metric.icon;
+  const highlighted = dark && metric.label === "Applications" && String(metric.value) === "1";
+  if (dark) return (
+    <article
+      className="kairos-fade-in-up group rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-[12px] transition-colors duration-300 hover:border-emerald-300/30 hover:bg-white/[0.075]"
+      style={{ animationDelay: `${index * 90}ms` }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-white/65">{metric.label}</p>
+          {loading ? <Skeleton className="mt-3 h-9 w-20 bg-white/10" /> : (
+            <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${highlighted ? "text-[#34D399]" : "text-white"}`}>{metric.value}</p>
+          )}
+          <p className="mt-2 text-sm text-white/60">{metric.note}</p>
+        </div>
+        <span className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-emerald-300">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+      </div>
+    </article>
+  );
   return <Card className="rounded-xl border-border/80 shadow-none transition-colors hover:border-primary/30">
     <CardContent className="flex items-start justify-between gap-3 p-5">
       <div className="min-w-0"><p className="text-sm font-medium text-muted-foreground">{metric.label}</p>{loading ? <Skeleton className="mt-3 h-8 w-20" /> : <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{metric.value}</p>}<p className="mt-2 text-xs text-muted-foreground">{metric.note}</p></div>
@@ -95,14 +116,55 @@ const ModernDashboard = () => {
   const intro = role === "student" ? "Your academic and internship responsibilities, in one place." : role === "faculty" ? "Your supervision workload and assigned academic responsibilities." : role === "authority" || role === "platform" ? "A grounded view of the academic operations available to your account." : role === "recruiter" ? "Your employer-side recruitment workspace and upcoming responsibilities." : "Your Kairos workspace and the features available to your account.";
 
   return <main className="mx-auto w-full max-w-7xl space-y-8 pb-8">
-    <section className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">KAIROS / WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-[2.15rem]">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{intro}</p><p className="mt-3 text-sm">Good to see you, <span className="font-semibold">{firstName}</span>.</p></div>
-      <div className="flex items-center gap-2 self-start rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground sm:self-auto"><span className="h-2 w-2 rounded-full bg-teal-600" /> Signed in as {role === "unknown" ? "member" : role === "authority" ? "higher authority" : role}</div>
-    </section>
+    {role === "student" ? (
+      <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-zinc-950/90 via-black to-[#18181B] p-6 text-white shadow-2xl shadow-zinc-950/10 sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
+          <svg className="h-full w-full opacity-[0.15]" viewBox="0 0 180 180" preserveAspectRatio="none">
+            <filter id="kairos-noise-grain"><feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="3" stitchTiles="stitch" /></filter>
+            <rect width="100%" height="100%" filter="url(#kairos-noise-grain)" opacity="0.55" />
+          </svg>
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute -right-5 top-5 -z-10 select-none whitespace-nowrap text-[22vw] font-black leading-none tracking-[-0.09em] text-white opacity-[0.03] blur-[2px]">KAIROS</div>
 
-    {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /><div><p className="font-medium text-destructive">Overview data could not be loaded</p><p className="mt-1 text-muted-foreground">{error}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => window.location.reload()}>Try again</Button></div></div>}
+        <div className="relative z-10">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#34D399]">KAIROS / WORKSPACE</p>
+              <h1 id="student-overview-title" className="mt-3 font-sans text-4xl font-semibold leading-[1.05] tracking-[-0.05em] text-white sm:text-5xl">Student overview</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">{intro}</p>
+              <p className="mt-2 text-sm text-white/75">Good to see you, <span className="font-semibold text-white">{firstName}</span>.</p>
+            </div>
+            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-[12px]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#34D399] shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
+              Signed in as student
+            </div>
+          </div>
 
-    {metrics.length > 0 && <section aria-labelledby="summary-heading"><SectionHeading eyebrow="At a glance" title="Your current snapshot" description="Numbers are loaded from the authenticated Kairos API; unavailable values are not replaced with estimates."/><h2 id="summary-heading" className="sr-only">Your current snapshot</h2><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric) => <MetricCard key={metric.label} metric={metric} loading={isLoading} />)}</div></section>}
+          <div className="mt-7"><AadhaarVerificationBanner /></div>
+
+          {error && <div role="alert" className="mt-5 flex items-start gap-3 rounded-2xl border border-rose-300/20 bg-rose-400/10 p-4 text-sm text-white"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-200" /><div><p className="font-medium text-rose-100">Overview data could not be loaded</p><p className="mt-1 text-white/65">{error}</p><Button variant="outline" size="sm" className="mt-3 border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={() => window.location.reload()}>Try again</Button></div></div>}
+
+          <div className="mt-8">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#34D399]">AT A GLANCE</p><h2 className="mt-1 text-lg font-semibold tracking-tight text-white">Your current snapshot</h2></div>
+              <p className="hidden text-xs text-white/45 sm:block">Live account overview</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} loading={isLoading} index={index} dark />)}
+            </div>
+          </div>
+        </div>
+      </section>
+    ) : (
+      <>
+        <section className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end">
+          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">KAIROS / WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-[2.15rem]">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{intro}</p><p className="mt-3 text-sm">Good to see you, <span className="font-semibold">{firstName}</span>.</p></div>
+          <div className="flex items-center gap-2 self-start rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground sm:self-auto"><span className="h-2 w-2 rounded-full bg-teal-600" /> Signed in as {role === "unknown" ? "member" : role === "authority" ? "higher authority" : role}</div>
+        </section>
+        {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /><div><p className="font-medium text-destructive">Overview data could not be loaded</p><p className="mt-1 text-muted-foreground">{error}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => window.location.reload()}>Try again</Button></div></div>}
+        {metrics.length > 0 && <section aria-labelledby="summary-heading"><SectionHeading eyebrow="At a glance" title="Your current snapshot" description="Numbers are loaded from the authenticated Kairos API; unavailable values are not replaced with estimates."/><h2 id="summary-heading" className="sr-only">Your current snapshot</h2><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric) => <MetricCard key={metric.label} metric={metric} loading={isLoading} />)}</div></section>}
+      </>
+    )}
 
 
     {role === "student" && <section><SectionHeading eyebrow="My work" title="Report requirements" description="Check required submissions and due dates, and follow up on work that needs attention."/>
