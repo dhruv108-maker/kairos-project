@@ -195,3 +195,14 @@ body {
 #root [data-slot="button"]:hover { transform: translateY(-1px); }
 #root [data-slot="button"]:active { transform: scale(.985); }
 #root [data-slot="card"] :where(p,li,label) { font-size: max(14px, 1em); line-height: 1.6; }
+
+
+/* Global readability floor for the legacy route surfaces. */
+body { font-size: 15px; }
+#root .text-xs { font-size: 13px !important; line-height: 1.55; }
+#root .text-sm { font-size: 14px !important; line-height: 1.6; }
+#root .text-muted-foreground { color: #475569 !important; }
+#root .text-slate-400 { color: #475569 !important; }
+#root .text-zinc-500 { color: #475569 !important; }
+#root [data-slot="card"] :where(h1,h2,h3,h4) { color: #020617; }
+#root [data-slot="card"] :where(p,li,label) { color: #334155; }
