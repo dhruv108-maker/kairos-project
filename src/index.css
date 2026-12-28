@@ -342,3 +342,10 @@ body { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   .apple-glass, #root [data-slot="card"] { transition: none !important; }
 }
+
+/* The Griffin title panel is the intentional glass-header exception to the global transparent-header rule. */
+#root .kairos-workspace > header.apple-glass {
+  background: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.66) 52%, rgba(255,255,255,.58)) !important;
+  border: 1px solid rgba(255,255,255,.80) !important;
+  box-shadow: 0 12px 36px -8px rgba(15,23,42,.12), inset 0 1.5px 1px rgba(255,255,255,.95) !important;
+}
