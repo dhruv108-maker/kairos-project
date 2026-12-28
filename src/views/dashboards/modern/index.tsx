@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, CheckCircle2, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, Sparkles, Bell, ChevronDown, ChevronRight, CircleAlert, Search, Send, TrendingUp } from "lucide-react";
+import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, Sparkles, ChevronDown, ChevronRight, Send, TrendingUp } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -165,7 +165,7 @@ const ModernDashboard = () => {
     <main className="mx-auto w-full max-w-[1600px] space-y-5 pb-8 text-zinc-900">
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div><SectionLabel>KAIROS / STUDENT WORKSPACE</SectionLabel><h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">{title}</h1><p className="mt-1 text-sm text-zinc-500">{intro}</p><p className="mt-1 text-sm text-zinc-500">Welcome back, <span className="font-semibold text-zinc-900">{firstName}</span>.</p></div>
-        <div className="flex items-center gap-2"><span className="rounded-full border border-[#E2E8F5] bg-white px-3 py-2 text-xs font-medium text-zinc-600">Signed in as {role === "unknown" ? "member" : role}</span>{role === "student" && <Link to="/aadhaar-verification" className="inline-flex items-center gap-2 rounded-full bg-[#6338F8] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(99,56,248,0.25)] hover:bg-[#5227E5]">Verify Aadhaar <ArrowRight className="size-4" /></Link>}</div>
+        <div className="flex items-center gap-2"><span className="rounded-full border border-[#E2E8F5] bg-white px-3 py-2 text-xs font-medium text-zinc-600">Signed in as {role === "unknown" ? "member" : role}</span>{role === "student" && <Link to="/student/profile" className="inline-flex items-center gap-2 rounded-full bg-[#6338F8] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(99,56,248,0.25)] hover:bg-[#5227E5]">Verify Aadhaar <ArrowRight className="size-4" /></Link>}</div>
       </section>
 
       {error && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><div><p className="font-semibold">Overview data could not be loaded</p><p className="mt-1">{error}</p><Button variant="outline" size="sm" className="mt-3 border-rose-200 bg-white" onClick={() => window.location.reload()}>Try again</Button></div></div>}
@@ -175,7 +175,7 @@ const ModernDashboard = () => {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {role === "student" ? <>
             <MetricCard metric="Applications" value={isLoading ? "—" : fmt(applicationCount)} status={applicationCount ? "+1 Active" : "Active"} statusTone="green" note={`${applicationCount || 0} application${applicationCount === 1 ? "" : "s"} currently under review`} to="/internships/during" icon={BriefcaseBusiness} loading={isLoading} />
-            <MetricCard metric="Aadhaar Status" value="Pending" status="Action" statusTone="red" note="Verify Aadhaar to unlock applications" to="/aadhaar-verification" icon={ShieldCheck} loading={false} />
+            <MetricCard metric="Aadhaar Status" value="Pending" status="Action" statusTone="red" note="Verify Aadhaar to unlock applications" to="/student/profile" icon={ShieldCheck} loading={false} />
             <MetricCard metric="Placements" value={isLoading ? "—" : fmt(placementCount)} status="Ready" statusTone="green" note="Browse verified roles in Jobs Hub" to="/jobs" icon={GraduationCap} loading={isLoading} />
             <MetricCard metric="Reports" value={isLoading ? "—" : fmt(reportTotal)} status={pendingReports ? `${pendingReports} Pending` : "100%"} statusTone="green" note={requirements.length ? `${requirements.length} report requirements tracked` : "All report requirements caught up"} to="/student/profile" icon={FileText} loading={isLoading} />
           </> : metrics.map(metric => <MetricCard key={metric.label} metric={metric.label} value={String(metric.value)} status="Updated" statusTone="green" note={metric.note} to="/student/profile" icon={metric.icon} loading={isLoading} />)}
@@ -191,7 +191,7 @@ const ModernDashboard = () => {
         <SurfaceCard className="flex flex-col justify-between gap-5 p-5 xl:col-span-5">
           <div><SectionLabel>GRIFFIN AI INSIGHTS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-zinc-900">Your next best moves</h2></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E8F5] border-l-2 border-l-rose-500 bg-white p-3"><p className="text-xs font-semibold text-zinc-900">⚠️ Action Needed</p><p className="mt-1 text-xs leading-5 text-zinc-500">Complete identity verification to unlock more application actions.</p><Link to="/aadhaar-verification" className="mt-2 inline-flex text-xs font-semibold text-rose-600">Verify Aadhaar <ArrowRight className="ml-1 size-3.5" /></Link></div>
+            <div className="rounded-2xl border border-[#E2E8F5] border-l-2 border-l-rose-500 bg-white p-3"><p className="text-xs font-semibold text-zinc-900">⚠️ Action Needed</p><p className="mt-1 text-xs leading-5 text-zinc-500">Complete identity verification to unlock more application actions.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-rose-600">Verify Aadhaar <ArrowRight className="ml-1 size-3.5" /></Link></div>
             <div className="rounded-2xl border border-[#E2E8F5] border-l-2 border-l-[#6338F8] bg-white p-3"><p className="text-xs font-semibold text-zinc-900">💡 Next Step</p><p className="mt-1 text-xs leading-5 text-zinc-500">Browse verified opportunities that match your profile.</p><Link to="/jobs" className="mt-2 inline-flex text-xs font-semibold text-[#6338F8]">Explore Jobs <ArrowRight className="ml-1 size-3.5" /></Link></div>
           </div>
           <form className="flex h-12 items-center gap-2 rounded-full border border-[#E2E8F5] bg-white p-1.5" onSubmit={event => { event.preventDefault(); if (assistantPrompt.trim()) window.location.assign(`/griffin/core?prompt=${encodeURIComponent(assistantPrompt.trim())}`); }}>
