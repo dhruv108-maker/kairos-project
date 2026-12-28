@@ -171,3 +171,27 @@ body {
   .ios-fade-up, [data-slot="card"] { animation: none !important; }
   .ios-liquid-glass, .ios-interactive, .ios-dropzone { transition: none !important; }
 }
+
+
+/* Extend the glass treatment to legacy rounded white panels used by older routes. */
+#root [class*="bg-white"].rounded-xl,
+#root [class*="bg-white"].rounded-2xl,
+#root [class*="bg-white"].rounded-3xl,
+#root [class*="bg-white"].rounded-\[20px\],
+#root [class*="bg-white"].rounded-\[24px\],
+#root [class*="bg-white"].rounded-\[26px\] {
+  background-color: rgba(255,255,255,.65) !important;
+  border-color: rgba(255,255,255,.8);
+  box-shadow: 0 8px 32px rgba(15,23,42,.10), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+}
+#root [data-slot="button"] {
+  min-height: 40px;
+  border-radius: 14px;
+  font-size: 14px;
+  transition: transform 200ms ease-out, background-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+#root [data-slot="button"]:hover { transform: translateY(-1px); }
+#root [data-slot="button"]:active { transform: scale(.985); }
+#root [data-slot="card"] :where(p,li,label) { font-size: max(14px, 1em); line-height: 1.6; }
