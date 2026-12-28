@@ -267,3 +267,78 @@ body { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   #root [data-slot="card"] { animation: none !important; }
 }
+
+
+/* Sonoma / visionOS-inspired neutral optical glass material. */
+.apple-glass,
+#root [data-slot="card"] {
+  background: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.66) 52%, rgba(255,255,255,.58)) !important;
+  background-color: rgba(255,255,255,.66) !important;
+  border: 1px solid rgba(255,255,255,.80) !important;
+  box-shadow: 0 12px 36px -8px rgba(15,23,42,.12), inset 0 1.5px 1px rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+  backdrop-filter: blur(32px) saturate(180%) !important;
+  transition: background 300ms ease, border-color 300ms ease, box-shadow 300ms ease !important;
+}
+.apple-glass:hover,
+#root [data-slot="card"]:hover {
+  background: linear-gradient(to bottom, rgba(255,255,255,.84), rgba(255,255,255,.74) 52%, rgba(255,255,255,.66)) !important;
+  border-color: rgba(255,255,255,.96) !important;
+}
+.kairos-landscape-image {
+  transform: scale(1.05);
+  filter: blur(10px) brightness(1.03) saturate(115%);
+  transform-origin: center;
+  will-change: transform, filter;
+}
+.kairos-landscape-scrim {
+  background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.10) 48%, rgba(15,23,42,.25)) !important;
+}
+.kairos-workspace > header.apple-glass {
+  background: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.66) 52%, rgba(255,255,255,.58)) !important;
+  border: 1px solid rgba(255,255,255,.80) !important;
+  box-shadow: 0 12px 36px -8px rgba(15,23,42,.12), inset 0 1.5px 1px rgba(255,255,255,.95) !important;
+}
+.kairos-workspace .text-slate-500,
+.kairos-workspace .text-gray-500 { color: #334155 !important; }
+.kairos-workspace [data-slot="input"],
+.kairos-workspace input:not([type="file"]),
+.kairos-workspace textarea,
+.kairos-workspace select {
+  background: rgba(255,255,255,.75) !important;
+  border: 1px solid rgba(226,232,240,.8) !important;
+  border-radius: 14px !important;
+  color: #020617 !important;
+  font-size: 14px !important;
+  box-shadow: inset 0 1px 2px rgba(15,23,42,.04) !important;
+}
+.kairos-workspace [data-slot="input"]:focus,
+.kairos-workspace input:not([type="file"]):focus,
+.kairos-workspace textarea:focus,
+.kairos-workspace select:focus {
+  background: rgba(255,255,255,.95) !important;
+  border-color: #007AFF !important;
+  box-shadow: 0 0 0 4px rgba(0,122,255,.15) !important;
+}
+.kairos-workspace .ios-dropzone {
+  background: rgba(255,255,255,.40) !important;
+  border: 1.5px dashed rgba(148,163,184,.60) !important;
+  border-radius: 20px !important;
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.kairos-workspace .ios-dropzone:hover,
+.kairos-workspace .ios-dropzone[data-drag-active="true"] {
+  background: rgba(255,255,255,.65) !important;
+  border-color: #007AFF !important;
+}
+.kairos-workspace .ios-warning-callout {
+  background: rgba(255,247,237,.88) !important;
+  border: 1px solid rgba(253,186,116,.90) !important;
+  color: #451a03 !important;
+  border-radius: 22px !important;
+  -webkit-backdrop-filter: blur(32px) !important;
+  backdrop-filter: blur(32px) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apple-glass, #root [data-slot="card"] { transition: none !important; }
+}
