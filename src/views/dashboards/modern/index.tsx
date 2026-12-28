@@ -59,7 +59,7 @@ function PulseChart({ completion }: { completion: number }) {
   const markerY = 164 - safe * 1.12;
   return (
     <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-br from-emerald-50/90 via-white/80 to-sky-50/80 p-3">
-      <svg viewBox="0 0 560 230" role="img" aria-label={`Student profile completion is ${safe} percent`} className="h-auto w-full overflow-visible">
+      <svg viewBox="0 0 560 230" role="img" aria-label={typeof completion === "number" ? `Student profile completion is ${safe} percent` : "Student profile completion data is unavailable"} className="h-auto w-full overflow-visible">
         <defs>
           <linearGradient id="kairos-pulse-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#34D399" stopOpacity=".34"/><stop offset="100%" stopColor="#34D399" stopOpacity=".025"/></linearGradient>
           <linearGradient id="kairos-pulse-line" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#10B981"/><stop offset="100%" stopColor="#0D9488"/></linearGradient>
@@ -70,7 +70,7 @@ function PulseChart({ completion }: { completion: number }) {
         <line x1="385" x2="385" y1="36" y2="190" stroke="#10B981" strokeOpacity=".28" strokeDasharray="4 5"/>
         <circle cx="385" cy="120" r="6" fill="#fff" stroke="#10B981" strokeWidth="3"/>
         <rect x="350" y="22" width="70" height="30" rx="15" fill="#10B981"/>
-        <text x="385" y="42" fill="#fff" fontSize="12" fontWeight="700" textAnchor="middle">{safe}%</text>
+        <text x="385" y="42" fill="#fff" fontSize="12" fontWeight="700" textAnchor="middle">{completionLabel}</text>
         <text x="38" y="215" fill="#71717A" fontSize="10">Profile</text><text x="540" y="215" fill="#71717A" fontSize="10" textAnchor="end">Readiness</text>
         <text x="8" y="48" fill="#A1A1AA" fontSize="10">100</text><text x="15" y="94" fill="#A1A1AA" fontSize="10">75</text><text x="15" y="139" fill="#A1A1AA" fontSize="10">50</text><text x="15" y="184" fill="#A1A1AA" fontSize="10">0</text>
       </svg>
@@ -126,7 +126,7 @@ const ModernDashboard = () => {
     return [];
   }, [data, role]);
 
-  const completion = data?.portfolio?.completeness?.percentage ?? 0;
+  const completion = data?.portfolio?.completeness?.percentage;
   const title = role === "student" ? "Student overview" : role === "faculty" ? "Faculty overview" : role === "authority" || role === "platform" ? "Institution overview" : role === "recruiter" ? "Recruiter overview" : "Overview";
   const intro = role === "student" ? "Your academic and internship responsibilities, in one place." : role === "faculty" ? "Your supervision workload and assigned academic responsibilities." : role === "authority" || role === "platform" ? "A grounded view of the academic operations available to your account." : role === "recruiter" ? "Your employer-side recruitment workspace and upcoming responsibilities." : "Your Kairos workspace and the features available to your account.";
 
@@ -175,7 +175,7 @@ const ModernDashboard = () => {
         <article className="kairos-glass rounded-[2rem] p-6">
           <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">READINESS</p><h2 className="mt-1 text-xl font-semibold tracking-[-0.04em] text-zinc-900">Application & readiness pulse</h2><p className="mt-1 text-sm text-zinc-500">Student profile completion</p></div><span className="rounded-xl border border-white/90 bg-white/70 p-2 text-emerald-700"><Activity className="size-5"/></span></div>
           <PulseChart completion={completion}/>
-          <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/90 bg-white/65 px-4 py-3"><span className="text-xs text-zinc-500">Profile completeness</span><span className="font-semibold tabular-nums text-emerald-700">{completion}%</span></div>
+          <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/90 bg-white/65 px-4 py-3"><span className="text-xs text-zinc-500">Profile completeness</span><span className="font-semibold tabular-nums text-emerald-700">{typeof completion === "number" ? `${completion}%` : "Not available"}</span></div>
           <Link to="/student/profile" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-600">Review student profile <ArrowRight className="size-4"/></Link>
         </article>
       </section>
