@@ -32,7 +32,7 @@ const SidebarLayout = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
       variant="inset"
       collapsible="icon"
       {...props}
-      className="kairos-sidebar sidebar-box **:data-[slot=sidebar-inner]:border **:data-[slot=sidebar-inner]:border-white/10"
+      className="kairos-sidebar sidebar-box"
       side="left"
     >
       <SidebarHeader className="kairos-sidebar-header flex min-h-14 flex-row items-center justify-between overflow-hidden border-b border-white/10 p-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1">
