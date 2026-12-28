@@ -183,7 +183,7 @@ const ModernDashboard = () => {
         <div>
           {requirementsError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{requirementsError}</p>}
           <Card className="overflow-hidden rounded-[1.5rem] border border-zinc-100 bg-white p-0 shadow-sm">
-            <CardContent className="p-6 sm:p-8">
+            <CardContent className="p-8">
               {isLoading && requirements.length === 0 ? (
                 <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
               ) : requirements.length ? (
