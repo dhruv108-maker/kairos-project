@@ -392,3 +392,26 @@ header:has(nav[aria-label="Workspace header"]) {
   --sidebar-accent-foreground: oklch(0.9 0.045 150);
   --sidebar-ring: oklch(0.68 0.13 155);
 }
+
+
+/* Student command-header motion. Keep the entry animation subtle and motion-safe. */
+@keyframes kairos-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kairos-fade-in-up {
+  animation: kairos-fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kairos-fade-in-up {
+    animation: none;
+  }
+}
