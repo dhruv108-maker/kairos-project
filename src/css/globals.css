@@ -394,24 +394,140 @@ header:has(nav[aria-label="Workspace header"]) {
 }
 
 
-/* Student command-header motion. Keep the entry animation subtle and motion-safe. */
+
+
+/* Kairos glass workspace frame */
+:root {
+  --kairos-emerald-bright: #34D399;
+  --kairos-glass-border: rgba(255, 255, 255, 0.1);
+}
+html, body, #root { min-height: 100%; }
+body {
+  font-family: "Inter", sans-serif;
+  background: #F4F4F5;
+}
+.kairos-app-frame {
+  font-family: "Inter", sans-serif;
+  isolation: isolate;
+}
+.kairos-topbar-wrap { background: transparent; border: 0; }
+.kairos-topbar {
+  padding: 1.5px;
+  border-color: rgba(255,255,255,.78);
+  background: rgba(255,255,255,.72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.kairos-topbar button {
+  border-radius: 9999px;
+  color: #52525B;
+  transition: background-color 300ms cubic-bezier(.16,1,.3,1), color 300ms cubic-bezier(.16,1,.3,1);
+}
+.kairos-topbar button:hover { background: rgba(24,24,27,.06); color: #18181B; }
+
+.kairos-sidebar {
+  position: relative;
+  isolation: isolate;
+  padding: 0.35rem;
+}
+.kairos-sidebar [data-slot="sidebar-inner"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 2.5rem;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(9,9,11,.94) 0%, #000 52%, #18181B 100%);
+  box-shadow: 0 22px 70px rgba(0,0,0,.12);
+}
+.kairos-sidebar [data-slot="sidebar-inner"]::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  opacity: .15;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+.kairos-sidebar [data-slot="sidebar-inner"] > * { position: relative; z-index: 1; }
+.kairos-sidebar-header { border-color: rgba(255,255,255,.1); }
+.kairos-sidebar-header a, .kairos-sidebar-header svg { color: #fff; }
+.kairos-sidebar-label {
+  height: auto;
+  margin: .7rem 0 .35rem;
+  line-height: 1.5;
+  color: rgba(255,255,255,.38);
+  letter-spacing: .2em;
+  font-size: 10px;
+  font-weight: 700;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"] {
+  min-height: 2.55rem;
+  border-radius: 9999px;
+  color: rgba(255,255,255,.8);
+  transition: background-color 300ms cubic-bezier(.16,1,.3,1), color 300ms cubic-bezier(.16,1,.3,1), transform 300ms cubic-bezier(.16,1,.3,1);
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"]:hover {
+  color: #fff;
+  background: rgba(255,255,255,.1);
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"],
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"] {
+  color: #34D399;
+  background: rgba(52,211,153,.1);
+  font-weight: 600;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"]::before,
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"]::before {
+  width: 6px;
+  height: 6px;
+  margin-left: .2rem;
+  border-radius: 9999px;
+  background: #34D399;
+  box-shadow: 0 0 12px rgba(52,211,153,.7);
+  content: "";
+}
+.kairos-sidebar [data-slot="sidebar-menu-sub"] { border-color: rgba(255,255,255,.12); }
+.kairos-sidebar [data-slot="sidebar-menu-sub-button"] { color: rgba(255,255,255,.65); border-radius: 9999px; }
+.kairos-sidebar [data-slot="sidebar-menu-sub-button"]:hover,
+.kairos-sidebar [data-slot="sidebar-menu-sub-button"][data-active="true"] {
+  color: #34D399;
+  background: rgba(255,255,255,.08);
+}
+.kairos-sidebar-footer { border-top: 1px solid rgba(255,255,255,.1); }
+.kairos-nav-user [data-slot="sidebar-menu-button"]::before { display: none; }
+
+.kairos-shortcut-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid #E4E4E7;
+  border-radius: 9999px;
+  background: rgba(255,255,255,.72);
+  padding: .55rem .9rem;
+  color: #3F3F46;
+  font-size: .75rem;
+  font-weight: 600;
+  transition: transform 300ms cubic-bezier(.16,1,.3,1), border-color 300ms ease, color 300ms ease, background-color 300ms ease;
+}
+.kairos-shortcut-pill:hover {
+  transform: scale(1.03);
+  border-color: rgba(52,211,153,.5);
+  background: #fff;
+  color: #047857;
+}
 @keyframes kairos-fade-in-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-
-.kairos-fade-in-up {
-  animation: kairos-fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
+.kairos-fade-in-up { animation: kairos-fade-in-up .8s cubic-bezier(.16, 1, .3, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .kairos-fade-in-up {
+  .kairos-fade-in-up, .kairos-shortcut-pill, .kairos-sidebar [data-slot="sidebar-menu-button"] {
     animation: none;
+    transition: none;
   }
+}
+@media (max-width: 767px) {
+  .kairos-app-frame { padding: .5rem; }
+  .kairos-sidebar [data-slot="sidebar-inner"] { border-radius: 1.75rem; }
 }
