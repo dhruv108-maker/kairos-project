@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, Sparkles, ChevronDown, ChevronRight, Send, TrendingUp } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth/AuthContext";
 import { apiRequest, getRoleDashboard } from "@/api/kairos-client";
