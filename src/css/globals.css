@@ -337,3 +337,39 @@ body {
     transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   }
 }
+
+
+/* Workspace chrome and navigation finish. */
+[data-slot="sidebar-menu-button"] {
+  border-radius: 0.8rem;
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+[data-slot="sidebar-menu-button"]:hover {
+  background: color-mix(in oklab, var(--kairos-emerald-soft) 72%, transparent);
+  color: var(--kairos-emerald);
+}
+[data-slot="sidebar-menu-button"][data-active="true"],
+[data-slot="sidebar-menu-button"][aria-current="page"] {
+  background: color-mix(in oklab, var(--kairos-emerald-soft) 88%, white 12%);
+  color: var(--kairos-emerald);
+  font-weight: 650;
+}
+header[aria-label="Workspace header"],
+header:has(nav[aria-label="Workspace header"]) {
+  background: color-mix(in oklab, var(--background) 86%, transparent);
+  backdrop-filter: blur(18px);
+}
+:where(button, a, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+[data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"] {
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--card) 88%, var(--muted) 12%);
+}
+.dark [data-slot="sidebar-menu-button"]:hover,
+.dark [data-slot="sidebar-menu-button"][data-active="true"],
+.dark [data-slot="sidebar-menu-button"][aria-current="page"] {
+  background: color-mix(in oklab, var(--kairos-emerald) 20%, var(--sidebar));
+  color: oklch(0.84 0.11 155);
+}
