@@ -13,8 +13,8 @@ router = APIRouter(prefix="/griffin", tags=["Griffin intelligence"])
 def _client() -> GriffinInferenceClient:
     if not settings.GRIFFIN_ENABLED:
         raise HTTPException(status_code=503, detail="Griffin integration is disabled")
-    if not settings.GRIFFIN_BASE_URL or settings.GRIFFIN_API_KEY is None:
-        raise HTTPException(status_code=503, detail="Griffin integration is not configured")
+    if not settings.GRIFFIN_BASE_URL:
+        raise HTTPException(status_code=503, detail="Griffin integration URL is not configured")
     try:
         return GriffinInferenceClient(settings.GRIFFIN_BASE_URL, settings.GRIFFIN_API_KEY,
             connect_timeout=settings.GRIFFIN_CONNECT_TIMEOUT_SECONDS,
