@@ -751,25 +751,25 @@ type KairosNavigationGroup = {
 
 const KAIROS_NAVIGATION: KairosNavigationGroup[] = [
   { heading: "Workspace", items: [{ label: "Overview", to: "/overview", icon: House }] },
-  { heading: "Intelligence", items: [{ label: "Griffin", to: "/griffin", icon: BrainCircuit, badge: "AI" }] },
-  { heading: "Internships", items: [{ label: "Internship Workspace", to: "/internships", icon: BriefcaseBusiness, children: [{ label: "My Internship & Work Logs", to: "/internships/during", icon: Activity }] }] },
+  { heading: "Intelligence", items: [{ label: "Griffin", to: "/griffin/core", icon: BrainCircuit, badge: "AI" }] },
+  { heading: "Internships", items: [{ label: "Internship Workspace", to: "/internships/during", icon: BriefcaseBusiness, children: [{ label: "My Internship & Work Logs", to: "/internships/during", icon: Activity }] }] },
   { heading: "Recruitment", items: [{ label: "Jobs Hub", to: "/jobs", icon: Users }] },
   {
     heading: "Account",
     items: [
-      { label: "My Profile", to: "/profile", icon: UserRound },
+      { label: "My Profile", to: "/pages/user-profile", icon: UserRound },
       { label: "Settings", to: "/settings", icon: Settings },
-      { label: "Student Profile", to: "/student-profile", icon: GraduationCap },
-      { label: "Aadhaar Verification", to: "/aadhaar-verification", icon: ShieldCheck, badge: "Verify" },
+      { label: "Student Profile", to: "/student/profile", icon: GraduationCap },
+      { label: "Aadhaar Verification", to: "/student/profile", icon: ShieldCheck, badge: "Verify" },
     ],
   },
   {
     heading: "Workspace Tools",
     items: [
-      { label: "Notes", to: "/notes", icon: BookOpen },
-      { label: "Support Tickets", to: "/support", icon: Ticket },
-      { label: "Blog", to: "/blog", icon: FileText },
-      { label: "Academic Data", to: "/academic-data", icon: LayoutDashboard },
+      { label: "Notes", to: "/apps/notes", icon: BookOpen },
+      { label: "Support Tickets", to: "/apps/tickets", icon: Ticket },
+      { label: "Blog", to: "/apps/blog/post", icon: FileText },
+      { label: "Academic Data", to: "/pages/tables", icon: LayoutDashboard },
     ],
   },
 ]
@@ -888,7 +888,7 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
 
       <footer className={cn("shrink-0 border-t border-white/10 p-3 pt-3", collapsed && "px-2")}>
         <div className={cn("rounded-2xl border border-white/10 bg-white/[0.05] p-2.5 shadow-none", collapsed && "flex flex-col items-center gap-2 p-2")}>
-          <Link to="/profile" onClick={onNavigate} title={displayEmail} className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
+          <Link to="/pages/user-profile" onClick={onNavigate} title={displayEmail} className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[11px] font-semibold text-white">DV</span>
             <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 flex-1 flex-col overflow-hidden whitespace-nowrap">
               <span className="truncate text-xs font-semibold text-white">{displayName}</span>
