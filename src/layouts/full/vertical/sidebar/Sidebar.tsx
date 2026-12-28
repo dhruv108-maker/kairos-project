@@ -28,7 +28,7 @@ function routeMatches(pathname: string, url?: string): boolean {
     const rest = pathname.slice("/jobs".length);
     return rest.length > 0 && !rest.slice(1).includes("/") && !["/applications", "/saved", "/campus", "/recruiter"].includes(rest);
   }
-  return pathname.startsWith(url.endsWith("/") ? url : \`\${url}/\`);
+  return pathname.startsWith(url.endsWith("/") ? url : `${url}/`);
 }
 
 function hasActiveDescendant(item: ChildItem, pathname: string): boolean {
@@ -201,7 +201,7 @@ const SidebarLayout = ({ className, ...props }: React.ComponentProps<typeof Side
           <SidebarFooter className="relative z-10 mt-auto border-t border-white/10 p-3">
             {account && (
               <div className={cn("rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-[12px]", collapsed && "flex flex-col items-center gap-2 p-2")}>
-                <Link to="/pages/user-profile" onClick={onNavigate} title={collapsed ? \`\${displayName} · \${email}\` : email} className={cn("flex min-w-0 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950", collapsed && "justify-center")}>
+                <Link to="/pages/user-profile" onClick={onNavigate} title={collapsed ? `${displayName} · ${email}` : email} className={cn("flex min-w-0 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950", collapsed && "justify-center")}>
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-zinc-800 text-xs font-semibold tracking-wide text-white">{initials}</span>
                   {!collapsed && (
                     <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
