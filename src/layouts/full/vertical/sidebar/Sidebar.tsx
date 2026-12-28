@@ -32,18 +32,18 @@ const SidebarLayout = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
       variant="inset"
       collapsible="icon"
       {...props}
-      className="sidebar-box **:data-[slot=sidebar-inner]:bg-sidebar **:data-[slot=sidebar-inner]:border **:data-[slot=sidebar-inner]:border-sidebar-border"
+      className="kairos-sidebar sidebar-box **:data-[slot=sidebar-inner]:border **:data-[slot=sidebar-inner]:border-white/10"
       side="left"
     >
-      <SidebarHeader className="flex min-h-14 flex-row items-center justify-between overflow-hidden border-b border-sidebar-border p-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1">
+      <SidebarHeader className="kairos-sidebar-header flex min-h-14 flex-row items-center justify-between overflow-hidden border-b border-white/10 p-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1">
         <div className="min-w-0 overflow-hidden"><FullLogo /></div>
       </SidebarHeader>
-      <SidebarContent className="px-2 py-3">
+      <SidebarContent className="kairos-sidebar-content px-2 py-3">
         <SidebarGroup className="min-w-0 p-0 group-data-[collapsible=icon]:px-0">
           <NavCollapse menu={menu} />
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-2">
+      <SidebarFooter className="kairos-sidebar-footer p-2">
         <NavUser />
       </SidebarFooter>
     </Sidebar>
