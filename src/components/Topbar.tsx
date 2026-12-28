@@ -1,42 +1,14 @@
 import { useMemo, useState } from "react";
-import { Bell, Search, Sparkles, Sun, Moon } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { Bell, Search, ChevronRight } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/auth/AuthContext";
-
-const routeTitles: Record<string, string> = {
-  "/": "Overview", "/dashboards/modern": "Overview", "/overview": "Overview",
-  "/griffin": "Griffin AI Hub", "/griffin/core": "Griffin AI Hub", "/jobs": "Jobs Hub",
-  "/internships/during": "Internship Workspace", "/settings": "Settings",
-  "/student/profile": "Student Profile",
-  "/pages/user-profile": "My Profile", "/apps/notes": "Notes", "/apps/tickets": "Support Tickets", "/apps/blog/post": "Blog"
-};
-
-export default function Topbar() {
-  const location = useLocation();
-  const { account } = useAuth();
-  const [search, setSearch] = useState("");
-  const title = routeTitles[location.pathname] ?? (location.pathname.startsWith("/jobs/") ? "Jobs Hub" : "Kairos workspace");
-  const initials = useMemo(() => (account?.full_name || "Dhruv Verma").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "DV", [account?.full_name]);
-  return (
-    <header className="kairos-topbar-wrap sticky top-0 z-20 mb-5 px-0 pb-2 pt-0">
-      <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center gap-3 rounded-full border border-[#E2E8F5] bg-white px-3 py-1.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.2)]">
-        <label className="flex h-11 min-w-0 flex-1 max-w-xl items-center gap-2.5 rounded-full border border-[#E2E8F5] bg-white px-4 text-slate-400">
-          <Search aria-hidden="true" className="size-4 shrink-0" />
-          <input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search internships, applications, or reports" placeholder="Search internships, applications, or reports..." className="h-full w-full min-w-0 bg-transparent text-sm text-zinc-900 outline-none placeholder:text-slate-400" />
-        </label>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div className="flex h-11 items-center gap-1 rounded-full border border-[#E2E8F5] bg-white p-1" aria-label="Light theme active">
-            <span className="flex size-8 items-center justify-center rounded-full bg-[#F4F6FC] text-[#6338F8]"><Sun className="size-4" /></span>
-            <span className="flex size-8 items-center justify-center rounded-full text-slate-300"><Moon className="size-4" /></span>
-          </div>
-          <button type="button" aria-label="Notifications" className="relative flex size-11 items-center justify-center rounded-full border border-[#E2E8F5] bg-white text-slate-500 transition hover:bg-[#F4F6FC] hover:text-zinc-900">
-            <Bell className="size-[18px]" /><span aria-hidden="true" className="absolute right-[11px] top-[10px] size-1.5 rounded-full bg-rose-500" />
-          </button>
-          <Link to="/griffin/core" aria-label="Open Griffin AI Hub" className="flex size-11 items-center justify-center rounded-full bg-[#6338F8] text-white shadow-[0_6px_16px_rgba(99,56,248,0.24)] transition hover:bg-[#5227E5]"><Sparkles className="size-[18px]" /></Link>
-          <Link to="/pages/user-profile" className="flex size-11 items-center justify-center rounded-full border border-[#E2E8F5] bg-white text-xs font-semibold text-zinc-700" aria-label={account?.full_name || "User profile"}>{initials}</Link>
-        </div>
-      </nav>
-      <div className="sr-only" aria-live="polite">{title}</div>
-    </header>
-  );
+const routeTitles:Record<string,string[]>={"/student/profile":["Account","Student Profile"],"/overview":["Workspace","Overview"],"/":["Workspace","Overview"],"/griffin/core":["Intelligence","Griffin AI"],"/jobs":["Workspace","Jobs Hub"],"/settings":["Account","Settings"],"/internships/during":["Workspace","Internship Workspace"]};
+export default function Topbar(){
+ const location=useLocation();const{account}=useAuth();const[query,setQuery]=useState("");
+ const segments=routeTitles[location.pathname]??["Workspace","Kairos"];
+ const initials=useMemo(()=>(account?.full_name||"Student").trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"ST",[account?.full_name]);
+ return <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+ <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500"><Link to="/overview" className="shrink-0 hover:text-slate-900">Kairos</Link><ChevronRight className="size-3 shrink-0 text-slate-300"/><span className="shrink-0">{segments[0]}</span><ChevronRight className="size-3 shrink-0 text-slate-300"/><span className="truncate font-medium text-slate-900">{segments[1]}</span></nav>
+ <div className="flex shrink-0 items-center gap-2"><label className="hidden h-8 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 text-slate-500 md:flex"><Search className="size-3.5 shrink-0"/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search Kairos" placeholder="Search workspace" className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-500"/><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-500">⌘K</kbd></label><button type="button" aria-label="Notifications" className="flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Bell className="size-4"/></button><Link to="/pages/user-profile" aria-label="Open account profile" className="flex size-8 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-semibold text-white">{initials}</Link></div>
+ </header>;
 }
