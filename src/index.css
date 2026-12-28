@@ -206,3 +206,26 @@ body { font-size: 15px; }
 #root .text-zinc-500 { color: #475569 !important; }
 #root [data-slot="card"] :where(h1,h2,h3,h4) { color: #020617; }
 #root [data-slot="card"] :where(p,li,label) { color: #334155; }
+
+
+/* Transparent navigation header and slightly stronger card glass. */
+.kairos-transparent-header {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.kairos-transparent-header:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+[data-slot="card"] {
+  --kairos-card-fill: rgba(255,255,255,.80);
+  background: var(--kairos-card-fill) !important;
+  border-color: rgba(255,255,255,.92) !important;
+  box-shadow: 0 10px 36px rgba(15,23,42,.13), inset 0 1px 0 rgba(255,255,255,.96) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
+  backdrop-filter: blur(34px) saturate(185%) !important;
+}
