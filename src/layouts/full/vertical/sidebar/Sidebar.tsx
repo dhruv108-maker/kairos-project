@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router";
 import {
   ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, X,
   type LucideIcon,
