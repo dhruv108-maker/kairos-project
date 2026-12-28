@@ -1,6 +1,6 @@
 import { FC } from "react";
 import { Navigate, Outlet } from "react-router";
-import Header from "./vertical/header/Header";
+import Topbar from "@/components/Topbar";
 import { KairosSidebarLayout } from "src/components/ui/sidebar";
 import { cn } from "src/lib/utils";
 import Footer from "./shared/footer/Footer";
@@ -41,7 +41,7 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
           />
         </div>
         <div className="relative z-10">
-          <Header />
+          <Topbar />
           <div className="flex flex-1 flex-col gap-4 px-2 pb-3 pt-2 sm:px-4">
             <div className={cn("kairos-workspace-content mx-auto w-full max-w-[1320px]")}>
               <div className="min-h-[calc(100vh-140px)]"><Outlet /></div>
