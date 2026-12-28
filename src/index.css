@@ -231,8 +231,10 @@ body { font-size: 15px; }
 }
 
 
-/* Keep every semantic header transparent, including page-level glass headers. */
+/* Keep every semantic header fully transparent and visually unframed. */
 #root header,
 #root header:hover {
   background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
