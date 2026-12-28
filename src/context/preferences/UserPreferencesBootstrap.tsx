@@ -11,9 +11,9 @@ type Preferences = {
 };
 
 const accentTokens: Record<Accent, { primary: string; foreground: string; ring: string; sidebar: string }> = {
-  teal: { primary: "oklch(0.48 0.09 190)", foreground: "oklch(0.99 0.01 190)", ring: "oklch(0.56 0.11 190)", sidebar: "oklch(0.48 0.09 190)" },
+  teal: { primary: "oklch(0.43 0.12 155)", foreground: "oklch(0.99 0.01 145)", ring: "oklch(0.62 0.12 155)", sidebar: "oklch(0.43 0.12 155)" },
   blue: { primary: "oklch(0.49 0.19 258)", foreground: "oklch(0.99 0 0)", ring: "oklch(0.58 0.18 258)", sidebar: "oklch(0.49 0.19 258)" },
-  green: { primary: "oklch(0.48 0.13 150)", foreground: "oklch(0.99 0 0)", ring: "oklch(0.58 0.14 150)", sidebar: "oklch(0.48 0.13 150)" },
+  green: { primary: "oklch(0.43 0.12 155)", foreground: "oklch(0.99 0.01 145)", ring: "oklch(0.62 0.12 155)", sidebar: "oklch(0.43 0.12 155)" },
   amber: { primary: "oklch(0.46 0.13 65)", foreground: "oklch(0.99 0 0)", ring: "oklch(0.55 0.14 65)", sidebar: "oklch(0.46 0.13 65)" },
   rose: { primary: "oklch(0.5 0.18 15)", foreground: "oklch(0.99 0 0)", ring: "oklch(0.6 0.18 15)", sidebar: "oklch(0.5 0.18 15)" },
   neutral: { primary: "oklch(0.32 0 0)", foreground: "oklch(0.99 0 0)", ring: "oklch(0.48 0 0)", sidebar: "oklch(0.32 0 0)" },
