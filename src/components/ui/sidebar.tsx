@@ -854,7 +854,7 @@ type KairosNavigationGroup = { heading: string; items: KairosNavigationItem[] }
 const KAIROS_NAVIGATION: KairosNavigationGroup[] = [
   { heading: "MAIN", items: [{ label: "Overview", to: "/overview", icon: House }, { label: "Jobs Hub", to: "/jobs", icon: BriefcaseBusiness }, { label: "Internship Workspace", to: "/internships/during", icon: Activity }] },
   { heading: "INTELLIGENCE", items: [{ label: "Griffin AI Hub", to: "/griffin/core", icon: BrainCircuit, badge: "AI" }] },
-  { heading: "ACCOUNT", items: [{ label: "My Profile", to: "/pages/user-profile", icon: UserRound }, { label: "Student Profile", to: "/student/profile", icon: GraduationCap }, { label: "Aadhaar Verification", to: "/aadhaar-verification", icon: ShieldCheck, badge: "Verify" }, { label: "Settings", to: "/settings", icon: Settings }] },
+  { heading: "ACCOUNT", items: [{ label: "My Profile", to: "/pages/user-profile", icon: UserRound }, { label: "Student Profile", to: "/student/profile", icon: GraduationCap }, { label: "Aadhaar Verification", to: "/student/profile", icon: ShieldCheck, badge: "Verify" }, { label: "Settings", to: "/settings", icon: Settings }] },
   { heading: "TOOLS", items: [{ label: "Notes", to: "/apps/notes", icon: BookOpen }, { label: "Support Tickets", to: "/apps/tickets", icon: Ticket }, { label: "Blog", to: "/apps/blog/post", icon: FileText }, { label: "Academic Data", to: "/pages/tables", icon: LayoutDashboard }] }
 ]
 
