@@ -14,13 +14,13 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
 
   return (
     <KairosSidebarLayout>
-      <div className="min-h-screen min-w-0 bg-slate-50">
+      <div className="min-h-screen min-w-0 bg-transparent">
         <Topbar />
-        <div className="mx-auto w-full max-w-[1600px] px-2 pb-6 sm:px-4">
+        <div className="mx-auto w-full max-w-[1600px] px-1 pb-6 sm:px-2">
           <div className="min-h-[calc(100vh-112px)]">
             <Outlet />
           </div>
-          <div className="mt-6 border-t border-slate-200 pt-4">
+          <div className="mt-6 border-t border-white/50 pt-4 text-white drop-shadow-sm">
             <Footer />
           </div>
         </div>
