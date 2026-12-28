@@ -11,7 +11,9 @@ const __dirname = dirname(__filename);
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const apiTarget = env.KAIROS_API_PROXY_TARGET || "http://127.0.0.1:8000";
+  // Kairos FastAPI backend runs on 9001 in local development.
+  // An explicit KAIROS_API_PROXY_TARGET can still override this default.
+  const apiTarget = env.KAIROS_API_PROXY_TARGET || "http://127.0.0.1:9001";
 
   return {
     resolve: {
