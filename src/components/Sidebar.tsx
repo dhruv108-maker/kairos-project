@@ -13,7 +13,7 @@ const groups = [
 
 export function SidebarLink({item,onNavigate}:{item:NavItem;onNavigate?:()=>void}) {
   const Icon=item.icon;
-  return <NavLink to={item.to} onClick={onNavigate} end={item.to==="/student/profile"} className={({isActive})=>"flex min-h-9 min-w-0 items-center gap-2.5 rounded-lg border px-2.5 py-2 text-[13px] font-medium transition-colors "+(isActive?"border-white/80 bg-white/75 font-semibold text-slate-950 shadow-2xs rounded-xl":"border-transparent text-slate-700 hover:bg-white/40 hover:text-slate-950")}>
+  return <NavLink to={item.to} onClick={onNavigate} end={item.to==="/student/profile"} className={({isActive})=>"flex min-h-11 min-w-0 items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-[14px] font-medium transition-all duration-200 ease-out "+(isActive?"border-white/80 bg-white/75 font-semibold text-slate-950 shadow-2xs rounded-xl":"border-transparent text-slate-700 hover:bg-white/40 hover:text-slate-950")}>
     {({isActive})=><><Icon aria-hidden="true" className={"size-4 shrink-0 "+(isActive?"text-[#007AFF]":"text-slate-600")}/><span className="min-w-0 flex-1 truncate">{item.label}</span>{item.badge&&<span className="shrink-0 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">{item.badge}</span>}</>}
   </NavLink>;
 }
@@ -33,7 +33,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
       {mobile&&<button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/62 text-slate-800"><X className="size-4"/></button>}
     </header>
     <nav aria-label="Primary navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
-      {groups.map(group=><section key={group.heading}><h2 className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map(item=><li key={item.label}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
+      {groups.map(group=><section key={group.heading}><h2 className="mb-2 px-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map(item=><li key={item.label}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
     </nav>
     <footer className="m-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-white/30 bg-transparent p-3">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-white">{initials}</span>
