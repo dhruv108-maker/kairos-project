@@ -1,8 +1,7 @@
 import { FC } from "react";
 import { Navigate, Outlet } from "react-router";
-import Sidebar from "./vertical/sidebar/Sidebar";
 import Header from "./vertical/header/Header";
-import { SidebarInset, SidebarProvider } from "src/components/ui/sidebar";
+import { KairosSidebarLayout } from "src/components/ui/sidebar";
 import { cn } from "src/lib/utils";
 import Footer from "./shared/footer/Footer";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -21,9 +20,8 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   if (!account && !allowAnonymous) return <Navigate to="/auth/auth2/login" replace />;
 
   return (
-    <SidebarProvider defaultOpen={true} className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-[#F4F4F5] p-3 sm:p-4" style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
-      <Sidebar />
-      <SidebarInset className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
+    <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-[#F4F4F5] p-3 sm:p-4">
+      <div className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <Aurora
             colorStops={["#0F766E", "#34A78A", "#A7DCC6"]}
@@ -51,8 +49,8 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
             </div>
           </div>
         </div>
-      </SidebarInset>
-    </SidebarProvider>
+      </div>
+    </KairosSidebarLayout>
   );
 };
 
