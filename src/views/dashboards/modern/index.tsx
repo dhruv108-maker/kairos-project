@@ -31,10 +31,10 @@ const roleOf = (roles: string[]) => {
 const statusLabel = (status?: string | null) => (status || "Not started").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 const pastelCards = [
-  "bg-gradient-to-br from-rose-400/35 via-rose-200/25 to-white/75",
-  "bg-gradient-to-br from-teal-300/30 via-emerald-100/25 to-white/75",
-  "bg-gradient-to-br from-lime-300/35 via-emerald-200/25 to-white/75",
-  "bg-gradient-to-br from-zinc-200/50 via-white/60 to-white/80",
+  "bg-gradient-to-br from-rose-200/85 via-rose-100/65 to-white/90",
+  "bg-gradient-to-br from-teal-200/80 via-cyan-100/60 to-white/90",
+  "bg-gradient-to-br from-lime-200/85 via-emerald-100/65 to-white/90",
+  "bg-gradient-to-br from-zinc-200/75 via-zinc-100/60 to-white/95",
 ];
 
 function MetricCard({ metric, index, loading }: { metric: Metric; index: number; loading: boolean }) {
@@ -44,11 +44,11 @@ function MetricCard({ metric, index, loading }: { metric: Metric; index: number;
       <span aria-hidden="true" className="pointer-events-none absolute right-5 top-3 text-2xl font-bold tracking-tight text-zinc-900/15">{String(index + 1).padStart(2, "0")}</span>
       <div className="relative flex h-full flex-col">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-zinc-600">{metric.label}</p>
+          <p className="text-sm font-semibold text-zinc-900">{metric.label}</p>
           <span className="rounded-xl border border-white/80 bg-white/55 p-2.5 text-emerald-700"><Icon className="size-4" aria-hidden="true" /></span>
         </div>
-        {loading ? <Skeleton className="mt-5 h-10 w-20 bg-white/70" /> : <p className="mt-4 text-4xl font-semibold tracking-[-0.05em] text-zinc-900 tabular-nums">{metric.value}</p>}
-        <p className="mt-auto pt-3 text-xs text-zinc-500">{metric.note}</p>
+        {loading ? <Skeleton className="mt-5 h-10 w-20 bg-white/70" /> : <p className="mt-4 text-4xl font-bold tracking-[-0.05em] text-zinc-900 tabular-nums">{metric.value}</p>}
+        <p className="mt-auto pt-3 text-xs text-zinc-600">{metric.note}</p>
       </div>
     </article>
   );
@@ -163,10 +163,10 @@ const ModernDashboard = () => {
         <article className="kairos-glass rounded-[2rem] p-6">
           <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">MY WORK</p><h2 className="mt-1 text-xl font-semibold tracking-[-0.04em] text-zinc-900">Activity & quick links</h2></div><span className="rounded-xl border border-white/90 bg-white/70 p-2 text-emerald-700"><Activity className="size-5"/></span></div>
           <div className="mt-5 space-y-3">
-            {role === "student" && <Link to="/student/profile" className="group flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-emerald-50 p-2 text-emerald-700"><FileText className="size-4"/></span><span className="min-w-0"><span className="block text-sm font-semibold text-zinc-800">Report requirements</span><span className="block text-xs text-zinc-500">Review your submissions and due dates</span></span></span><Badge className="shrink-0 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">{requirements.length ? `${requirements.length} items` : "All caught up"}</Badge></Link>}
-            {role === "student" && <Link to="/student/profile" className="group flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-rose-50 p-2 text-rose-600"><ShieldCheck className="size-4"/></span><span><span className="block text-sm font-semibold text-zinc-800">Aadhaar Verification</span><span className="block text-xs text-zinc-500">Identity verification and status</span></span></span><Badge className="shrink-0 border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review status</Badge></Link>}
-            <Link to="/jobs" className="group flex items-center justify-between rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex items-center gap-3"><span className="rounded-xl bg-sky-50 p-2 text-sky-700"><BriefcaseBusiness className="size-4"/></span><span className="text-sm font-semibold text-zinc-800">Jobs Hub</span></span><ArrowRight className="size-4 text-zinc-400 transition group-hover:translate-x-1"/></Link>
-            <Link to="/griffin/core" className="group flex items-center justify-between rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex items-center gap-3"><span className="rounded-xl bg-violet-50 p-2 text-violet-700"><Sparkles className="size-4"/></span><span className="text-sm font-semibold text-zinc-800">Griffin AI</span></span><ArrowRight className="size-4 text-zinc-400 transition group-hover:translate-x-1"/></Link>
+            {role === "student" && <Link to="/student/profile" className="group flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-emerald-50 p-2 text-emerald-700"><FileText className="size-4"/></span><span className="min-w-0"><span className="block text-sm font-semibold text-zinc-800">Report requirements</span><span className="block text-xs text-zinc-600">Review your submissions and due dates</span></span></span><Badge className="shrink-0 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">{requirements.length ? `${requirements.length} items` : "All caught up"}</Badge></Link>}
+            {role === "student" && <Link to="/student/profile" className="group flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-rose-50 p-2 text-rose-600"><ShieldCheck className="size-4"/></span><span><span className="block text-sm font-semibold text-zinc-900">Aadhaar Verification</span><span className="block text-xs text-zinc-600">Identity verification and status</span></span></span><Badge className="shrink-0 border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-50">Review status</Badge></Link>}
+            <Link to="/jobs" className="group flex items-center justify-between rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex items-center gap-3"><span className="rounded-xl bg-sky-50 p-2 text-sky-700"><BriefcaseBusiness className="size-4"/></span><span><span className="block text-sm font-semibold text-zinc-900">Jobs Hub</span><span className="block text-xs text-zinc-600">Browse open internship roles</span></span></span><ArrowRight className="size-4 text-zinc-400 transition group-hover:translate-x-1"/></Link>
+            <Link to="/griffin/core" className="group flex items-center justify-between rounded-2xl border border-zinc-200/60 bg-white/85 p-3.5 transition-transform hover:scale-[1.01]"><span className="flex items-center gap-3"><span className="rounded-xl bg-violet-50 p-2 text-violet-700"><Sparkles className="size-4"/></span><span><span className="block text-sm font-semibold text-zinc-900">Griffin AI</span><span className="block text-xs text-zinc-600">Ask your academic assistant</span></span></span><ArrowRight className="size-4 text-zinc-400 transition group-hover:translate-x-1"/></Link>
             {requirementsError && <p role="alert" className="text-xs text-rose-600">{requirementsError}</p>}
             {requirements.length > 0 && <div className="mt-2 border-t border-zinc-200/60 pt-3">{requirements.slice(0, 3).map(({ requirement, submission_status }) => <div key={requirement.id} className="flex items-center justify-between gap-3 py-2 text-xs"><span className="truncate font-medium text-zinc-700">{requirement.title}<span className="ml-2 font-normal text-zinc-400">Due {dateLabel(requirement.due_date)}</span></span><span className="shrink-0 text-zinc-500">{statusLabel(submission_status)}</span></div>)}</div>}
           </div>
