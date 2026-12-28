@@ -22,7 +22,7 @@ function RequireGriffinRole({ children, allowed }: { children: ReactNode; allowe
 const JobsLayoutSwitch = () => <FullLayout allowAnonymous />;
 
 // dashboards
-const ModernDashboard = Loadable(lazy(() => import('../views/dashboards/modern')));
+const ModernDashboard = Loadable(lazy(() => import('../pages/Overview')));
 const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
@@ -73,6 +73,7 @@ const Router = [
     element: <RequireAuth><FullLayout /></RequireAuth>,
     children: [
       { path: '/', element: <ModernDashboard /> },
+      { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
       { path: '/faculty/progress', element: <FacultyProgressPage /> },
       { path: '/faculty/blind-assessments', element: <BlindAssessmentPage /> },
