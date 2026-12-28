@@ -5,7 +5,6 @@ import Header from "./vertical/header/Header";
 import { SidebarInset, SidebarProvider } from "src/components/ui/sidebar";
 import { cn } from "src/lib/utils";
 import Footer from "./shared/footer/Footer";
-import AadhaarVerificationBanner from "@/components/user-profile/AadhaarVerificationBanner";
 import { useAuth } from "@/context/auth/AuthContext";
 import Aurora from "@/components/Aurora";
 
@@ -20,10 +19,6 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading your Kairos workspace…</div>;
   }
   if (!account && !allowAnonymous) return <Navigate to="/auth/auth2/login" replace />;
-
-  const showAadhaarBanner = Boolean(
-    account && !allowAnonymous && account.roles.some((role) => role.toUpperCase() === "STUDENT"),
-  );
 
   return (
     <SidebarProvider defaultOpen={true} style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
@@ -51,11 +46,6 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
           <Header />
           <div className="flex flex-1 flex-col gap-4 p-4">
             <div className={cn("w-full mx-auto", "container")}>
-              {showAadhaarBanner && (
-                <div className="mb-4">
-                  <AadhaarVerificationBanner />
-                </div>
-              )}
               <div className="min-h-[calc(100vh-140px)]"><Outlet /></div>
               <div className="pt-6"><Footer /></div>
             </div>
