@@ -15,7 +15,7 @@ async function startApp() {
 
   createRoot(document.getElementById("root")!).render(
     <AuthProvider>
-      <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
+      <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
         <Suspense fallback={<Spinner />}>
           <App />
         </Suspense>
