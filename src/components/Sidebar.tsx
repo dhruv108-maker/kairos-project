@@ -48,7 +48,7 @@ export function MobileSidebar(){const[open,setOpen]=useState(false);return <><bu
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
   return <div className={"relative isolate min-h-screen w-full text-slate-900 "+className}>
-    <div aria-hidden="true" className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" style={{backgroundImage:"url('https://images.unsplash.com/photo-1592199664634-623095b2855f?auto=format&fit=crop&fm=jpg&q=85&w=3000')"}}/>
+    <div aria-hidden="true" className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" style={{backgroundImage:"url('https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg')"}}/>
     <div aria-hidden="true" className="fixed inset-0 -z-10 kairos-landscape-scrim"/>
     <div className="flex min-h-screen gap-4 p-3 md:p-5">
       <DesktopSidebar/>
