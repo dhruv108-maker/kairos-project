@@ -964,3 +964,70 @@ body::before {
   .kairos-fade-in-up, [data-slot="card"] { animation: none !important; transition: none !important; }
   [data-slot="card"]:hover { transform: none !important; }
 }
+
+
+/* FINAL LIGHT-CANVAS LOCK: overrides all legacy dark-theme declarations above. */
+:root, html, body, #root {
+  color-scheme: light !important;
+  background-color: #F4F4F5 !important;
+  color: #18181B !important;
+}
+body {
+  background-color: #F4F4F5 !important;
+  background-image:
+    radial-gradient(ellipse 48% 42% at 8% 5%, rgba(167,243,208,.4), transparent 72%),
+    radial-gradient(ellipse 42% 35% at 52% 0%, rgba(253,164,175,.35), transparent 72%),
+    radial-gradient(ellipse 48% 48% at 100% 92%, rgba(125,211,252,.35), transparent 70%) !important;
+  color: #18181B !important;
+}
+body::before { display: none !important; }
+.kairos-backdrop { background-color: #F4F4F5 !important; }
+.kairos-app-frame, .kairos-app-frame > *, .kairos-workspace-content, .kairos-workspace-content > div {
+  background-color: transparent !important;
+  color: #18181B !important;
+}
+.kairos-sidebar,
+.kairos-sidebar [data-slot="sidebar-inner"] {
+  background: rgba(255,255,255,.8) !important;
+  color: #27272A !important;
+  border-color: rgba(255,255,255,.95) !important;
+  box-shadow: 0 20px 50px rgba(24,24,27,.06) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+}
+.kairos-sidebar [data-slot="sidebar-inner"]::before { display: none !important; }
+.kairos-sidebar [data-slot="sidebar-menu-button"] {
+  color: #52525B !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"]:hover {
+  color: #18181B !important;
+  background: rgba(255,255,255,.9) !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"],
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"] {
+  color: #064E3B !important;
+  background: rgba(16,185,129,.1) !important;
+  border-color: rgba(16,185,129,.25) !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"] svg,
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"] svg { color: #059669 !important; }
+.kairos-topbar {
+  color: #27272A !important;
+  background: rgba(255,255,255,.75) !important;
+  border-color: rgba(255,255,255,.95) !important;
+  box-shadow: 0 2px 12px rgba(24,24,27,.045) !important;
+}
+.kairos-glass, [data-slot="card"], .glass-panel {
+  color: #18181B !important;
+  border-color: rgba(255,255,255,.9) !important;
+  background-color: rgba(255,255,255,.75) !important;
+  box-shadow: 0 24px 60px -15px rgba(24,24,27,.08) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+}
+.kairos-workspace-content :where(.text-white,.text-zinc-50) { color: #18181B !important; }
+.kairos-workspace-content :where(.text-zinc-900,.text-zinc-800,.text-zinc-700) { color: #18181B !important; }
+.kairos-workspace-content :where(.text-zinc-600) { color: #52525B !important; }
+.kairos-workspace-content :where(.text-zinc-500) { color: #71717A !important; }
