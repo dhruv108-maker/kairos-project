@@ -118,13 +118,13 @@ const ModernDashboard = () => {
   return <main className="mx-auto w-full max-w-7xl space-y-8 pb-8">
     {role === "student" ? (
       <section aria-labelledby="student-overview-title" className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-zinc-950/90 via-black to-[#18181B] p-6 text-white shadow-2xl shadow-zinc-950/10 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
           <svg className="h-full w-full opacity-[0.15]" viewBox="0 0 180 180" preserveAspectRatio="none">
             <filter id="kairos-noise-grain"><feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="3" stitchTiles="stitch" /></filter>
             <rect width="100%" height="100%" filter="url(#kairos-noise-grain)" opacity="0.55" />
           </svg>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute -right-5 top-5 -z-10 select-none whitespace-nowrap text-[22vw] font-black leading-none tracking-[-0.09em] text-white opacity-[0.03] blur-[2px]">KAIROS</div>
+        <div aria-hidden="true" className="pointer-events-none absolute -right-5 top-5 z-0 select-none whitespace-nowrap text-[22vw] font-black leading-none tracking-[-0.09em] text-white opacity-[0.03] blur-[2px]">KAIROS</div>
 
         <div className="relative z-10">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
