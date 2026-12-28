@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 type Source = "KAIROS_PORTAL" | "STUDENT_MANUAL" | "FACULTY_SHARED";
-type Status = "SHARED" | "PLANNED" | "APPLIED" | "ASSESSMENT" | "INTERVIEW" | "OFFER" | "REJECTED" | "WITHDRAWN" | "ENQUIRY" | "REFERRAL";
+type Status = "SHARED" | "PLANNED" | "APPLIED" | "ASSESSMENT" | "INTERVIEW" | "OFFER" | "OFFERED" | "REJECTED" | "WITHDRAWN" | "ENQUIRY" | "REFERRAL";
 type Student = { id: number; name: string; enrollment_number: string };
 type RecordItem = {
   id: string; source_type: Source; organization: string; role_title: string; location?: string | null;
@@ -22,11 +22,11 @@ type FormValues = {
   status: Status; latest_update: string; notes: string;
 };
 const blank: FormValues = { organization: "", role_title: "", location: "", application_url: "", reference_id: "", application_channel: "", application_date: new Date().toISOString().slice(0, 10), status: "APPLIED", latest_update: "", notes: "" };
-const statusLabels: Record<Status, string> = { SHARED: "Shared · not applied", PLANNED: "Planning", APPLIED: "Applied", ASSESSMENT: "Assessment", INTERVIEW: "Interview", OFFER: "Offer", REJECTED: "Rejected", WITHDRAWN: "Withdrawn", ENQUIRY: "Enquiry", REFERRAL: "Referral" };
+const statusLabels: Record<Status, string> = { SHARED: "Shared · not applied", PLANNED: "Planning", APPLIED: "Applied", ASSESSMENT: "Assessment", INTERVIEW: "Interview", OFFER: "Offer", OFFERED: "Offer", REJECTED: "Rejected", WITHDRAWN: "Withdrawn", ENQUIRY: "Enquiry", REFERRAL: "Referral" };
 const statusTone: Record<Status, string> = {
   SHARED: "bg-violet-50 text-violet-700 ring-violet-200", PLANNED: "bg-slate-100 text-slate-700 ring-slate-200",
   APPLIED: "bg-sky-50 text-sky-700 ring-sky-200", ASSESSMENT: "bg-amber-50 text-amber-800 ring-amber-200",
-  INTERVIEW: "bg-indigo-50 text-indigo-700 ring-indigo-200", OFFER: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  INTERVIEW: "bg-indigo-50 text-indigo-700 ring-indigo-200", OFFER: "bg-emerald-50 text-emerald-700 ring-emerald-200", OFFERED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   REJECTED: "bg-rose-50 text-rose-700 ring-rose-200", WITHDRAWN: "bg-slate-100 text-slate-600 ring-slate-200",
   ENQUIRY: "bg-cyan-50 text-cyan-700 ring-cyan-200", REFERRAL: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200",
 };
@@ -88,13 +88,13 @@ export default function ApplicationTrackerPage() {
 
   const filtered = useMemo(() => items.filter((item) => {
     const matchesQuery = [item.organization, item.role_title, item.location, item.reference_id, item.student?.name].some((value) => value?.toLowerCase().includes(query.toLowerCase()));
-    const matchesFilter = filter === "ALL" || (filter === "ACTIVE" ? !["OFFER","REJECTED","WITHDRAWN"].includes(item.status) : filter === "PORTAL" ? item.source_type === "KAIROS_PORTAL" : filter === "MANUAL" ? item.source_type === "STUDENT_MANUAL" : filter === "SHARED" ? item.source_type === "FACULTY_SHARED" : item.status === filter);
+    const matchesFilter = filter === "ALL" || (filter === "ACTIVE" ? !["OFFER","REJECTED","WITHDRAWN"].includes(item.status) : filter === "PORTAL" ? item.source_type === "KAIROS_PORTAL" : filter === "MANUAL" ? item.source_type === "STUDENT_MANUAL" : filter === "SHARED" ? item.source_type === "FACULTY_SHARED" : filter === "OFFER" ? ["OFFER", "OFFERED"].includes(item.status) : item.status === filter);
     return matchesQuery && matchesFilter && (!isFaculty || !selectedStudent || String(item.student?.id) === selectedStudent);
   }), [items, query, filter, isFaculty, selectedStudent]);
   const counts = useMemo(() => ({
     total: items.length, active: items.filter((x) => !["OFFER","REJECTED","WITHDRAWN"].includes(x.status)).length,
     interviews: items.filter((x) => x.status === "INTERVIEW" || x.status === "ASSESSMENT").length,
-    offers: items.filter((x) => x.status === "OFFER").length,
+    offers: items.filter((x) => x.status === "OFFER" || x.status === "OFFERED").length,
   }), [items]);
 
   const openNew = () => { setEditing(null); setFormValues(blank); setShowForm(true); };
