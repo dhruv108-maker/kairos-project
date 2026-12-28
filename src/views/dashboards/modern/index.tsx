@@ -157,7 +157,7 @@ const ModernDashboard = () => {
       </section>
     ) : (
       <>
-        <section className="relative isolate overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-[12px] sm:flex-row sm:items-end sm:p-8">
+        <section className="relative isolate flex flex-col justify-between gap-4 overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-[12px] sm:flex-row sm:items-end sm:p-8">
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#34D399]">KAIROS / WORKSPACE</p><h1 className="mt-2 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">{intro}</p><p className="mt-3 text-sm text-white/65">Good to see you, <span className="font-semibold text-white">{firstName}</span>.</p></div>
           <div className="flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white/65 backdrop-blur-[12px] sm:self-auto"><span className="h-2 w-2 rounded-full bg-teal-600" /> Signed in as {role === "unknown" ? "member" : role === "authority" ? "higher authority" : role}</div>
         </section>
