@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, BookOpenCheck, BriefcaseBusiness, CalendarClock, CheckCircle2, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck } from "lucide-react";
+import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, CalendarClock, CheckCircle2, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -167,12 +167,58 @@ const ModernDashboard = () => {
     )}
 
 
-    {role === "student" && <section><SectionHeading eyebrow="My work" title="Report requirements" description="Check required submissions and due dates, and follow up on work that needs attention."/>
-      {requirementsError && <p role="alert" className="mb-3 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{requirementsError}</p>}
-      <Card className="rounded-xl border-border/80 shadow-none"><CardContent className="p-0">
-        {isLoading && requirements.length === 0 ? <div className="space-y-3 p-5"><Skeleton className="h-5 w-1/3"/><Skeleton className="h-12 w-full"/><Skeleton className="h-12 w-full"/></div> : requirements.length ? <div className="divide-y divide-border">{requirements.map(({ requirement, submission_status }) => <div key={requirement.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{requirement.title}</p><Badge variant={requirement.is_required ? "default" : "secondary"}>{requirement.is_required ? "Required" : "Optional"}</Badge></div>{requirement.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{requirement.description}</p>}<p className="mt-2 text-xs text-muted-foreground">Due {dateLabel(requirement.due_date)}</p></div><div className="flex items-center gap-3 sm:justify-end"><Badge variant="outline">{statusLabel(submission_status)}</Badge></div></div>)}</div> : <div className="p-8 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-primary" /><p className="mt-3 font-medium">You’re all caught up</p><p className="mt-1 text-sm text-muted-foreground">No report requirements were returned for your account.</p></div>}
-      </CardContent></Card>
-    </section>}
+    {role === "student" && (
+      <section aria-labelledby="report-requirements-title" className="grid gap-6 rounded-[2.5rem] border border-zinc-200/80 bg-zinc-100/90 p-5 sm:p-7 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10 lg:p-10">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">MY WORK</p>
+          <h2 id="report-requirements-title" className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-zinc-950">Report requirements</h2>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-500">Keep your submissions and due dates in view. Your current report workflow is collected here.</p>
+          <div className="mt-7 flex flex-wrap gap-2">
+            <Link to="/jobs" className="kairos-shortcut-pill">Jobs Hub <ArrowRight className="size-3.5" /></Link>
+            <Link to="/griffin/core" className="kairos-shortcut-pill">Griffin AI <ArrowRight className="size-3.5" /></Link>
+            <Link to="/student/profile" className="kairos-shortcut-pill">Student Profile <ArrowRight className="size-3.5" /></Link>
+          </div>
+        </div>
+
+        <div>
+          {requirementsError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{requirementsError}</p>}
+          <Card className="overflow-hidden rounded-[1.5rem] border border-zinc-100 bg-white p-0 shadow-[0_18px_55px_rgba(24,24,27,0.06)]">
+            <CardContent className="p-6 sm:p-8">
+              {isLoading && requirements.length === 0 ? (
+                <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+              ) : requirements.length ? (
+                <div className="divide-y divide-zinc-100">
+                  {requirements.map(({ requirement, submission_status }) => (
+                    <div key={requirement.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-zinc-900">{requirement.title}</p>
+                          <Badge variant="outline" className="rounded-full border-zinc-200 text-zinc-600">{requirement.is_required ? "Required" : "Optional"}</Badge>
+                        </div>
+                        {requirement.description && <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{requirement.description}</p>}
+                        <p className="mt-2 text-xs text-zinc-400">Due {dateLabel(requirement.due_date)}</p>
+                      </div>
+                      <Badge variant="outline" className="w-fit rounded-full border-emerald-200 bg-emerald-50 text-emerald-700">{statusLabel(submission_status)}</Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
+                  <span className="flex size-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
+                    <CheckCircle2 className="size-7" aria-hidden="true" />
+                  </span>
+                  <p className="mt-5 text-lg font-semibold tracking-tight text-zinc-950">You’re all caught up</p>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-500">No report requirements were returned for your account.</p>
+                  <Link to="/jobs" className="mt-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-all duration-300 hover:scale-[1.03] hover:border-emerald-200 hover:text-emerald-700">
+                    Explore Jobs Hub <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    )}
 
     {(role === "faculty" || role === "authority" || role === "platform") && <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
       <Card className="rounded-xl border-border/80 shadow-none"><CardHeader><div className="flex items-start gap-3"><span className="rounded-lg border border-primary/15 bg-primary/5 p-2 text-primary"><ClipboardCheck className="h-5 w-5"/></span><div><CardTitle className="text-base">{role === "faculty" ? "Review workload" : "Operational priorities"}</CardTitle><CardDescription className="mt-1">{role === "faculty" ? "Use the report and assessment modules to continue work assigned to you." : "Review the institutional workflows available to your permissions."}</CardDescription></div></div></CardHeader><CardContent><p className="text-sm leading-6 text-muted-foreground">{role === "faculty" ? "The current API provides aggregate pending-review counts, but no dedicated faculty review-queue listing was found during this phase audit. A row-level queue should be connected when an authorized endpoint is available." : "Institutional report requirements and recruitment-drive management have backend routes. The current overview endpoint does not yet return a complete deadline and compliance queue."}</p>{role !== "faculty" && <Link to="/pages/tables" className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-border bg-background px-3 text-sm font-medium transition hover:bg-muted">Explore available workspace</Link>}</CardContent></Card>
