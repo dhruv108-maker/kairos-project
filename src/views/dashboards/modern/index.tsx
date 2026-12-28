@@ -54,9 +54,9 @@ function MetricCard({ metric, index, loading }: { metric: Metric; index: number;
   );
 }
 
-function PulseChart({ completion }: { completion: number }) {
-  const safe = Math.max(0, Math.min(100, completion));
-  const markerY = 164 - safe * 1.12;
+function PulseChart({ completion }: { completion?: number }) {
+  const safe = typeof completion === "number" ? Math.max(0, Math.min(100, completion)) : 0;
+  const completionLabel = typeof completion === "number" ? `${safe}%` : "N/A";
   return (
     <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-br from-emerald-50/90 via-white/80 to-sky-50/80 p-3">
       <svg viewBox="0 0 560 230" role="img" aria-label={typeof completion === "number" ? `Student profile completion is ${safe} percent` : "Student profile completion data is unavailable"} className="h-auto w-full overflow-visible">
