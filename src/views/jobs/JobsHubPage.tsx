@@ -671,7 +671,7 @@ export default function JobsHubPage() {
           {selected && !error ? <DetailPanel job={selected} account={account} appliedIds={appliedIds} saved={savedIds.has(selected.id)} onApply={apply} onToggleSave={toggleSavedJob} applying={applying} />
             : deepLinkError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{deepLinkError}</div>
             : <div className="apple-glass flex min-h-64 flex-col items-center justify-center rounded-[26px] p-8 text-center"><BriefcaseBusiness className="size-8 text-slate-300 dark:text-slate-600" /><p className="mt-3 font-medium text-slate-800 dark:text-slate-200">Select an opportunity</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Role details and application options will appear here.</p></div>}
-          <p className="px-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Public listings are sourced from Kairos. Campus-linked opportunities are kept in the eligible campus recruitment workflow.</p>
+          <p className="apple-glass rounded-[18px] px-4 py-3 text-xs leading-5 text-slate-700">Public listings are sourced from Kairos. Campus-linked opportunities are kept in the eligible campus recruitment workflow.</p>
         </div>
       </aside>
     </div>}
