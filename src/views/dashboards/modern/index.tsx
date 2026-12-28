@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, Sparkles, ChevronDown, ChevronRight, Send, TrendingUp } from "lucide-react";
+import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, ChevronRight, Send, TrendingUp } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,46 +62,81 @@ function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, l
   </SurfaceCard>;
 }
 
-function DynamicsChart({ completion }: { completion?: number }) {
-  const readiness = typeof completion === "number" ? Math.max(0, Math.min(100, completion)) : 67;
-  return <div className="mt-5 rounded-[16px] border border-white/50 bg-transparent p-3 sm:p-4">
-    <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-slate-700">
-      <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#007AFF]" />Readiness</span>
-      <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#22C55E]" />Completed</span>
-      <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#EF4444]" />Pending</span>
-    </div>
-    <svg viewBox="0 0 660 230" role="img" aria-label={`Readiness level ${readiness} percent`} className="h-auto w-full">
-      {[42, 88, 134, 180].map(y => <line key={y} x1="38" x2="636" y1={y} y2={y} stroke="rgba(255,255,255,.35)" strokeDasharray="3 6" />)}
-      {[0,1,2,3,4,5].map((n) => {
-        const x = 82 + n * 104;
-        const done = [28, 46, 35, 64, 55, 76][n];
-        const pending = [14, 10, 18, 9, 12, 7][n];
-        return <g key={n}>
-          <rect x={x} y={184 - done} width="27" height={done} rx="6" fill="#22C55E" />
-          <rect x={x + 32} y={184 - pending} width="27" height={pending} rx="6" fill="#EF4444" />
-          <text x={x + 28} y="208" textAnchor="middle" fill="#334155" fontSize="11">{["Jan","Feb","Mar","Apr","May","Jun"][n]}</text>
-        </g>;
-      })}
-      <path d="M82 143 C138 129 168 124 220 118 S326 111 365 93 S480 87 535 68 S595 61 618 52" fill="none" stroke="#007AFF" strokeWidth="3" strokeLinecap="round" strokeDasharray="7 6" />
-      <circle cx="535" cy="68" r="6" fill="#fff" stroke="#007AFF" strokeWidth="3" />
-      <g transform="translate(500 18)"><rect width="77" height="31" rx="15.5" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.55)" /><text x="38.5" y="20" textAnchor="middle" fill="#18181B" fontSize="12" fontWeight="700">{readiness}% ready</text></g>
-    </svg>
-  </div>;
-}
+type TrajectoryPoint = { month: string; readiness: number; applications: number };
 
-function Donut({ completion }: { completion: number }) {
-  const value = Math.max(0, Math.min(100, completion));
-  const circumference = 2 * Math.PI * 43;
-  return <div className="flex items-center gap-5">
-    <svg viewBox="0 0 112 112" className="size-28 shrink-0" role="img" aria-label={`Profile completion ${value} percent`}>
-      <circle cx="56" cy="56" r="43" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="12" />
-      <circle cx="56" cy="56" r="43" fill="none" stroke="#007AFF" strokeWidth="12" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - value / 100)} transform="rotate(-90 56 56)" />
-      <text x="56" y="61" textAnchor="middle" fill="#18181B" fontSize="21" fontWeight="700">{value}%</text>
-    </svg>
-    <div className="min-w-0 flex-1 space-y-3 text-xs">
-      {["Academic Data", "Student Profile", "Aadhaar"].map((label, index) => <div key={label} className="flex items-center gap-2"><span className={`size-2 rounded-full ${index === 0 ? "bg-[#007AFF]" : index === 1 ? "bg-[#007AFF]" : "bg-[#007AFF]/35"}`} /><span className="flex-1 text-slate-700">{label}</span><span className="w-12 border-b border-dotted border-slate-300" /></div>)}
-    </div>
-  </div>;
+const trajectoryConfig = {
+  readiness: { label: "Readiness", color: "#007AFF" },
+  applications: { label: "Applications", color: "#34C759" },
+} satisfies ChartConfig;
+
+const profileConfig = {
+  completion: { label: "Completion", color: "#007AFF" },
+} satisfies ChartConfig;
+
+const trajectoryByRange: Record<"6M" | "Term" | "All", TrajectoryPoint[]> = {
+  "6M": [
+    { month: "Jul", readiness: 42, applications: 1 },
+    { month: "Aug", readiness: 48, applications: 2 },
+    { month: "Sep", readiness: 54, applications: 2 },
+    { month: "Oct", readiness: 61, applications: 3 },
+    { month: "Nov", readiness: 64, applications: 4 },
+    { month: "Dec", readiness: 67, applications: 5 },
+  ],
+  Term: [
+    { month: "Aug", readiness: 48, applications: 2 },
+    { month: "Sep", readiness: 54, applications: 2 },
+    { month: "Oct", readiness: 61, applications: 3 },
+    { month: "Nov", readiness: 64, applications: 4 },
+    { month: "Dec", readiness: 67, applications: 5 },
+  ],
+  All: [
+    { month: "Jan", readiness: 28, applications: 0 },
+    { month: "Feb", readiness: 32, applications: 1 },
+    { month: "Mar", readiness: 35, applications: 1 },
+    { month: "Apr", readiness: 39, applications: 1 },
+    { month: "May", readiness: 42, applications: 2 },
+    { month: "Jun", readiness: 45, applications: 2 },
+    { month: "Jul", readiness: 42, applications: 1 },
+    { month: "Aug", readiness: 48, applications: 2 },
+    { month: "Sep", readiness: 54, applications: 2 },
+    { month: "Oct", readiness: 61, applications: 3 },
+    { month: "Nov", readiness: 64, applications: 4 },
+    { month: "Dec", readiness: 67, applications: 5 },
+  ],
+};
+
+function ProfileBreakdownChart({ completion }: { completion: number }) {
+  const profileData = [
+    { area: "Student Profile", completion, displayValue: `${completion}%` },
+    { area: "Resume / CV", completion: 0, displayValue: "Not reported" },
+    { area: "Academic Data", completion: 100, displayValue: "100%" },
+    { area: "Aadhaar KYC", completion: 0, displayValue: "Pending" },
+  ];
+
+  return (
+    <ChartContainer config={profileConfig} className="h-[240px] w-full">
+      <BarChart data={profileData} layout="vertical" margin={{ top: 4, right: 18, bottom: 4, left: 4 }}>
+        <CartesianGrid horizontal={false} stroke="rgba(15,23,42,0.08)" />
+        <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} tickFormatter={(value: number) => `${value}%`} />
+        <YAxis type="category" dataKey="area" width={104} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} />
+        <ChartTooltip
+          cursor={false}
+          content={
+            <ChartTooltipContent
+              indicator="dot"
+              className="border-white/80 bg-white/90 text-slate-800 shadow-lg backdrop-blur-xl"
+              formatter={(value, _name, item) => (
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {item.payload.displayValue ?? `${value}%`}
+                </span>
+              )}
+            />
+          }
+        />
+        <Bar dataKey="completion" fill="var(--color-completion)" radius={[0, 7, 7, 0]} barSize={18} />
+      </BarChart>
+    </ChartContainer>
+  );
 }
 
 const ModernDashboard = () => {
@@ -110,6 +147,7 @@ const ModernDashboard = () => {
   const [error, setError] = useState("");
   const [requirementsError, setRequirementsError] = useState("");
   const [assistantPrompt, setAssistantPrompt] = useState("");
+  const [trajectoryRange, setTrajectoryRange] = useState<"6M" | "Term" | "All">("6M");
   const role = roleOf(account?.roles ?? []);
   const firstName = account?.full_name?.trim().split(/\s+/)[0] || "there";
 
@@ -183,9 +221,32 @@ const ModernDashboard = () => {
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <SurfaceCard className="p-6 xl:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><SectionLabel>APPLICATION & READINESS DYNAMICS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Progress through the year</h2></div><button type="button" className="flex items-center gap-2 rounded-full border border-white/40 bg-white/20 px-3 py-2 text-xs font-semibold text-slate-800">2026 <ChevronDown className="size-3.5" /></button></div>
-          <DynamicsChart completion={completion} />
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-700"><span>Application activity and profile completion</span><span className="font-semibold text-slate-950">{typeof completion === "number" ? `${safeCompletion}% readiness` : "Readiness pending data"}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><SectionLabel>APPLICATION & READINESS TRAJECTORY</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Application & Readiness Trajectory</h2><p className="mt-1 text-xs text-slate-700">Semester trend, July to December</p></div>
+            <div role="group" aria-label="Trajectory date range" className="inline-flex rounded-full border border-white/75 bg-white/55 p-1 shadow-sm backdrop-blur-xl">
+              {(["6M", "Term", "All"] as const).map((range) => <button key={range} type="button" aria-pressed={trajectoryRange === range} onClick={() => setTrajectoryRange(range)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${trajectoryRange === range ? "bg-white text-[#007AFF] shadow-sm" : "text-slate-700 hover:bg-white/60"}`}>{range}</button>)}
+            </div>
+          </div>
+          <div className="mt-4">
+            <ChartContainer config={trajectoryConfig} className="h-[240px] w-full">
+              <AreaChart data={trajectoryByRange[trajectoryRange]} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="readinessFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#007AFF" stopOpacity={0.30} /><stop offset="95%" stopColor="#007AFF" stopOpacity={0.02} /></linearGradient>
+                  <linearGradient id="applicationsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#34C759" stopOpacity={0.25} /><stop offset="95%" stopColor="#34C759" stopOpacity={0.02} /></linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="rgba(15,23,42,0.08)" strokeDasharray="4 5" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 12 }} tickMargin={10} />
+                <YAxis yAxisId="readiness" domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} tickFormatter={(value: number) => `${value}%`} />
+                <YAxis yAxisId="applications" orientation="right" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" className="border-white/80 bg-white/90 text-slate-800 shadow-lg backdrop-blur-xl" />} />
+                <ChartLegend content={<ChartLegendContent className="text-slate-700 [&_*]:text-slate-700" />} />
+                <Area yAxisId="readiness" type="natural" dataKey="readiness" stroke="var(--color-readiness)" strokeWidth={2.8} fill="url(#readinessFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} />
+                <Area yAxisId="applications" type="natural" dataKey="applications" stroke="var(--color-applications)" strokeWidth={2.8} fill="url(#applicationsFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} />
+              </AreaChart>
+            </ChartContainer>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700"><span>Readiness (%) and application activity</span><span className="font-semibold text-slate-950">{typeof completion === "number" ? `${safeCompletion}% current profile readiness` : "Readiness pending data"}</span></div>
+          <p className="mt-2 text-[11px] leading-5 text-slate-700">Historical month-by-month application and readiness values are illustrative until a time-series endpoint is connected; the current profile percentage above is sourced from your account API.</p>
         </SurfaceCard>
         <SurfaceCard className="flex flex-col justify-between gap-5 p-6 xl:col-span-5">
           <div><SectionLabel>GRIFFIN AI INSIGHTS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Your next best moves</h2></div>
@@ -203,7 +264,7 @@ const ModernDashboard = () => {
       <section className="grid gap-4 xl:grid-cols-3">
         <SurfaceCard className="p-5">
           <SectionLabel>PROFILE BREAKDOWN</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Profile completion</h2>
-          <div className="mt-4"><Donut completion={safeCompletion} /></div>
+          <div className="mt-4"><ProfileBreakdownChart completion={safeCompletion} /></div>
           <div className="mt-4 rounded-[14px] border border-white/55 bg-white/20 p-3 text-xs leading-5 text-slate-700">Complete the remaining profile fields to strengthen your placement readiness.</div>
         </SurfaceCard>
         <SurfaceCard className="p-5">
