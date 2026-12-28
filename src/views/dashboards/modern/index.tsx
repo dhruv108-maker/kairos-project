@@ -62,7 +62,7 @@ function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, l
 
 function DynamicsChart({ completion }: { completion?: number }) {
   const readiness = typeof completion === "number" ? Math.max(0, Math.min(100, completion)) : 67;
-  return <div className="mt-5 rounded-2xl border border-white/30 bg-transparent p-3 sm:p-4">
+  return <div className="mt-5 rounded-[16px] border border-white/50 bg-transparent p-3 sm:p-4">
     <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-slate-700">
       <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#007AFF]" />Readiness</span>
       <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#22C55E]" />Completed</span>
@@ -164,7 +164,7 @@ const ModernDashboard = () => {
     <main className="mx-auto w-full max-w-[1600px] space-y-5 pb-8 text-slate-950">
       <section className="liquid-glass flex flex-col justify-between gap-3 rounded-[24px] px-6 py-5 sm:flex-row sm:items-end">
         <div><SectionLabel>KAIROS / STUDENT WORKSPACE</SectionLabel><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{title}</h1><p className="mt-1 text-sm font-normal text-slate-700">{intro}</p><p className="mt-1 text-sm text-slate-700">Welcome back, <span className="font-semibold text-slate-950">{firstName}</span>.</p></div>
-        <div className="flex items-center gap-2"><span className="rounded-full border border-white/40 bg-white/20 px-3 py-2 text-xs font-medium text-slate-800">Signed in as {role === "unknown" ? "member" : role}</span>{role === "student" && <Link to="/student/profile" className="inline-flex items-center gap-2 rounded-full bg-[#007AFF] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(99,56,248,0.25)] hover:bg-[#005FCC]">Verify Aadhaar <ArrowRight className="size-4" /></Link>}</div>
+        <div className="flex items-center gap-2"><span className="rounded-full border border-white/40 bg-white/20 px-3 py-2 text-xs font-medium text-slate-800">Signed in as {role === "unknown" ? "member" : role}</span>{role === "student" && <Link to="/student/profile" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition-all hover:bg-slate-800 active:scale-[0.98]">Verify Aadhaar <ArrowRight className="size-4" /></Link>}</div>
       </section>
 
       {error && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-rose-200/60 bg-rose-50/30 p-4 text-sm text-rose-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><div><p className="font-semibold">Overview data could not be loaded</p><p className="mt-1">{error}</p><Button variant="outline" size="sm" className="mt-3 border-white/50 bg-white/25" onClick={() => window.location.reload()}>Try again</Button></div></div>}
@@ -190,7 +190,7 @@ const ModernDashboard = () => {
         <SurfaceCard className="flex flex-col justify-between gap-5 p-6 xl:col-span-5">
           <div><SectionLabel>GRIFFIN AI INSIGHTS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Your next best moves</h2></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[14px] border border-white/55 border-l-2 border-l-rose-500 bg-white/20 p-3"><p className="text-xs font-semibold text-slate-950">⚠️ Action Needed</p><p className="mt-1 text-xs leading-5 text-slate-700">Complete identity verification to unlock more application actions.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-rose-800">Verify Aadhaar <ArrowRight className="ml-1 size-3.5" /></Link></div>
+            <div className="rounded-[14px] border border-white/55 border-l-2 border-l-[#FF3B30] bg-white/20 p-3"><p className="text-xs font-semibold text-slate-950">⚠️ Action Needed</p><p className="mt-1 text-xs leading-5 text-slate-700">Complete identity verification to unlock more application actions.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-rose-800">Verify Aadhaar <ArrowRight className="ml-1 size-3.5" /></Link></div>
             <div className="rounded-[14px] border border-white/55 border-l-2 border-l-[#007AFF] bg-white/20 p-3"><p className="text-xs font-semibold text-slate-950">💡 Next Step</p><p className="mt-1 text-xs leading-5 text-slate-700">Browse verified opportunities that match your profile.</p><Link to="/jobs" className="mt-2 inline-flex text-xs font-semibold text-[#007AFF]">Explore Jobs <ArrowRight className="ml-1 size-3.5" /></Link></div>
           </div>
           <form className="flex h-12 items-center gap-2 rounded-full border border-white/65 bg-white/40 p-1.5" onSubmit={event => { event.preventDefault(); if (assistantPrompt.trim()) window.location.assign(`/griffin/core?prompt=${encodeURIComponent(assistantPrompt.trim())}`); }}>
@@ -204,18 +204,18 @@ const ModernDashboard = () => {
         <SurfaceCard className="p-5">
           <SectionLabel>PROFILE BREAKDOWN</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Profile completion</h2>
           <div className="mt-4"><Donut completion={safeCompletion} /></div>
-          <div className="mt-4 rounded-2xl border border-white/55 bg-white/20 p-3 text-xs leading-5 text-slate-700">Complete the remaining profile fields to strengthen your placement readiness.</div>
+          <div className="mt-4 rounded-[14px] border border-white/55 bg-white/20 p-3 text-xs leading-5 text-slate-700">Complete the remaining profile fields to strengthen your placement readiness.</div>
         </SurfaceCard>
         <SurfaceCard className="p-5">
           <SectionLabel>CHECKLIST PROGRESS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Requirement progress</h2>
           <div className="mt-5 space-y-5">
-            {[{label:"Academic Data",value:100},{label:"Student Profile",value:safeCompletion},{label:"Aadhaar",value:0}].map(item => <div key={item.label}><div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-slate-700">{item.label}</span><span className="rounded-full border border-emerald-500/30 bg-emerald-500/15/15 px-2.5 py-1 font-semibold text-emerald-800">{item.value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-white/35"><div className="h-full rounded-full bg-[#007AFF]" style={{width:`${item.value}%`}} /></div></div>)}
+            {[{label:"Academic Data",value:100},{label:"Student Profile",value:safeCompletion},{label:"Aadhaar",value:0}].map(item => <div key={item.label}><div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-slate-700">{item.label}</span><span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-800">{item.value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-white/35"><div className="h-full rounded-full bg-[#007AFF]" style={{width:`${item.value}%`}} /></div></div>)}
           </div>
         </SurfaceCard>
         <SurfaceCard className="p-5">
           <SectionLabel>READINESS SCORE</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Overall readiness score</h2>
           <div className="flex flex-col items-center py-4"><p className="text-4xl font-bold tabular-nums text-slate-950">{Math.round((safeCompletion + (applicationCount > 0 ? 100 : 50) + (reportTotal > 0 ? 100 : 50)) / 3) || 67}</p><p className="mt-1 text-xs text-slate-700">Readiness index</p><div className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-white/25"><span className="w-1/3 bg-[#22C55E]" /><span className="w-1/3 bg-[#FACC15]" /><span className="w-1/3 bg-[#FB7185]" /></div></div>
-          <div className="rounded-2xl border border-[#D9D0FF] bg-[#F7F5FF] p-3 text-xs leading-5 text-slate-700">Your readiness improves as profile, verification, and application requirements are completed.</div>
+          <div className="rounded-[14px] border border-white/55 bg-white/20 p-3 text-xs leading-5 text-slate-700">Your readiness improves as profile, verification, and application requirements are completed.</div>
         </SurfaceCard>
       </section>
 
@@ -227,7 +227,7 @@ const ModernDashboard = () => {
         <SurfaceCard className="p-5"><SectionLabel>QUICK ACCESS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Your workspace shortcuts</h2>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Link to="/student/profile" className="flex items-center justify-between rounded-[14px] border border-white/55 bg-white/20 p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><GraduationCap className="size-4 text-[#007AFF]" />Student profile</span><ArrowRight className="size-4 text-slate-700" /></Link>
-            <Link to="/jobs" className="flex items-center justify-between rounded-2xl border border-white/35 bg-transparent p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><BriefcaseBusiness className="size-4 text-[#007AFF]" />Jobs Hub</span><ArrowRight className="size-4 text-slate-700" /></Link>
+            <Link to="/jobs" className="flex items-center justify-between rounded-[14px] border border-white/55 bg-white/20 p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><BriefcaseBusiness className="size-4 text-[#007AFF]" />Jobs Hub</span><ArrowRight className="size-4 text-slate-700" /></Link>
           </div>
         </SurfaceCard>
       </section>}
