@@ -21,8 +21,8 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
 
   return (
     <KairosSidebarLayout className="kairos-app-frame mx-auto min-h-screen w-full max-w-[1600px] bg-transparent p-3 sm:p-4 md:p-6">
-      <div className="relative isolate m-0 min-w-0 overflow-visible rounded-[2rem]! border-0 bg-transparent shadow-none">
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+      <div className="relative isolate m-0 min-w-0 overflow-visible rounded-[2.5rem] border border-white/90 bg-white/75 p-4 shadow-[0_24px_60px_-15px_rgba(24,24,27,0.08)] backdrop-blur-[20px] sm:p-5 md:p-8">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[2.5rem]" aria-hidden="true">
           <Aurora
             colorStops={["#0F766E", "#34A78A", "#A7DCC6"]}
             amplitude={0.9}
