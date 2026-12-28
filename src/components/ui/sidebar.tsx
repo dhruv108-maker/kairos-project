@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Link, NavLink, useNavigate } from "react-router-dom"
+import { Link, NavLink, useNavigate } from "react-router"
 import {
   Activity, BookOpen, BrainCircuit, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, House,
   LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Ticket, UserRound, Users, X,
