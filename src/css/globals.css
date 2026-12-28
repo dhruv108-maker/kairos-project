@@ -373,3 +373,22 @@ header:has(nav[aria-label="Workspace header"]) {
   background: color-mix(in oklab, var(--kairos-emerald) 20%, var(--sidebar));
   color: oklch(0.84 0.11 155);
 }
+ 
+/* The optional dark theme keeps the same emerald identity. */
+.dark {
+  --primary: oklch(0.72 0.13 155);
+  --primary-foreground: oklch(0.19 0.035 160);
+  --ring: oklch(0.68 0.13 155);
+  --accent: oklch(0.29 0.045 155);
+  --accent-foreground: oklch(0.9 0.045 150);
+  --chart-1: oklch(0.72 0.13 155);
+  --chart-2: oklch(0.73 0.11 180);
+  --chart-3: oklch(0.75 0.13 125);
+  --chart-4: oklch(0.8 0.13 95);
+  --chart-5: oklch(0.72 0.12 45);
+  --sidebar-primary: oklch(0.72 0.13 155);
+  --sidebar-primary-foreground: oklch(0.19 0.035 160);
+  --sidebar-accent: oklch(0.29 0.045 155);
+  --sidebar-accent-foreground: oklch(0.9 0.045 150);
+  --sidebar-ring: oklch(0.68 0.13 155);
+}
