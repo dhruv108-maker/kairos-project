@@ -1,50 +1,74 @@
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
+.animate-fade-in-up { animation: fadeInUp .55s cubic-bezier(.16,1,.3,1) both; }
 .delay-0 { animation-delay: 0ms; }
 .delay-75 { animation-delay: 75ms; }
 .delay-150 { animation-delay: 150ms; }
 .delay-225 { animation-delay: 225ms; }
 .delay-300 { animation-delay: 300ms; }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up {
-    animation: none;
-  }
+:root {
+  --kairos-apple-blue: #007AFF;
+  --kairos-apple-green: #34C759;
+  --kairos-apple-red: #FF3B30;
+  --kairos-glass-fill: rgba(255,255,255,.62);
+  --kairos-glass-border: rgba(255,255,255,.75);
+  --kairos-glass-shadow: 0 8px 32px rgba(15,23,42,.12), inset 0 1px 0 rgba(255,255,255,.85);
 }
 
-
-/* Liquid-glass surfaces for the landscape workspace. */
-.liquid-glass {
-  border: 1px solid rgba(255,255,255,.5) !important;
-  background: rgba(255,255,255,.25) !important;
+html, body, #root { min-height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   color: #020617;
-  box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 16px 40px -10px rgba(15,23,42,.2) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(150%) !important;
-  backdrop-filter: blur(32px) saturate(150%) !important;
-  transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease, transform 300ms ease;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.liquid-glass {
+  border: 1px solid var(--kairos-glass-border) !important;
+  background: var(--kairos-glass-fill) !important;
+  color: #020617;
+  box-shadow: var(--kairos-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+  backdrop-filter: blur(32px) saturate(180%) !important;
+  transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
 }
 .liquid-glass:hover {
-  background: rgba(255,255,255,.35) !important;
-  border-color: rgba(255,255,255,.7) !important;
+  background: rgba(255,255,255,.68) !important;
+  border-color: rgba(255,255,255,.88) !important;
 }
 .liquid-glass :where(h1,h2,h3,h4,h5,h6,strong,b) { color: #020617; }
-.liquid-glass :where(p,span,label,dt,dd,li) { text-shadow: 0 1px 1px rgba(255,255,255,.18); }
-.liquid-glass .glass-divider { border-color: rgba(255,255,255,.3) !important; }
-.liquid-glass input:not([type="file"]) { background: rgba(255,255,255,.2) !important; border-color: rgba(255,255,255,.55) !important; color: #020617 !important; }
+.liquid-glass :where(p,span,label,dt,dd,li) { text-shadow: none; }
+.liquid-glass input:not([type="file"]) {
+  background: rgba(255,255,255,.4) !important;
+  border-color: rgba(255,255,255,.65) !important;
+  color: #0f172a !important;
+}
 .liquid-glass input::placeholder { color: #475569 !important; }
+.kairos-landscape-scrim {
+  background: linear-gradient(to bottom, rgba(255,255,255,.2), transparent 42%, rgba(15,23,42,.2));
+}
+.apple-eyebrow { color: rgba(51,65,85,.82) !important; letter-spacing: .06em !important; }
+.apple-secondary { color: #334155 !important; }
+.apple-blue { color: var(--kairos-apple-blue) !important; }
+.apple-blue-bg { background: var(--kairos-apple-blue) !important; }
+.apple-status-green {
+  color: #166534 !important;
+  background: rgba(52,199,89,.15) !important;
+  border: 1px solid rgba(52,199,89,.3) !important;
+}
+.apple-status-red {
+  color: #9f1239 !important;
+  background: rgba(255,59,48,.15) !important;
+  border: 1px solid rgba(255,59,48,.3) !important;
+}
+.apple-inset {
+  border: 1px solid rgba(255,255,255,.55) !important;
+  background: rgba(255,255,255,.2) !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .liquid-glass { transition: none; }
+  .animate-fade-in-up, .liquid-glass { animation: none !important; transition: none !important; }
 }
