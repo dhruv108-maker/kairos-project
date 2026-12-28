@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7fbf8"/>
+      <stop offset=".48" stop-color="#edf5f0"/>
+      <stop offset="1" stop-color="#f5f7f5"/>
+    </linearGradient>
+    <radialGradient id="mint" cx="16%" cy="10%" r="65%">
+      <stop offset="0" stop-color="#a7e4c7" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#a7e4c7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sage" cx="88%" cy="72%" r="62%">
+      <stop offset="0" stop-color="#c8ded1" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#c8ded1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 .13"/></feComponentTransfer>
+    </filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="54"/></filter>
+  </defs>
+  <rect width="1600" height="1200" fill="url(#base)"/>
+  <rect width="1600" height="1200" fill="url(#mint)"/>
+  <rect width="1600" height="1200" fill="url(#sage)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="1.2" filter="url(#blur)">
+    <path d="M-120 340C260 90 460 600 850 350S1320 100 1740 310"/>
+    <path d="M-100 760C260 490 570 990 960 720S1370 500 1710 710"/>
+    <path d="M-80 1080C300 820 580 1230 980 1010S1370 830 1700 1010"/>
+  </g>
+  <rect width="1600" height="1200" filter="url(#grain)" opacity=".42"/>
+</svg>
