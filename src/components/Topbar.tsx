@@ -22,7 +22,7 @@ export default function Topbar() {
   const initials = (account?.full_name || "Dhruv Verma").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "DV";
 
   return (
-    <header className="sticky top-0 z-20 mb-6 px-1 pt-1">
+    <header className="sticky top-0 z-20 mb-6 border-b border-zinc-200/60 px-1 pb-4 pt-1">
       <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center justify-between gap-4 rounded-full border border-white/90 bg-white/75 px-5 py-2.5 text-zinc-800 shadow-xs backdrop-blur-[20px]">
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <span className="shrink-0 text-zinc-400">Kairos</span>
