@@ -44,7 +44,7 @@ const Header = () => {
 
   return (
     <header className={cn("kairos-topbar-wrap sticky top-0 z-20 w-full px-2 pt-2 sm:px-4 sm:pt-4")}>
-      <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center justify-between gap-3 rounded-full border border-white/70 bg-white/75 px-3 py-1.5 shadow-[0_12px_40px_rgba(24,24,27,0.07)] backdrop-blur-[20px] sm:px-5">
+      <nav aria-label="Workspace header" className="kairos-topbar mx-auto flex min-h-14 items-center justify-between gap-3 rounded-full border border-zinc-200/80 bg-white/75 p-[1.5px] px-4 shadow-sm backdrop-blur-[20px]">
         <div className="flex min-w-0 items-center gap-3">
           <div className="block lg:hidden"><FullLogo /></div>
           <Button variant="ghost" size="icon" className="shrink-0 rounded-lg" onClick={toggleSidebar} aria-label="Toggle navigation sidebar">
