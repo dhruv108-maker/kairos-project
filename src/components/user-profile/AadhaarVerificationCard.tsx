@@ -141,10 +141,10 @@ export default function AadhaarVerificationCard() {
   };
 
   return (
-    <Card className="shadow-none" aria-labelledby="aadhaar-verification-title">
+    <Card className="liquid-glass shadow-none" aria-labelledby="aadhaar-verification-title">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-muted/40">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-transparent">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -160,7 +160,7 @@ export default function AadhaarVerificationCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-3 rounded-lg border border-white/35 bg-transparent p-4">
           <div className="space-y-1">
             <Label htmlFor="identity-declared-name">Name for identity workflow (optional)</Label>
             <Input id="identity-declared-name" value={declaredName} maxLength={200} autoComplete="name" onChange={(event) => setDeclaredName(event.target.value)} placeholder="Enter a name only if you want to" />
@@ -183,7 +183,7 @@ export default function AadhaarVerificationCard() {
             <div><p className="font-medium">Your identity verification is recorded as complete.</p>{completedAt && <p className="mt-1">Completed {completedAt}</p>}</div>
           </div>
         ) : (
-          <div className="flex items-start gap-2 rounded-lg border p-3 text-sm" role="status">
+          <div className="flex items-start gap-2 rounded-lg border border-white/35 bg-transparent p-3 text-sm" role="status">
             <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="space-y-1">
               <p className="font-medium">Identity verification is not available in this workflow</p>
@@ -194,7 +194,7 @@ export default function AadhaarVerificationCard() {
           </div>
         )}
 
-        <div className="space-y-3 border-t pt-4">
+        <div className="space-y-3 border-t border-white/30 pt-4">
           <div className="space-y-1">
             <Label htmlFor="aadhaar-ocr-file">Aadhaar document (JPG, PNG, or PDF; up to 10 MB)</Label>
             <Input
@@ -221,7 +221,7 @@ export default function AadhaarVerificationCard() {
         </div>
 
         {ocrResult && (
-          <section className="space-y-3 rounded-lg border p-4" aria-label="Extracted Aadhaar details">
+          <section className="space-y-3 rounded-lg border border-white/35 bg-transparent p-4" aria-label="Extracted Aadhaar details">
             <div><h3 className="font-medium">Document details extracted — not verified</h3><p className="text-sm text-muted-foreground">These are OCR results only. They are not proof of identity and cannot be used to mark your Kairos account verified.</p></div>
             <dl className="grid gap-3 sm:grid-cols-2">
               {Object.entries(ocrResult.fields).filter(([key, value]) => value && key !== "aadhaar_last4").map(([key, value]) => (
@@ -233,7 +233,7 @@ export default function AadhaarVerificationCard() {
           </section>
         )}
 
-        {notice && <p role="status" className="rounded-md border p-3 text-sm">{notice}</p>}
+        {notice && <p role="status" className="rounded-md border border-white/35 bg-transparent p-3 text-sm">{notice}</p>}
       </CardContent>
     </Card>
   );
