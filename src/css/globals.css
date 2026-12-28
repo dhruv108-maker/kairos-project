@@ -29,9 +29,9 @@
 @theme {
   --shadow-lg: 0 1rem 3rem rgba(15,23,42,.08);
   --shadow-sm: 0 2px 8px -3px rgba(15,23,42,.08);
-  --shadow-md: 0 10px 30px -10px rgba(99,56,248,.06);
+  --shadow-md: 0 1px 3px rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.02);
   --shadow-btn-shadow: 0 8px 20px rgba(99,56,248,.14);
-  --radius-lg: 24px;
+  --radius-lg: 12px;
   --margin-30: 30px;
   --text-40: 40px;
 }
@@ -81,53 +81,53 @@
 
 :root {
   color-scheme: light;
-  --font-geist: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geist: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --background: #EEF2FA;
+  --background: #F8FAFC;
   --foreground: #18181B;
   --card: #FFFFFF;
   --card-foreground: #18181B;
   --popover: #FFFFFF;
   --popover-foreground: #18181B;
-  --primary: #6338F8;
+  --primary: #0F172A;
   --primary-foreground: #FFFFFF;
   --secondary: #22C55E;
   --secondary-foreground: #FFFFFF;
-  --muted: #F4F6FC;
+  --muted: #F1F5F9;
   --muted-foreground: #71717A;
-  --accent: #F4F6FC;
+  --accent: #F1F5F9;
   --accent-foreground: #18181B;
   --destructive: #EF4444;
-  --border: #E2E8F5;
-  --input: #E2E8F5;
-  --ring: #6338F8;
-  --chart-1: #6338F8;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #2563EB;
+  --chart-1: #2563EB;
   --chart-2: #22C55E;
   --chart-3: #EF4444;
   --chart-4: #FACC15;
   --chart-5: #94A3B8;
-  --success: #22C55E;
-  --warning: #FACC15;
+  --success: #059669;
+  --warning: #D97706;
   --error: #EF4444;
-  --radius: 24px;
+  --radius: 12px;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #18181B;
   --sidebar-primary: #6338F8;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #F4F6FC;
   --sidebar-accent-foreground: #18181B;
-  --sidebar-border: #E2E8F5;
-  --sidebar-ring: #6338F8;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #2563EB;
   --kairos-font-scale: 1;
   --kairos-density: 1;
-  --kairos-shadow: 0 10px 30px -10px rgba(99,56,248,.06);
+  --kairos-shadow: 0 1px 3px rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.02);
 }
 
 html, body, #root { min-height: 100%; }
-html { background: #EEF2FA; }
+html { background: #F8FAFC; }
 body {
   margin: 0;
-  background: #EEF2FA;
+  background: #F8FAFC;
   color: #18181B;
   font-family: var(--font-geist);
   font-size: calc(1rem * var(--kairos-font-scale, 1));
@@ -135,18 +135,18 @@ body {
 * { border-color: var(--border); }
 button, a, input, textarea, select, [role="button"] { -webkit-tap-highlight-color: transparent; }
 :where(button,a,input,textarea,select,[role="button"]):focus-visible {
-  outline: 2px solid #6338F8;
+  outline: 2px solid #2563EB;
   outline-offset: 2px;
 }
 h1,h2,h3,h4,h5,h6 { color: #18181B; font-weight: 600; }
 [data-slot="card"] {
-  border-color: #E2E8F5;
-  background: linear-gradient(to bottom,#fff 0%,#fff 70%,rgba(243,240,255,.8) 100%);
+  border-color: #E2E8F0;
+  background: #FFFFFF;
   box-shadow: var(--kairos-shadow);
 }
 [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"] {
   border-color: #E2E8F5;
-  border-radius: 9999px;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -168,13 +168,13 @@ html[data-kairos-density="compact"] [data-slot="sidebar-menu-button"] { min-heig
 html[data-kairos-density="spacious"] [data-slot="sidebar-menu-button"] { min-height: 2.75rem; }
 html[data-card-shadow="false"] [data-slot="card"] { box-shadow: none; }
 
-/* Flowly workspace framing. No dark surfaces, grain, or decorative background layers. */
-.kairos-backdrop { background: #EEF2FA !important; }
-.kairos-app-frame, .kairos-workspace-content { background: transparent !important; color: #18181B !important; }
+/* Enterprise workspace surfaces. */
+.kairos-backdrop { background: #F8FAFC !important; }
+.kairos-app-frame, .kairos-workspace-content { background: transparent !important; color: #0F172A !important; }
 .kairos-sidebar { background: transparent !important; }
 .kairos-sidebar [data-slot="sidebar-inner"] {
-  border: 1px solid #E2E8F5 !important;
-  border-radius: 28px !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
   background: #fff !important;
   box-shadow: 0 12px 32px -8px rgba(15,23,42,.05) !important;
   color: #18181B !important;
@@ -189,8 +189,8 @@ html[data-card-shadow="false"] [data-slot="card"] { box-shadow: none; }
 .kairos-topbar { background: #fff; border-color: #E2E8F5; }
 .kairos-glass {
   border: 1px solid #E2E8F5 !important;
-  border-radius: 24px !important;
-  background: linear-gradient(to bottom,#fff 0%,#fff 70%,rgba(243,240,255,.8) 100%) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
   box-shadow: var(--kairos-shadow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
