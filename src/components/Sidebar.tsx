@@ -28,7 +28,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
       <Link to="/overview" onClick={onNavigate} aria-label="Kairos workspace home" className="flex min-w-0 items-center gap-2.5">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">K</span>
         <span className="text-sm font-semibold text-slate-900">Kairos</span>
-        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">Student</span>
+        <span className="rounded border border-white/35 bg-white/20 px-2 py-0.5 text-[11px] font-medium text-slate-700">Student</span>
       </Link>
       {mobile&&<button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/70 text-slate-700"><X className="size-4"/></button>}
     </header>
