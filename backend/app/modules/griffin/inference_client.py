@@ -16,16 +16,16 @@ class GriffinInferenceClient:
     def __init__(
         self,
         base_url: str,
-        api_key: SecretStr,
+        api_key: SecretStr | None = None,
         *,
         connect_timeout: float = 5.0,
         read_timeout: float = 120.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        if not base_url.strip() or not api_key.get_secret_value():
-            raise ValueError("Griffin URL and API key are required")
+        if not base_url.strip():
+            raise ValueError("Griffin URL is required")
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key.get_secret_value()
+        self.api_key = api_key.get_secret_value() if api_key else None
         self.timeout = httpx.Timeout(read_timeout, connect=connect_timeout)
         self.transport = transport
 
@@ -34,7 +34,7 @@ class GriffinInferenceClient:
         accept: str = "application/json", include_api_key: bool = True,
     ) -> dict[str, str]:
         headers = {"Accept": accept}
-        if include_api_key:
+        if include_api_key and self.api_key:
             headers["x-api-key"] = self.api_key
         if user_token:
             headers["Authorization"] = f"Bearer {user_token}"
