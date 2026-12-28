@@ -10,15 +10,20 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
 
 if ENVIRONMENT in {"production", "prod"}:
-    ENV_FILE = REPOSITORY_ROOT / ".env.production"
+    # Production secrets are supplied by the process environment or this file.
+    ENV_FILES: str | tuple[str, ...] = str(REPOSITORY_ROOT / ".env.production")
 else:
-    ENV_FILE = REPOSITORY_ROOT / ".env"
-    LOCAL_ENV_FILE = REPOSITORY_ROOT / ".env.local"
+    # Load shared local defaults first, then allow machine-specific overrides.
+    # Pydantic merges these files in order; later files take precedence.
+    ENV_FILES = (
+        str(REPOSITORY_ROOT / ".env"),
+        str(REPOSITORY_ROOT / ".env.local"),
+    )
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=ENV_FILE,
+        env_file=ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
