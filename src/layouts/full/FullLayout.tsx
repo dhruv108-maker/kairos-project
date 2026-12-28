@@ -28,22 +28,22 @@ const FullLayout: FC<FullLayoutProps> = ({ allowAnonymous = false }) => {
   return (
     <SidebarProvider defaultOpen={true} style={{ "--sidebar-width-icon": "52px" } as React.CSSProperties}>
       <Sidebar />
-      <SidebarInset className="relative isolate outline outline-border m-2 rounded-none! overflow-hidden">
+      <SidebarInset className="relative isolate m-2 overflow-hidden rounded-2xl! border border-border/80 bg-card/75 shadow-sm backdrop-blur-xl">
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <Aurora
-            colorStops={["#7C6CFF", "#63C8E8", "#B6A0FF"]}
+            colorStops={["#0F766E", "#34A78A", "#A7DCC6"]}
             amplitude={0.9}
             blend={0.82}
             height={0.72}
             speed={0.24}
             scale={0.78}
             glow={0.5}
-            brightness={0.72}
+            brightness={0.58}
             layers={3}
             direction="top"
             mouseInteraction
             intro
-            opacity={0.34}
+            opacity={0.18}
             lightMode
           />
         </div>
