@@ -155,8 +155,7 @@ const SidebarLayout = ({ className, ...props }: React.ComponentProps<typeof Side
           <filter id="kairos-sidebar-noise">
             <feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="3" stitchTiles="stitch" />
           </filter>
-          <rect width="100%" height="100%" filter="url(#kairos-sidebar-noise)" opacity="0.55" />
-          <rect width="100%" height="100%" fill="#FFFFFF" opacity="0.15" />
+          <rect width="100%" height="100%" filter="url(#kairos-sidebar-noise)" opacity="0.15" />
         </svg>
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
