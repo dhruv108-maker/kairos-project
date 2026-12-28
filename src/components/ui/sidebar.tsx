@@ -24,6 +24,15 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
+import { AnimatePresence, motion } from "framer-motion"
+import { Link, NavLink, useNavigate } from "react-router-dom"
+import {
+  Activity, BookOpen, BrainCircuit, BriefcaseBusiness, ChevronDown, FileText,
+  GraduationCap, House, LayoutDashboard, LogOut, Menu, NotebookTabs, Settings,
+  ShieldCheck, Ticket, UserRound, Users, X, Sparkles,
+  type LucideIcon,
+} from "lucide-react"
+import { useAuth } from "@/context/auth/AuthContext"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -720,4 +729,230 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+}
+
+
+// Kairos light-mode hover-expand navigation.
+const KAIROS_COLLAPSED_WIDTH = 68
+const KAIROS_EXPANDED_WIDTH = 280
+const KAIROS_EASE = [0.16, 1, 0.3, 1] as const
+
+type KairosNavigationItem = {
+  label: string
+  to: string
+  icon: LucideIcon
+  badge?: "AI" | "Verify"
+}
+
+type KairosNavigationGroup = {
+  heading: string
+  items: KairosNavigationItem[]
+}
+
+const KAIROS_NAVIGATION: KairosNavigationGroup[] = [
+  { heading: "Workspace", items: [{ label: "Overview", to: "/overview", icon: House }] },
+  { heading: "Intelligence", items: [{ label: "Griffin", to: "/griffin", icon: BrainCircuit, badge: "AI" }] },
+  { heading: "Internships", items: [{ label: "Internship Workspace", to: "/internships", icon: BriefcaseBusiness }] },
+  { heading: "Recruitment", items: [{ label: "Jobs Hub", to: "/jobs", icon: Users }] },
+  {
+    heading: "Account",
+    items: [
+      { label: "My Profile", to: "/profile", icon: UserRound },
+      { label: "Settings", to: "/settings", icon: Settings },
+      { label: "Student Profile", to: "/student-profile", icon: GraduationCap },
+      { label: "Aadhaar Verification", to: "/aadhaar-verification", icon: ShieldCheck, badge: "Verify" },
+    ],
+  },
+  {
+    heading: "Workspace Tools",
+    items: [
+      { label: "Notes", to: "/notes", icon: BookOpen },
+      { label: "Support Tickets", to: "/support", icon: Ticket },
+      { label: "Blog", to: "/blog", icon: FileText },
+      { label: "Academic Data", to: "/academic-data", icon: LayoutDashboard },
+    ],
+  },
+]
+
+export interface KairosSidebarLinkProps {
+  item: KairosNavigationItem
+  collapsed: boolean
+  onNavigate?: () => void
+}
+
+export function SidebarLink({ item, collapsed, onNavigate }: KairosSidebarLinkProps) {
+  const Icon = item.icon
+  return (
+    <li>
+      <NavLink
+        to={item.to}
+        onClick={onNavigate}
+        end
+        title={collapsed ? item.label : undefined}
+        className={({ isActive }) =>
+          cn(
+            "group/sidebar relative flex min-h-10 w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-sm transition-all duration-200",
+            "border-transparent text-zinc-600 hover:border-zinc-200/70 hover:bg-white/80 hover:text-zinc-950",
+            isActive && "border-zinc-200/90 bg-white font-medium text-zinc-950 shadow-xs",
+            collapsed && "justify-center px-0"
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && <span aria-hidden="true" className="absolute -left-px top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#34D399]" />}
+            <Icon aria-hidden="true" className={cn("size-[18px] shrink-0 text-zinc-500 transition-colors", isActive && "text-emerald-600")} />
+            <motion.span
+              initial={false}
+              animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto", x: collapsed ? -5 : 0 }}
+              transition={{ duration: 0.18, ease: KAIROS_EASE }}
+              className="min-w-0 flex-1 overflow-hidden whitespace-nowrap group-hover/sidebar:translate-x-0.5"
+            >
+              {item.label}
+            </motion.span>
+            {!collapsed && item.badge === "AI" && (
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold leading-none text-emerald-700">AI</span>
+            )}
+            {!collapsed && item.badge === "Verify" && (
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold leading-none text-emerald-700">Verify</span>
+            )}
+          </>
+        )}
+      </NavLink>
+    </li>
+  )
+}
+
+export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false }: {
+  collapsed: boolean
+  onNavigate?: () => void
+  onTogglePin?: () => void
+  mobile?: boolean
+}) {
+  const { account, logout } = useAuth()
+  const navigate = useNavigate()
+  const displayName = account?.full_name?.trim() || "Dhruv Verma"
+  const displayEmail = account?.email || "23sc06007@gsfcuniversity.ac.in"
+
+  const handleSignOut = () => {
+    logout()
+    onNavigate?.()
+    navigate("/auth/auth2/login", { replace: true })
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden border-r border-zinc-200/90 bg-[#F4F4F5] text-zinc-950">
+      <header className={cn("flex min-h-[76px] shrink-0 items-center justify-between border-b border-zinc-200/80 px-4 pb-4 pt-4", collapsed && "justify-center px-2")}>
+        <Link to="/overview" onClick={onNavigate} aria-label="Kairos Overview" className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-white">K</span>
+          <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
+            <span className="font-sans text-xl font-semibold tracking-[-0.05em] text-zinc-900">Kairos</span>
+            <span aria-label="Kairos online" className="size-1.5 shrink-0 rounded-full bg-[#34D399]" />
+          </motion.span>
+        </Link>
+        {mobile ? (
+          <button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100"><X className="size-4" /></button>
+        ) : (
+          <button type="button" onClick={onTogglePin} aria-label="Toggle sidebar expanded state" className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100", collapsed && "hidden")}>
+            <PanelLeftIcon className="size-4" />
+          </button>
+        )}
+      </header>
+
+      <nav aria-label="Kairos navigation" className={cn("min-h-0 flex-1 overflow-y-auto px-3 py-4", collapsed && "px-2")}>
+        <div className="space-y-4">
+          {KAIROS_NAVIGATION.map((group, index) => (
+            <section key={group.heading} className={cn(index > 0 && "border-t border-zinc-200/70 pt-3")}>
+              <h2 className={cn("mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400", collapsed && "sr-only")}>{group.heading}</h2>
+              <ul className="space-y-1">
+                {group.items.map((item) => <SidebarLink key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </nav>
+
+      <footer className={cn("shrink-0 border-t border-zinc-200/80 p-3 pt-3", collapsed && "px-2")}>
+        <div className={cn("rounded-2xl border border-zinc-200/90 bg-white p-2.5 shadow-xs", collapsed && "flex flex-col items-center gap-2 p-2")}>
+          <Link to="/profile" onClick={onNavigate} title={displayEmail} className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-semibold text-white">DV</span>
+            <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 flex-1 flex-col overflow-hidden whitespace-nowrap">
+              <span className="truncate text-xs font-semibold text-zinc-900">{displayName}</span>
+              <span className="truncate text-[11px] text-zinc-500">{displayEmail}</span>
+            </motion.span>
+          </Link>
+          <button type="button" onClick={handleSignOut} title="Sign out" className={cn("mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100", collapsed && "mt-0 size-8 w-8 p-0")}>
+            <LogOut className="size-3.5 shrink-0" />
+            {!collapsed && "Sign out"}
+          </button>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+export function DesktopSidebar() {
+  const { open, setOpen } = useSidebar()
+  const [pinned, setPinned] = React.useState(false)
+  const expanded = open || pinned
+  const collapsed = !expanded
+
+  return (
+    <div className="hidden shrink-0 md:block" data-state={collapsed ? "collapsed" : "expanded"}>
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={{ width: collapsed ? KAIROS_COLLAPSED_WIDTH : KAIROS_EXPANDED_WIDTH }}
+        transition={{ duration: 0.28, ease: KAIROS_EASE }}
+        className="h-svh"
+      />
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? KAIROS_COLLAPSED_WIDTH : KAIROS_EXPANDED_WIDTH }}
+        transition={{ duration: 0.28, ease: KAIROS_EASE }}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => { if (!pinned) setOpen(false) }}
+        className="fixed inset-y-0 left-0 z-40 h-svh overflow-hidden py-2 pl-2"
+      >
+        <div className="h-full overflow-hidden rounded-[1.75rem] border border-zinc-200/90 bg-[#F4F4F5] shadow-[0_8px_30px_rgba(24,24,27,0.06)]">
+          <SidebarBody collapsed={collapsed} onTogglePin={() => setPinned((value) => !value)} />
+        </div>
+      </motion.aside>
+    </div>
+  )
+}
+
+export function MobileSidebar() {
+  const { openMobile, setOpenMobile } = useSidebar()
+  const close = () => setOpenMobile(false)
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpenMobile(true)} aria-label="Open navigation" className="fixed left-4 top-4 z-40 flex size-10 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-800 shadow-sm md:hidden">
+        <Menu className="size-5" />
+      </button>
+      <AnimatePresence>
+        {openMobile && (
+          <>
+            <motion.button aria-label="Close navigation overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} className="fixed inset-0 z-50 bg-zinc-950/35 backdrop-blur-[2px] md:hidden" />
+            <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: KAIROS_EASE }} className="fixed inset-y-0 left-0 z-[51] h-svh w-[min(88vw,320px)] p-2 md:hidden">
+              <div className="h-full overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-[#F4F4F5] shadow-2xl">
+                <SidebarBody collapsed={false} onNavigate={close} mobile />
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+export function KairosSidebarLayout({ children, className }: React.PropsWithChildren<{ className?: string }>) {
+  return (
+    <SidebarProvider defaultOpen={false} className={cn("flex min-h-svh w-full bg-white", className)}>
+      <DesktopSidebar />
+      <MobileSidebar />
+      <main className="min-w-0 flex-1">{children}</main>
+    </SidebarProvider>
+  )
 }
