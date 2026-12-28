@@ -345,3 +345,32 @@ body { font-size: 15px; }
   .apple-glass, #root [data-slot="card"] { transition: none !important; }
 }
 
+
+
+/* Shared Kairos glass surface and legibility contract. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+}
+#root .apple-glass {
+  color: #020617;
+  background: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.66) 52%, rgba(255,255,255,.58)) !important;
+  border: 1px solid rgba(255,255,255,.80) !important;
+  box-shadow: 0 12px 36px -8px rgba(15,23,42,.12), inset 0 1.5px 1px rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+  backdrop-filter: blur(32px) saturate(180%) !important;
+}
+#root .apple-glass :where(h1,h2,h3,h4,h5,h6) { color: #020617; }
+#root .apple-glass :where(p,span,label,li,dt,dd) { text-shadow: none; }
+#root .apple-glass :where(.text-muted-foreground,.text-slate-500,.text-slate-400) { color: #334155 !important; }
+#root .apple-glass select {
+  min-height: 40px;
+  background: rgba(255,255,255,.80) !important;
+  border: 1px solid rgba(226,232,240,.80) !important;
+  border-radius: 12px !important;
+  color: #0f172a !important;
+}
+#root .apple-glass select:focus-visible {
+  outline: none;
+  border-color: #007AFF !important;
+  box-shadow: 0 0 0 4px rgba(0,122,255,.15) !important;
+}
