@@ -838,3 +838,129 @@ body::before { display: none; }
   .kairos-fade-in-up, [data-slot="card"] { animation: none !important; transition: none !important; }
   [data-slot="card"]:hover { transform: none !important; }
 }
+
+
+/* Kairos airy light-glass system */
+:root {
+  color-scheme: light;
+  --background: #F4F4F5;
+  --foreground: #18181B;
+  --card: rgba(255,255,255,.75);
+  --card-foreground: #18181B;
+  --popover: rgba(255,255,255,.92);
+  --popover-foreground: #18181B;
+  --muted: #F4F4F5;
+  --muted-foreground: #71717A;
+  --border: rgba(212,212,216,.7);
+  --input: rgba(212,212,216,.8);
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --accent: rgba(52,211,153,.12);
+  --accent-foreground: #065F46;
+  --sidebar: rgba(255,255,255,.7);
+  --sidebar-foreground: #27272A;
+  --sidebar-border: rgba(228,228,231,.7);
+  --sidebar-accent: rgba(52,211,153,.1);
+  --sidebar-accent-foreground: #065F46;
+}
+html, body, #root { min-height: 100%; }
+body {
+  color: #18181B !important;
+  background: #F4F4F5 !important;
+  background-image:
+    radial-gradient(ellipse 48% 42% at 8% 5%, rgba(52,211,153,.15), transparent 72%),
+    radial-gradient(ellipse 42% 35% at 52% 0%, rgba(253,164,175,.15), transparent 72%),
+    radial-gradient(ellipse 48% 48% at 100% 92%, rgba(125,211,252,.15), transparent 70%),
+    linear-gradient(145deg, #F4F4F5 0%, #F8FAF9 48%, #F4F4F5 100%) !important;
+}
+body::before {
+  display: block !important;
+  opacity: .15 !important;
+  mix-blend-mode: multiply;
+}
+.kairos-backdrop { background: #F4F4F5; }
+.kairos-pastel-mesh {
+  background:
+    radial-gradient(ellipse 48% 42% at 8% 5%, rgba(52,211,153,.15), transparent 72%),
+    radial-gradient(ellipse 42% 35% at 52% 0%, rgba(253,164,175,.15), transparent 72%),
+    radial-gradient(ellipse 48% 48% at 100% 92%, rgba(125,211,252,.15), transparent 70%);
+}
+.kairos-app-frame, .kairos-app-frame > *, .kairos-workspace-content, .kairos-workspace-content > div {
+  background: transparent !important;
+  color: #18181B;
+}
+.kairos-topbar {
+  border: 1px solid rgba(255,255,255,.9) !important;
+  background: rgba(255,255,255,.75) !important;
+  color: #27272A !important;
+  box-shadow: 0 2px 12px rgba(24,24,27,.045), 0 1px 0 rgba(255,255,255,.95) inset !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+.kairos-sidebar {
+  border: 1px solid rgba(255,255,255,.9) !important;
+  background: rgba(255,255,255,.7) !important;
+  box-shadow: 0 20px 50px rgba(24,24,27,.06) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+.kairos-sidebar [data-slot="sidebar-inner"] {
+  border: 0 !important;
+  border-radius: 2rem !important;
+  background: transparent !important;
+  color: #27272A !important;
+  box-shadow: none !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"] {
+  color: #52525B !important;
+  border: 1px solid transparent !important;
+  border-radius: .85rem !important;
+  background: transparent !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"]:hover {
+  color: #18181B !important;
+  background: rgba(255,255,255,.8) !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"],
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"] {
+  color: #064E3B !important;
+  border-color: rgba(16,185,129,.25) !important;
+  background: rgba(16,185,129,.1) !important;
+}
+.kairos-sidebar [data-slot="sidebar-menu-button"][data-active="true"] svg,
+.kairos-sidebar [data-slot="sidebar-menu-button"][aria-current="page"] svg { color: #059669 !important; }
+.kairos-sidebar [data-slot="sidebar-menu-sub"] { border-color: rgba(212,212,216,.7) !important; }
+.kairos-sidebar [data-slot="sidebar-header"], .kairos-sidebar [data-slot="sidebar-footer"] { border-color: rgba(212,212,216,.6) !important; }
+[data-slot="card"], .kairos-glass, .glass-panel {
+  border: 1px solid rgba(255,255,255,.8) !important;
+  background: rgba(255,255,255,.75) !important;
+  color: #18181B !important;
+  box-shadow: 0 24px 60px -15px rgba(24,24,27,.08) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+[data-slot="card"]::before { opacity: .28 !important; }
+[data-slot="card"]:hover {
+  border-color: rgba(255,255,255,.98) !important;
+  background: rgba(255,255,255,.82) !important;
+  box-shadow: 0 22px 48px rgba(24,24,27,.1) !important;
+}
+.kairos-fade-in-up { animation: kairos-fade-in-up .8s cubic-bezier(.16,1,.3,1) both; }
+@keyframes kairos-fade-in-up {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.dark body {
+  color: #F4F4F5 !important;
+  background: #111827 !important;
+  background-image: radial-gradient(ellipse at 8% 5%, rgba(52,211,153,.08), transparent 55%), #111827 !important;
+}
+.dark .kairos-glass, .dark [data-slot="card"] {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(39,39,42,.7) !important;
+  color: #F4F4F5 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kairos-fade-in-up, [data-slot="card"] { animation: none !important; transition: none !important; }
+  [data-slot="card"]:hover { transform: none !important; }
+}
