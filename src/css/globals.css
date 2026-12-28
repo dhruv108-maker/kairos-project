@@ -531,3 +531,59 @@ body {
   .kairos-app-frame { padding: .5rem; }
   .kairos-sidebar [data-slot="sidebar-inner"] { border-radius: 1.75rem; }
 }
+
+/* Release-v2 design QA: keep the inset sidebar shell dark in light and dark themes. */
+[data-slot="sidebar"][data-variant="inset"].kairos-sidebar [data-slot="sidebar-inner"] {
+  background: linear-gradient(to bottom, #000 0%, #09090B 52%, #18181B 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 2.5rem !important;
+}
+.kairos-sidebar [data-slot="sidebar-inner"]::before {
+  opacity: .15 !important;
+}
+.kairos-sidebar .kairos-sidebar-label {
+  color: #A1A1AA !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .2em !important;
+  text-transform: uppercase !important;
+}
+.kairos-sidebar .kairos-sidebar-menu-button {
+  min-height: 2.55rem;
+  border: 1px solid transparent;
+  border-radius: 9999px !important;
+  color: rgba(255,255,255,.8) !important;
+  background: transparent !important;
+}
+.kairos-sidebar .kairos-sidebar-menu-button:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,.1) !important;
+}
+.kairos-sidebar .kairos-sidebar-menu-button[data-active="true"],
+.kairos-sidebar .kairos-sidebar-menu-button[aria-current="page"] {
+  color: #fff !important;
+  background: rgba(255,255,255,.1) !important;
+  border-color: rgba(255,255,255,.1) !important;
+}
+.kairos-sidebar .kairos-sidebar-menu-button[data-active="true"]::before,
+.kairos-sidebar .kairos-sidebar-menu-button[aria-current="page"]::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  margin-left: .2rem;
+  border-radius: 9999px;
+  background: #34D399;
+  box-shadow: 0 0 12px rgba(52,211,153,.7);
+  content: "";
+}
+.kairos-topbar {
+  padding: 1.5px;
+  border: 1px solid rgba(228,228,231,.8);
+  border-radius: 9999px;
+  background: rgba(255,255,255,.75);
+  box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
