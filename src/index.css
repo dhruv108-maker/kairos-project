@@ -229,3 +229,10 @@ body { font-size: 15px; }
   -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
   backdrop-filter: blur(34px) saturate(185%) !important;
 }
+
+
+/* Keep every semantic header transparent, including page-level glass headers. */
+#root header,
+#root header:hover {
+  background-color: transparent !important;
+}
