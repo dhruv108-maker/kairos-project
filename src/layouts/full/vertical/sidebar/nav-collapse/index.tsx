@@ -78,7 +78,7 @@ function NavEntry({ item, pathname, depth = 0 }: { item: ChildItem; pathname: st
         <SidebarMenuSubButton
           render={<Link to={item.url} onClick={onNavigate} aria-current={childActive ? "page" : undefined} />}
           isActive={childActive}
-          className={item.disabled ? "pointer-events-none opacity-50" : undefined}
+          className={`kairos-sidebar-menu-button ${item.disabled ? "pointer-events-none opacity-50" : ""}`}
           aria-disabled={item.disabled || undefined}
           tabIndex={item.disabled ? -1 : undefined}
         >
@@ -95,7 +95,7 @@ function NavEntry({ item, pathname, depth = 0 }: { item: ChildItem; pathname: st
         render={<Link to={item.url} onClick={onNavigate} aria-current={childActive ? "page" : undefined} />}
         isActive={routeMatches(pathname, item.url)}
         tooltip={item.name}
-        className={item.disabled ? "pointer-events-none opacity-50" : undefined}
+        className={`kairos-sidebar-menu-button ${item.disabled ? "pointer-events-none opacity-50" : ""}`}
         aria-disabled={item.disabled || undefined}
         tabIndex={item.disabled ? -1 : undefined}
       >
@@ -114,7 +114,7 @@ export default function NavCollapse({ menu }: NavCollapseProps) {
         if (!section.items.length) return null;
         return (
           <section key={section.heading} className="mb-3">
-            <SidebarGroupLabel className="kairos-sidebar-label px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+            <SidebarGroupLabel className="kairos-sidebar-label px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
               {section.heading}
             </SidebarGroupLabel>
             <SidebarMenu>
