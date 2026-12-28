@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router";
 import { Activity, BookOpen, BriefcaseBusiness, FileText, GraduationCap, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 
