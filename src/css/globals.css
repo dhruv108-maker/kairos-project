@@ -587,3 +587,20 @@ body {
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
+
+/* Subtle, non-clipping scrollbar for the dark Kairos command rail. */
+.kairos-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.1) transparent;
+}
+.kairos-sidebar-scroll::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+.kairos-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kairos-sidebar-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(255,255,255,.1);
+}
