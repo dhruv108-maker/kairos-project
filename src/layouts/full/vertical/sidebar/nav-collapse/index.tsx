@@ -114,7 +114,7 @@ export default function NavCollapse({ menu }: NavCollapseProps) {
         if (!section.items.length) return null;
         return (
           <section key={section.heading} className="mb-3">
-            <SidebarGroupLabel>
+            <SidebarGroupLabel className="kairos-sidebar-label px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
               {section.heading}
             </SidebarGroupLabel>
             <SidebarMenu>
