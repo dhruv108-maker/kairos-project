@@ -858,7 +858,7 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[2rem] border border-white/80 bg-white/55 text-zinc-900 backdrop-blur-[20px]">
       <header className={cn("flex min-h-[76px] shrink-0 items-center justify-between border-b border-zinc-200/60 px-4 pb-4 pt-4", collapsed && "justify-center px-2")}>
         <Link to="/overview" onClick={onNavigate} aria-label="Kairos Overview" className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-white">K</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-zinc-900">K</span>
           <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
             <span className="font-sans text-xl font-semibold tracking-[-0.05em] text-zinc-900">Kairos</span>
             <span aria-label="Kairos online" className="size-1.5 shrink-0 rounded-full bg-[#34D399]" />
@@ -954,12 +954,11 @@ export function MobileSidebar() {
 export function KairosSidebarLayout({ children, className }: React.PropsWithChildren<{ className?: string }>) {
   return (
     <SidebarProvider defaultOpen={false} className={cn("relative isolate flex min-h-screen w-full gap-4 p-3 text-zinc-900 md:gap-5 md:p-6", className)}>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-black">
-        <img src="/textures/kairos-dark-architecture.svg" alt="" className="h-full w-full object-cover opacity-60" />
-        <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/40 via-black/70 to-zinc-950/95" />
-        <svg className="absolute inset-0 h-full w-full opacity-15" aria-hidden="true">
-          <filter id="kairos-global-grain"><feTurbulence type="fractalNoise" baseFrequency=".88" numOctaves="3" stitchTiles="stitch" /></filter>
-          <rect width="100%" height="100%" filter="url(#kairos-global-grain)" opacity=".55" />
+      <div aria-hidden="true" className="kairos-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#F4F4F5]">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_48%_42%_at_8%_5%,rgba(167,243,208,.4),transparent_72%),radial-gradient(ellipse_42%_35%_at_52%_0%,rgba(253,164,175,.35),transparent_72%),radial-gradient(ellipse_48%_48%_at_100%_92%,rgba(125,211,252,.35),transparent_70%)]" />
+        <svg className="absolute inset-0 h-full w-full opacity-[0.12]" aria-hidden="true">
+          <filter id="kairos-global-grain-light"><feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch" /></filter>
+          <rect width="100%" height="100%" filter="url(#kairos-global-grain-light)" opacity=".42" />
         </svg>
       </div>
       <DesktopSidebar />
