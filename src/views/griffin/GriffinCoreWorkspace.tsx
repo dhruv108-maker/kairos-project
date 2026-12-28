@@ -299,11 +299,11 @@ export default function GriffinCoreWorkspace() {
 
   return (
     <div className="kairos-workspace mx-auto w-full max-w-7xl space-y-7 ios-fade-up">
-      <header className="ios-liquid-glass rounded-[26px] p-6 flex flex-wrap items-start justify-between gap-4">
+      <header className="apple-glass rounded-[26px] p-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-slate-950 md:text-[32px]">Curriculum & Report Evaluation</h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-slate-800">Build an evidence-grounded evaluation from an institutional curriculum and one or more student reports. Griffin extracts the curriculum, maps report evidence and returns traceable findings.</p>
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-800"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
+          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.03em] text-slate-950">Curriculum & Report Evaluation</h1>
+          <p className="mt-2 max-w-2xl text-[15px] font-medium leading-relaxed text-slate-800">Build an evidence-grounded evaluation from an institutional curriculum and one or more student reports. Griffin extracts the curriculum, maps report evidence and returns traceable findings.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-3 py-2.5 text-[13px] text-slate-800 backdrop-blur-xl">
           <span className={`size-2 rounded-full ${connected ? "bg-emerald-500" : connected === false ? "bg-rose-500" : "bg-amber-500"}`} />
