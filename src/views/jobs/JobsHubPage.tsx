@@ -138,7 +138,7 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave }: { job
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
   return (
-    <article className={`group rounded-xl border bg-white dark:bg-slate-950 p-4 transition-colors hover:border-teal-300 focus-within:ring-2 focus-within:ring-teal-700/20 sm:p-5 ${selected ? "border-teal-600 ring-1 ring-teal-600/10" : "border-slate-200 dark:border-slate-800"}`}>
+    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`}>
       <div className="flex items-start gap-3 sm:gap-4">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
@@ -184,7 +184,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
     catch { return false; }
   })();
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+    <div className="apple-glass overflow-hidden rounded-[26px] p-6">
       <div className="border-b border-slate-100 dark:border-slate-800 p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <CompanyMark name={company} />
@@ -603,29 +603,29 @@ export default function JobsHubPage() {
     <section className="space-y-1 border-b border-slate-200 dark:border-slate-800 pb-5">
       <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100 sm:text-[28px]">Find your next opportunity</h1>
       <p className="text-sm leading-6 text-muted-foreground">Explore internships, graduate roles, and jobs that fit your goals.</p>
-      <form onSubmit={runSearch} className="mt-4 grid gap-2 rounded-xl border border-border bg-card p-2 shadow-sm sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+      <form onSubmit={runSearch} className="mt-4 grid gap-2 rounded-[20px] border border-white/80 bg-white/75 p-2 shadow-sm backdrop-blur-2xl sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
         <label className="flex min-w-0 items-center gap-2 px-2"><Search className="size-4 shrink-0 text-slate-400 dark:text-slate-500" /><span className="sr-only">Search title, skill, or company</span><Input aria-label="Search title, skill, or company" className="h-9 border-0 px-0 shadow-none focus-visible:ring-0" placeholder="Role, skill, or company" disabled={source === "hiringcafe"} value={queryInput} onChange={(event) => setQueryInput(event.target.value)} /></label>
         <label className="flex min-w-0 items-center gap-2 px-2 sm:border-l sm:border-slate-200 dark:border-slate-800"><MapPin className="size-4 shrink-0 text-slate-400 dark:text-slate-500" /><span className="sr-only">Location</span><Input aria-label="Location" className="h-9 border-0 px-0 shadow-none focus-visible:ring-0" placeholder="City or remote" disabled={source === "hiringcafe"} value={locationInput} onChange={(event) => setLocationInput(event.target.value)} /></label>
         <div className="flex gap-1">
           {(queryInput || locationInput) && <Button type="button" variant="ghost" className="h-9 px-3" aria-label="Clear search fields" onClick={() => { setQueryInput(""); setLocationInput(""); setQuery(""); setLocation(""); setOffset(0); }}><X className="size-4" /><span className="sm:hidden">Clear</span></Button>}
-          <Button type="submit" disabled={source === "hiringcafe"} className="h-9 bg-teal-700 px-5 text-white hover:bg-teal-800"><Search className="size-4" /> Search</Button>
+          <Button type="submit" disabled={source === "hiringcafe"} className="h-10 rounded-[14px] bg-slate-900 px-5 text-white hover:bg-slate-800"><Search className="size-4" /> Search</Button>
         </div>
       </form>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-white/75 bg-white/65 px-4 py-3 backdrop-blur-xl">
         <p className="text-xs text-muted-foreground">Native Kairos listings remain available. HiringCafe live import is pending an approved production API/feed.</p>
         <a href="https://hiringcafe.com/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink className="size-4" /> Explore HiringCafe <span className="sr-only">(opens in a new tab)</span></a>
       </div>
     </section>
 
-    <nav aria-label="Opportunity source" className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-      <span className="mr-1 text-sm text-muted-foreground">Source</span>
+    <nav aria-label="Opportunity source" className="inline-flex flex-wrap items-center gap-1 rounded-[16px] border border-white/75 bg-white/50 p-1 backdrop-blur-xl">
+      <span className="mr-1 bg-transparent px-2 text-sm font-medium text-slate-700">Source</span>
       <Button variant={source === "all" ? "secondary" : "ghost"} className="rounded-full" aria-pressed={source === "all"} onClick={() => { setSource("all"); setOffset(0); }}>All opportunities</Button>
       <Button variant={source === "kairos" ? "secondary" : "ghost"} className="rounded-full" aria-pressed={source === "kairos"} onClick={() => { setSource("kairos"); setOffset(0); }}>Kairos</Button>
       <Button variant={source === "hiringcafe" ? "secondary" : "ghost"} className="rounded-full" aria-pressed={source === "hiringcafe"} onClick={() => { setSource("hiringcafe"); setOffset(0); }}>HiringCafe <Badge variant="outline" className="ml-1">Unavailable</Badge></Button>
     </nav>
 
-    <nav aria-label="Jobs navigation" className="flex flex-wrap items-center gap-1 border-b border-slate-200 dark:border-slate-800 pb-3">
-      <span aria-current="page" className="inline-flex min-h-9 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium text-secondary-foreground"><Search className="size-4" /> Explore opportunities</span>
+    <nav aria-label="Jobs navigation" className="inline-flex flex-wrap items-center gap-1 rounded-[16px] border border-white/75 bg-white/50 p-1 backdrop-blur-xl">
+      <span aria-current="page" className="inline-flex min-h-10 items-center gap-2 rounded-[12px] bg-white/95 px-4 text-sm font-semibold text-slate-950 shadow-2xs"><Search className="size-4" /> Explore opportunities</span>
       {account && <Button variant="ghost" className="rounded-full" onClick={() => navigate("/")}>Back to workspace</Button>}
       {!account && <Button variant="outline" className="rounded-full" onClick={() => window.location.assign("/auth/auth2/login")}>Sign in</Button>}
       {isStudent && <Button variant="ghost" className="rounded-full" onClick={() => navigate("/jobs/saved")}><Bookmark className="size-4" /> Saved jobs{savedIds.size ? ` · ${savedIds.size}` : ""}</Button>}
@@ -640,13 +640,13 @@ export default function JobsHubPage() {
       <div className="flex flex-wrap gap-2"><a className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90" href={providerStatus?.website_url || "https://hiringcafe.com/"} target="_blank" rel="noopener noreferrer">Search HiringCafe directly <ExternalLink className="size-4" /></a><Button variant="outline" onClick={() => setSource("all")}>Return to all opportunities</Button><a className="inline-flex min-h-9 items-center rounded-md px-3 text-sm underline underline-offset-4" href={providerStatus?.documentation_url || "https://hiringcafe.com/documentation/hiringcafe-chatgpt-app"} target="_blank" rel="noopener noreferrer">Integration documentation</a></div>
       <p className="text-xs text-muted-foreground">Native Kairos jobs, saved jobs, and application tracking continue to work independently.</p>
     </CardContent></Card> : <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
-      <section className="min-w-0 space-y-4">
+      <section className="apple-glass min-w-0 space-y-4 rounded-[26px] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">Open opportunities</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
 
-        <div className="border-y border-slate-200 dark:border-slate-800 py-3">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"><SlidersHorizontal className="size-3.5" /> Filters</div>
+        <div className="border-y border-white/60 bg-transparent py-3">
+          <div className="mb-2 flex items-center gap-2 bg-transparent text-xs font-semibold uppercase tracking-wide text-slate-700"><SlidersHorizontal className="size-3.5" /> Filters</div>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-40 space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">Opportunity type<select aria-label="Opportunity type" className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); }} >{TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+            <label className="min-w-40 space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">Opportunity type<select aria-label="Opportunity type" className="h-10 w-full rounded-[12px] border border-slate-200/80 bg-white/80 px-3 text-[14px] font-normal text-slate-900 focus:border-[#007AFF] focus:outline-none focus:ring-4 focus:ring-[#007AFF]/15" value={kind} onChange={(event) => { setKind(event.target.value); setOffset(0); }} >{TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <label className="min-w-40 space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">Workplace<select aria-label="Workplace arrangement" className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" value={mode} onChange={(event) => { setMode(event.target.value); setOffset(0); }} >{MODES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <label className="min-w-40 space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">Employment type<select aria-label="Employment type" className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" value={employmentType} onChange={(event) => { setEmploymentType(event.target.value); setOffset(0); }} >{EMPLOYMENT_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <label className="min-w-36 space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">Posted<select aria-label="Posted within" className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" value={postedWithinDays} onChange={(event) => { setPostedWithinDays(event.target.value); setOffset(0); }} >{POSTED_WINDOWS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -670,7 +670,7 @@ export default function JobsHubPage() {
         <div className="sticky top-4 space-y-3">
           {selected && !error ? <DetailPanel job={selected} account={account} appliedIds={appliedIds} saved={savedIds.has(selected.id)} onApply={apply} onToggleSave={toggleSavedJob} applying={applying} />
             : deepLinkError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{deepLinkError}</div>
-            : <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-8 text-center"><BriefcaseBusiness className="size-8 text-slate-300 dark:text-slate-600" /><p className="mt-3 font-medium text-slate-800 dark:text-slate-200">Select an opportunity</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Role details and application options will appear here.</p></div>}
+            : <div className="apple-glass flex min-h-64 flex-col items-center justify-center rounded-[26px] p-8 text-center"><BriefcaseBusiness className="size-8 text-slate-300 dark:text-slate-600" /><p className="mt-3 font-medium text-slate-800 dark:text-slate-200">Select an opportunity</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Role details and application options will appear here.</p></div>}
           <p className="px-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Public listings are sourced from Kairos. Campus-linked opportunities are kept in the eligible campus recruitment workflow.</p>
         </div>
       </aside>
