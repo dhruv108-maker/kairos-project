@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, Award, BriefcaseBusiness, CalendarClock,
   CheckCircle2, ClipboardCheck, FileClock, FileText, GraduationCap,
-  MessageSquareText, Users, RefreshCw, AlertCircle, TrendingUp, Target,
+  MessageSquareText, Users, RefreshCw, AlertCircle, Target,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -132,7 +132,7 @@ function KpiCard({ metric, loading }: { metric: StudentMetric; loading: boolean 
   const tone = metric.tone === "attention" ? "text-amber-700 bg-amber-500/10" : metric.tone === "good" ? "text-emerald-700 bg-emerald-500/10" : "text-primary bg-primary/10";
   return <Card className="group shadow-none transition-colors hover:border-primary/35">
     <CardContent className="flex min-h-[142px] flex-col justify-between gap-4 p-4">
-      <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-xl p-2 ${tone}`}><Icon className="h-4 w-4"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><TrendingUp className="h-4 w-4 shrink-0 text-muted-foreground/70"/></div>
+      <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-xl p-2 ${tone}`}><Icon className="h-4 w-4"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><Activity className="h-4 w-4 shrink-0 text-muted-foreground/70"/></div>
       <div><p className="text-3xl font-semibold tracking-tight tabular-nums">{loading ? <Skeleton className="h-8 w-20"/> : metric.value}</p><p className="mt-1 min-h-8 text-xs leading-4 text-muted-foreground">{metric.detail}</p></div>
       <Link to={metric.href} className="text-xs font-semibold text-primary hover:underline">View details →</Link>
     </CardContent>
@@ -198,8 +198,9 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
       const pending = countStatus(reports, ["SUBMITTED", "UNDER_EVALUATION", "REVISION_REQUIRED"]);
       const workSubmitted = countStatus(workLogs, ["SUBMITTED", "INDUSTRY_REVIEWED", "REVIEWED"]);
       const latestScore = results?.length ? Number(results[0].total_score) : null;
+      const profileCompletion = dashboard?.portfolio?.completeness?.percentage;
       return [
-        { label: "Profile completeness", value: percentLabel(dashboard?.portfolio?.completeness?.percentage), detail: "Verified profile fields completed", href: "/student/profile", icon: GraduationCap, tone: "good" },
+        { label: "Profile completeness", value: percentLabel(profileCompletion), detail: "Verified profile fields completed", href: "/student/profile", icon: GraduationCap, tone: profileCompletion == null ? "neutral" : profileCompletion >= 80 ? "good" : "attention" },
         { label: "Applications tracked", value: countLabel(applications?.length ?? (applications === null ? null : 0)), detail: "Portal and manually tracked applications", href: "/student/applications", icon: BriefcaseBusiness },
         { label: "Active applications", value: countLabel(activeApps), detail: "Planned, applied, assessment or interview stage", href: "/student/applications", icon: Activity },
         { label: "Interviews", value: countLabel(interviews), detail: "Applications currently at interview stage", href: "/student/applications", icon: CalendarClock },
@@ -208,7 +209,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
         { label: "Reports submitted", value: countLabel(reports?.length ?? (reports === null ? null : 0)), detail: "Report submissions across your placements", href: "/internships/during", icon: FileText },
         { label: "Reports needing action", value: countLabel(pending), detail: "Awaiting review or returned for revision", href: "/internships/during", icon: ClipboardCheck, tone: pending ? "attention" : "good" },
         { label: "Work logs submitted", value: countLabel(workSubmitted), detail: "Submitted internship progress logs", href: "/internships/during", icon: FileClock },
-        { label: "Latest published score", value: latestScore === null || !Number.isFinite(latestScore) ? "—" : `${latestScore.toFixed(1)} / 100`, detail: "Most recent institution-published internship result", href: "/student/performance", icon: Target, tone: "good" },
+        { label: "Latest published score", value: latestScore === null || !Number.isFinite(latestScore) ? "—" : `${latestScore.toFixed(1)} / 100`, detail: "Most recent institution-published internship result", href: "/student/performance", icon: Target, tone: "neutral" },
       ];
     }
 
@@ -227,7 +228,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
     const uniqueStudents = placements === null ? null : new Set(placements.map((item) => String(item.student_id))).size;
     return [
       { label: "Students supervised", value: countLabel(uniqueStudents), detail: "Unique students across your assigned placements", href: "/faculty/progress", icon: Users },
-      { label: "Active placements", value: countLabel(activePlacements), detail: "Ongoing internship supervision records", href: "/faculty/progress", icon: BriefcaseBusiness, tone: "good" },
+      { label: "Active placements", value: countLabel(activePlacements), detail: "Ongoing internship supervision records", href: "/faculty/progress", icon: BriefcaseBusiness, tone: "neutral" },
       { label: "Completed placements", value: countLabel(completedPlacements), detail: "Placements marked completed", href: "/faculty/progress", icon: CheckCircle2 },
       { label: "Ending within 14 days", value: countLabel(endingSoon), detail: "Active placements approaching their end date", href: "/faculty/progress", icon: CalendarClock, tone: endingSoon ? "attention" : "good" },
       { label: "Reports received", value: countLabel(reports?.length ?? (reports === null ? null : 0)), detail: "Submissions from supervised placements", href: "/faculty/progress", icon: FileText },
