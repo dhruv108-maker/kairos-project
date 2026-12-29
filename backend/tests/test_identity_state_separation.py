@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -41,9 +41,9 @@ def make_attempt(account_id, status="pending"):
     return IdentityVerification(
         id=str(uuid4()), account_id=account_id, provider="test-provider",
         provider_reference=f"ref-{uuid4()}", status=status,
-        consented_at=datetime.now(UTC).replace(tzinfo=None),
+        consented_at=datetime.now(timezone.utc).replace(tzinfo=None),
         consent_notice_version="test-v1",
-        created_at=datetime.now(UTC).replace(tzinfo=None),
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None),
     )
 
 
