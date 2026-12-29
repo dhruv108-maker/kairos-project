@@ -250,7 +250,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
   const reportStatusSet = reportStatuses;
 
   return <main className="mx-auto w-full max-w-[1600px] space-y-6 rounded-[32px] bg-gradient-to-br from-slate-50 via-white to-sky-50/70 px-3 py-5 pb-10 sm:px-6 sm:py-7">
-    <header className="relative overflow-hidden rounded-[28px] border border-white/80 bg-white/75 px-6 py-6 shadow-[0_12px_38px_rgba(15,23,42,0.055)] backdrop-blur-2xl sm:flex-row sm:items-end">
+    <header className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[28px] border border-white/80 bg-white/75 px-6 py-6 shadow-[0_12px_38px_rgba(15,23,42,0.055)] backdrop-blur-2xl sm:flex-row sm:items-end">
       <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{role === "student" ? "Ten live indicators across academic readiness, applications, placements and internship progress." : "Ten live indicators across student supervision, report review and internship mentoring."}</p></div>
       <Button variant="outline" className="rounded-full border-slate-200 bg-white/80 px-5 shadow-sm hover:bg-white" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
     </header>
