@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 import hmac
 import secrets
 from uuid import uuid4
@@ -151,7 +151,7 @@ class EmployerService:
             ))
             if current is not None:
                 raise EmployerError(409, "This account is already an active member of the organization")
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         pending = await self.db.execute(select(EmployerInvitation).where(
             EmployerInvitation.organization_id == organization_id,
             EmployerInvitation.email == normalized_email,
@@ -178,7 +178,7 @@ class EmployerService:
                 f"You have been invited to join {org.display_name} as {role}. Sign in to your verified Kairos account and accept within seven days: {link}")
             return item, True
         except Exception:
-            item.revoked_at = datetime.now(UTC).replace(tzinfo=None)
+            item.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.commit()
             return item, False
 
@@ -196,7 +196,7 @@ class EmployerService:
             raise EmployerError(404, "Invitation not found in this organization")
         if item.accepted_at is not None:
             raise EmployerError(409, "An accepted invitation cannot be revoked")
-        item.revoked_at = datetime.now(UTC).replace(tzinfo=None)
+        item.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
         AuditService(self.db).record(actor_id, None, "employer.invitation_revoked", "employer_invitation", item.id,
                                      {"organization_id": organization_id})
         await self.db.commit()
@@ -207,7 +207,7 @@ class EmployerService:
             raise EmployerError(403, "An active, verified Kairos account is required")
         digest = hash_token(raw_token)
         item = await self.db.scalar(select(EmployerInvitation).where(EmployerInvitation.token_hash == digest))
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         if item is None or item.accepted_at is not None or item.revoked_at is not None or item.expires_at <= now:
             raise EmployerError(400, "Invitation token is invalid, expired, revoked, or already used")
         if not hmac.compare_digest(item.token_hash, digest) or account.email.strip().lower() != item.email:
@@ -297,7 +297,7 @@ class EmployerService:
         old_status = org.status
         org.status = new_status
         org.reviewed_by_account_id = actor_id
-        org.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
+        org.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         org.review_notes = notes
         AuditService(self.db).record(actor_id, None, "employer.status_changed", "employer_organization", org.id,
             {"from": old_status, "to": new_status})
@@ -440,7 +440,7 @@ class EmployerService:
         if employment_type:
             query = query.where(InternshipOpportunity.employment_type == employment_type.upper())
         if posted_within_days is not None:
-            cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=posted_within_days)
+            cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=posted_within_days)
             query = query.where(InternshipOpportunity.created_at >= cutoff)
         if sort_by == "relevance" and q and q.strip():
             relevance_term = f"%{q.strip()}%"
