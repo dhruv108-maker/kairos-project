@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
@@ -40,7 +40,7 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
         raise HTTPException(status_code=404, detail="Offer not found for this application")
     if offer.status != "ISSUED":
         raise HTTPException(status_code=409, detail="Only an issued offer can be accepted or declined")
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     if offer.expires_at is not None and offer.expires_at <= now:
         offer.status = "EXPIRED"
         offer.responded_at = now
