@@ -58,18 +58,18 @@ const VerifyEmail = () => {
   return (
     <AuthFrame
       asideEyebrow="Account verification"
-      asideTitle="A verified email keeps your academic identity secure."
-      asideDescription="Confirm that you can access the email address linked to your Kairos account before signing in."
+      asideTitle="Email verification is temporarily paused."
+      asideDescription="Kairos account registration currently does not require an email verification link. Faculty accounts still require institutional approval."
       footer={<>Already verified? <Link to="/auth/auth2/login" className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">Sign in</Link></>}
     >
       <div className="mb-7">
         <div className="mb-5 flex size-11 items-center justify-center rounded-md border bg-muted">
           {verified ? <CheckCircle2 className="size-5" /> : <MailCheck className="size-5" />}
         </div>
-        <p className="text-sm font-medium text-muted-foreground">EMAIL VERIFICATION</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{verified ? "Email confirmed" : "Verify your email"}</h1>
+        <p className="text-sm font-medium text-muted-foreground">EMAIL VERIFICATION PAUSED</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{verified ? "Email confirmed" : "Verification paused"}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          {verified ? "Your email address has been verified. You can now continue to sign in if your account is active." : "Use the secure link from your Kairos verification email. The link expires after 30 minutes."}
+          {verified ? "Your email address has been verified. You can now continue to sign in if your account is active." : "Email verification is temporarily disabled. Return to sign in with your account credentials."}
         </p>
       </div>
 
