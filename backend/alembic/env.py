@@ -34,7 +34,10 @@ def database_url():
 def _configure_sqlite(connection, _record):
     cursor = connection.cursor()
     try:
-        cursor.execute("PRAGMA foreign_keys=ON")
+        # Alembic may rebuild referenced tables for SQLite schema changes.
+        # Disable FK enforcement only on this migration connection, then run
+        # foreign_key_check before the migration process exits.
+        cursor.execute("PRAGMA foreign_keys=OFF")
         cursor.execute(f"PRAGMA busy_timeout={int(settings.SQLITE_BUSY_TIMEOUT_MS)}")
         cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.execute("PRAGMA journal_mode=WAL")
@@ -58,6 +61,9 @@ def run_migrations_online() -> None:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
         with context.begin_transaction():
             context.run_migrations()
+        violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+        if violations:
+            raise RuntimeError(f"SQLite foreign-key check failed after migrations: {violations[:10]}")
     connectable.dispose()
 
 
