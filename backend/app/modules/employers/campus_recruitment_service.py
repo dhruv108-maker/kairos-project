@@ -1,5 +1,5 @@
 """Campus recruitment use cases and authorization invariants."""
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -20,7 +20,7 @@ from app.modules.institutions.service import InstitutionAccessError, Institution
 
 
 def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class CampusRecruitmentService:
