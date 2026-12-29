@@ -1,7 +1,7 @@
 """Report submission, immutable version history, and review state transitions."""
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -220,7 +220,7 @@ class ReportService:
         submission.status = target_status
         submission.review_feedback = feedback_comments.strip() if feedback_comments else None
         submission.reviewed_by_account_id = account_id
-        submission.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
+        submission.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         institution_id = await self._institution_for_student(placement.student_id)
         AuditService(self.db).record(account_id, institution_id, "report.review_status_changed", "report_submission", submission.id, {"from": old_status, "to": target_status})
         await self.db.commit()
