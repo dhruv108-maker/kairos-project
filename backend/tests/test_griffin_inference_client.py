@@ -1,6 +1,5 @@
 import httpx
 import pytest
-from pydantic import SecretStr
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 
 @pytest.mark.asyncio
@@ -10,10 +9,10 @@ async def test_chat_forwards_api_key_server_side():
         seen["key"] = request.headers.get("x-api-key")
         seen["body"] = await request.aread()
         return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Hi"}}]})
-    client = GriffinInferenceClient("https://griffin.test", SecretStr("test-secret"), transport=httpx.MockTransport(handler))
+    client = GriffinInferenceClient("https://griffin.test", transport=httpx.MockTransport(handler))
     result = await client.chat({"messages": [{"role": "user", "content": "hello"}]})
     assert result["choices"][0]["message"]["content"] == "Hi"
-    assert seen["key"] == "test-secret"
+    assert seen["key"] is None
     assert b'"content":"hello"' in seen["body"]
 
 @pytest.mark.asyncio
@@ -51,7 +50,7 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
         if request.url.path == "/api/v1/reports/upload":
             body = await request.aread()
             assert b"reports" in body
-            return httpx.Response(201, json=[{"id": "rep-1", "filename": "report.pdf"}])
+            return httpx.Response(201, json={"items": [{"id": "rep-1", "filename": "report.pdf"}], "count": 1})
         if request.url.path == "/api/v1/evaluations":
             return httpx.Response(202, json={"success": True, "job_id": "job-1"})
         if request.url.path.endswith("/status"):
@@ -89,7 +88,7 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
     assert logs["events"] == []
     assert results["results"] == []
     assert all(user_id == "kairos-account-123" for _, _, user_id, _, _ in seen)
-    assert all(api_key == "test-secret" for _, _, _, api_key, _ in seen)
+    assert all(api_key is None for _, _, _, api_key, _ in seen)
     assert all(auth is None for _, _, _, _, auth in seen)
     assert [path for _, path, _, _, _ in seen] == [
         "/api/v1/workspaces",
