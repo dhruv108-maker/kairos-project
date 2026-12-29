@@ -339,8 +339,8 @@ async def my_placements(account: CurrentAccount, db: DbSession) -> dict:
         raise HTTPException(status_code=404, detail="Student profile not found")
     rows = await repo.list_placements_for_student(student.id)
     return {"items": [{"id": p.id, "application_id": p.application_id, "student_id": p.student_id,
-        "faculty_supervisor_id": p.faculty_supervisor_id, "industry_mentor_account_id": p.industry_mentor_account_id, "start_date": p.start_date.isoformat(),
-        "end_date": p.end_date.isoformat(), "status": p.status} for p in rows]}
+        "faculty_supervisor_id": p.faculty_supervisor_id, "industry_mentor_account_id": p.industry_mentor_account_id, "start_date": p.start_date.isoformat() if p.start_date else None,
+        "end_date": p.end_date.isoformat() if p.end_date else None, "status": p.status} for p in rows]}
 
 
 @router.get("/placements/supervised")
@@ -423,7 +423,7 @@ async def industry_mentor_placements(account: CurrentAccount, db: DbSession) -> 
             "id": placement.id, "application_id": placement.application_id, "student_id": placement.student_id,
             "student_name": student_account.full_name, "student_enrollment_number": student.enrollment_number,
             "opportunity_title": opportunity.title, "company_name": provider.company_name,
-            "start_date": placement.start_date.isoformat(), "end_date": placement.end_date.isoformat(),
+            "start_date": placement.start_date.isoformat() if placement.start_date else None, "end_date": placement.end_date.isoformat() if placement.end_date else None,
             "status": placement.status, "latest_work_log_at": latest_log.work_date.isoformat() if latest_log else None,
         })
     return {"items": items}
@@ -570,7 +570,7 @@ async def update_work_log(work_log_id: str, payload: WorkLogCreate, account: Cur
     if payload.placement_id != row.placement_id:
         raise HTTPException(status_code=409, detail="Work log placement cannot be changed")
     placement = await db.get(InternshipPlacement, row.placement_id)
-    if placement is None or placement.status != "ONGOING":
+    if placement is None or placement.status not in {"ACTIVE", "ONGOING"}:
         raise HTTPException(status_code=409, detail="Work logs require an ongoing placement")
     if payload.work_date > date.today():
         raise HTTPException(status_code=422, detail="work_date cannot be in the future")
