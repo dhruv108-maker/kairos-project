@@ -477,7 +477,7 @@ export default function GriffinCoreWorkspace() {
             const parser = readObject(payload.parser);
             const detection = readObject(parser.format_detection);
             const selection = readObject(parser.parser_selection);
-            const evidence = (Array.isArray(payload.results) ? payload.results.map(readObject) : []).map((item) => {
+            const evidence: Record<string, unknown>[] = (Array.isArray(payload.results) ? payload.results.map(readObject) : []).map((item): Record<string, unknown> => {
               const candidates = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
               const accepted = candidates.filter((match) => {
                 const subjectFit = asNumber(match.subject_score);
