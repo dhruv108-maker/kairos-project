@@ -149,11 +149,10 @@ export default function GriffinCoreWorkspace() {
 
   const readiness = useMemo(() => [
     { label: "Evaluation details", done: Boolean(title.trim()) },
-    { label: "Confirmed placement", done: !studentOnly || Boolean(activePlacementId) },
     { label: "Curriculum PDF", done: Boolean(curriculum || curriculumFile) },
     { label: "At least one report PDF", done: reports.length > 0 || reportFiles.length > 0 },
     { label: "Griffin Academic API ready", done: connected === true },
-  ], [title, studentOnly, activePlacementId, curriculum, curriculumFile, reports, reportFiles, connected]);
+  ], [title, curriculum, curriculumFile, reports, reportFiles, connected]);
 
   const acceptFiles = (files: File[], kind: "curriculum" | "reports") => {
     setNotice("");
@@ -350,7 +349,7 @@ export default function GriffinCoreWorkspace() {
                 <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-institution" className="text-[13px] font-semibold text-slate-800">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
                 <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-student" className="text-[13px] font-semibold text-slate-800">Student name <span className="font-normal text-slate-600">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly || reportFiles.length > 1} placeholder={reportFiles.length > 1 ? "Identity extracted per report" : "Candidate name"} className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
               </div>
-              {studentOnly && <div className="mt-4 space-y-1.5"><label htmlFor="griffin-placement" className="text-[13px] font-semibold text-slate-800">Confirmed placement <span className="text-rose-600">*</span></label><select id="griffin-placement" value={activePlacementId} onChange={(event) => setActivePlacementId(event.target.value)} disabled={Boolean(workspaceId)} className="h-10 w-full rounded-[12px] border border-slate-200/80 bg-white/75 px-3 text-[14px] text-slate-950"><option value="">Select an active placement</option>{activePlacements.map((item) => <option key={item.id} value={item.id}>{item.id.slice(0, 8)} · {item.start_date || "Start pending"} to {item.end_date || "End pending"}</option>)}</select>{!activePlacements.length && <p className="text-[12px] text-rose-700">No confirmed active placement is available. Your institution must confirm an accepted offer before you can submit a placement-linked report.</p>}</div>}
+              {studentOnly && <div className="mt-4 space-y-1.5"><label htmlFor="griffin-placement" className="text-[13px] font-semibold text-slate-800">Link to a confirmed placement <span className="font-normal text-slate-600">(optional)</span></label><select id="griffin-placement" value={activePlacementId} onChange={(event) => setActivePlacementId(event.target.value)} disabled={Boolean(workspaceId)} className="h-10 w-full rounded-[12px] border border-slate-200/80 bg-white/75 px-3 text-[14px] text-slate-950"><option value="">Continue without placement link</option>{activePlacements.map((item) => <option key={item.id} value={item.id}>{item.id.slice(0, 8)} · {item.start_date || "Start pending"} to {item.end_date || "End pending"}</option>)}</select><p className="text-[12px] text-slate-600">{activePlacementId ? "This evaluation will be linked to your selected placement and eligible results can sync to your student profile." : "You can evaluate independently. This workspace remains standalone and its results will not change your official placement or student profile."}</p></div>}
             </div>
 
             <div className="p-6">
