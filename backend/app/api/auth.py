@@ -147,7 +147,7 @@ async def _register_student_sqlite(payload: StudentRegistration, db) -> Registra
     """
     today = date.today()
     account: Account
-    token: str
+    token: str | None
     try:
         async with db.begin():
             domain = payload.email.rsplit("@", 1)[1].strip().lower().rstrip(".")
@@ -318,7 +318,7 @@ async def _register_faculty_sqlite(payload: FacultyRegistration, db) -> Registra
         raise HTTPException(status_code=422, detail="Choose an active department within the selected school")
 
     account: Account
-    token: str
+    token: str | None
     try:
         async with db.begin():
             department = await db.scalar(
@@ -699,7 +699,7 @@ async def register_faculty(payload: FacultyRegistration, db: DbSession) -> Regis
     if db.get_bind().dialect.name == "sqlite":
         return await _register_faculty_sqlite(payload, db)
 
-    token: str
+    token: str | None
     account_id: int
     try:
         async with db.begin():
