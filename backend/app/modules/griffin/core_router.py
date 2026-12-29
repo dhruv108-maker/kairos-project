@@ -32,7 +32,6 @@ def _client() -> GriffinInferenceClient:
     try:
         return GriffinInferenceClient(
             evaluation_base_url,
-            None,
             connect_timeout=settings.GRIFFIN_CONNECT_TIMEOUT_SECONDS,
             read_timeout=settings.GRIFFIN_READ_TIMEOUT_SECONDS,
         )
@@ -258,8 +257,6 @@ async def evaluation_results(
                 "report_id": report.get("id") or "",
                 "report_name": report.get("name") or "Student report",
                 "student_name": metadata.get("student_name"),
-                "coverage_pct": None,
-                "confidence_score": None,
                 "overall_verdict": "Evidence alignment completed; curriculum coverage is unavailable from Griffin V1.",
                 "griffin_result": payload,
             }],
