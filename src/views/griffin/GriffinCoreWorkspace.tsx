@@ -153,7 +153,7 @@ export default function GriffinCoreWorkspace() {
     { label: "Curriculum PDF", done: Boolean(curriculum || curriculumFile) },
     { label: "At least one report PDF", done: reports.length > 0 || reportFiles.length > 0 },
     { label: "Griffin Academic API ready", done: connected === true },
-  ], [title, curriculum, curriculumFile, reports, reportFiles, connected]);
+  ], [title, studentOnly, activePlacementId, curriculum, curriculumFile, reports, reportFiles, connected]);
 
   const acceptFiles = (files: File[], kind: "curriculum" | "reports") => {
     setNotice("");
