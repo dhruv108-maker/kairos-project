@@ -12,7 +12,11 @@ from fastapi.responses import StreamingResponse
 from app.api.dependencies import CurrentAccount, DbSession, account_roles
 from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
-from app.models.griffin_workspace import GriffinWorkspaceRecord
+from app.models.griffin_workspace import GriffinWorkspaceRecord, StudentGriffinAssessment
+from app.models.internship import InternshipPlacement
+from app.models.academic import StudentProfile, FacultyProfile
+from app.models.institutions import InstitutionMembership
+from app.modules.institutions.service import InstitutionService, InstitutionAccessError
 
 router = APIRouter(prefix="/griffin/core", tags=["Griffin Core"])
 
@@ -25,6 +29,62 @@ async def _authorise(account: CurrentAccount, db: DbSession) -> None:
     roles = {role.upper() for role in await account_roles(db, account.id)}
     if not roles.intersection(CORE_ROLES):
         raise HTTPException(status_code=403, detail="Griffin Core access is not permitted")
+
+
+
+async def _linked_placement_for_actor(
+    placement_id: str, account: CurrentAccount, db: DbSession,
+) -> tuple[InternshipPlacement, StudentProfile]:
+    placement = await db.get(InternshipPlacement, placement_id)
+    if placement is None or placement.status != "ACTIVE" or not placement.institution_id:
+        raise HTTPException(status_code=404, detail="Active placement not found")
+    student = await db.get(StudentProfile, placement.student_id)
+    if student is None:
+        raise HTTPException(status_code=409, detail="Placement student profile is unavailable")
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if "PLATFORM_ADMIN" in roles:
+        return placement, student
+    if "STUDENT" in roles:
+        own = await db.scalar(select(StudentProfile.id).where(
+            StudentProfile.id == placement.student_id, StudentProfile.account_id == account.id))
+        if own is None:
+            raise HTTPException(status_code=404, detail="Active placement not found")
+        return placement, student
+    if "FACULTY" in roles:
+        faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
+        member = await db.scalar(select(InstitutionMembership.account_id).where(
+            InstitutionMembership.institution_id == placement.institution_id,
+            InstitutionMembership.account_id == account.id,
+            InstitutionMembership.role == "FACULTY",
+            InstitutionMembership.status == "ACTIVE",
+        ))
+        if faculty is None or faculty.id != placement.faculty_supervisor_id or member is None:
+            raise HTTPException(status_code=404, detail="Active placement not found")
+        return placement, student
+    if "INSTITUTION_ADMIN" in roles:
+        try:
+            await InstitutionService(db).require_admin(placement.institution_id, account.id)
+        except InstitutionAccessError:
+            raise HTTPException(status_code=404, detail="Active placement not found") from None
+        return placement, student
+    raise HTTPException(status_code=403, detail="Placement-linked Griffin access is not permitted")
+
+
+async def _workspace_for_actor(workspace_id: str, account: CurrentAccount, db: DbSession) -> GriffinWorkspaceRecord:
+    record = await db.scalar(select(GriffinWorkspaceRecord).where(
+        GriffinWorkspaceRecord.griffin_workspace_id == workspace_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Griffin workspace not found")
+    if record.owner_account_id == account.id:
+        return record
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if "PLATFORM_ADMIN" in roles:
+        return record
+    if record.placement_id:
+        placement, _ = await _linked_placement_for_actor(record.placement_id, account, db)
+        if placement.id == record.placement_id:
+            return record
+    raise HTTPException(status_code=404, detail="Griffin workspace not found")
 
 
 def _client() -> GriffinInferenceClient:
@@ -94,14 +154,22 @@ async def create_workspace(
     account: CurrentAccount,
     db: DbSession,
     title: str = Form("New academic evaluation"),
+    placement_id: str | None = Form(None),
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    placement = student = None
+    if placement_id:
+        placement, student = await _linked_placement_for_actor(placement_id, account, db)
     try:
         payload = await _client().create_workspace(title.strip()[:255], user_id=str(account.id))
         record = GriffinWorkspaceRecord(
             id=str(uuid4()), owner_account_id=account.id,
             griffin_workspace_id=str(payload["id"]),
             title=title.strip()[:255] or "New academic evaluation",
+            placement_id=placement.id if placement else None,
+            student_profile_id=student.id if student else None,
+            institution_id=placement.institution_id if placement else None,
+            linkage_status="LINKED" if placement else "UNLINKED",
         )
         db.add(record)
         await db.commit()
@@ -120,6 +188,7 @@ async def upload_curriculum(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     filename, content = await _read_pdf(file)
+    await _workspace_for_actor(workspace_id, account, db)
     try:
         payload = await _client().upload_curriculum(
             workspace_id, title.strip()[:255] or filename, filename, content,
@@ -157,12 +226,16 @@ async def upload_reports(
     files: list[UploadFile] = File(...),
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    record = await _workspace_for_actor(workspace_id, account, db)
     roles = {role.upper() for role in await account_roles(db, account.id)}
     can_batch = bool(roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}))
     if "STUDENT" in roles and not can_batch:
         if len(files) > 1:
             raise HTTPException(status_code=403, detail="Student accounts can submit only their own report")
         student_name = account.full_name
+        # Unlinked standalone Core uploads remain supported, but never sync to a student profile.
+        if record.linkage_status == "LINKED" and record.student_profile_id is None:
+            raise HTTPException(status_code=409, detail="Linked workspace is missing its student profile")
     elif len(files) > 1:
         # Let Griffin identify each candidate independently in a batch.
         student_name = None
@@ -181,10 +254,6 @@ async def upload_reports(
             workspace_id, prepared, student_name=student_name,
             user_id=str(account.id),
         )
-        record = await db.scalar(select(GriffinWorkspaceRecord).where(
-            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
-            GriffinWorkspaceRecord.owner_account_id == account.id,
-        ))
         if record:
             record.reports = [{"id": item.get("id"), "filename": item.get("filename"), "student_name": item.get("student_name")} for item in uploaded]
             await db.commit()
@@ -201,6 +270,7 @@ async def start_evaluation(
     report_ids: list[str] = Form(...),
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    record = await _workspace_for_actor(workspace_id, account, db)
     if not report_ids or len(report_ids) > MAX_REPORT_COUNT:
         raise HTTPException(status_code=422, detail="Select at least one and no more than 30 uploaded reports")
     try:
@@ -208,10 +278,6 @@ async def start_evaluation(
             workspace_id, report_ids, user_id=str(account.id),
         )
         payload["status"] = _normalise_job_status(payload.get("status"))
-        record = await db.scalar(select(GriffinWorkspaceRecord).where(
-            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
-            GriffinWorkspaceRecord.owner_account_id == account.id,
-        ))
         if record:
             record.griffin_job_id = str(payload.get("job_id") or "")
             record.status = payload["status"]
@@ -229,14 +295,14 @@ async def evaluation_status(
     job_id: str, account: CurrentAccount, db: DbSession,
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    record = await db.scalar(select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.griffin_job_id == job_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Griffin evaluation not found")
+    await _workspace_for_actor(record.griffin_workspace_id, account, db)
     try:
         payload = await _client().evaluation_status(job_id, user_id=str(account.id))
         payload["status"] = _normalise_job_status(payload.get("status"))
         payload["current_step"] = payload.get("step")
-        record = await db.scalar(select(GriffinWorkspaceRecord).where(
-            GriffinWorkspaceRecord.griffin_job_id == job_id,
-            GriffinWorkspaceRecord.owner_account_id == account.id,
-        ))
         if record:
             record.status = payload["status"]
             await db.commit()
@@ -250,6 +316,10 @@ async def evaluation_logs(
     job_id: str, account: CurrentAccount, db: DbSession,
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    record = await db.scalar(select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.griffin_job_id == job_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Griffin evaluation not found")
+    await _workspace_for_actor(record.griffin_workspace_id, account, db)
     try:
         return await _client().evaluation_logs(job_id, user_id=str(account.id))
     except GriffinInferenceError as exc:
@@ -261,6 +331,10 @@ async def evaluation_stream(
     job_id: str, account: CurrentAccount, db: DbSession,
 ) -> StreamingResponse:
     await _authorise(account, db)
+    record = await db.scalar(select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.griffin_job_id == job_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Griffin evaluation not found")
+    await _workspace_for_actor(record.griffin_workspace_id, account, db)
     client = _client()
     user_id = str(account.id)
 
@@ -283,6 +357,10 @@ async def evaluation_results(
     job_id: str, account: CurrentAccount, db: DbSession,
 ) -> dict[str, Any]:
     await _authorise(account, db)
+    record = await db.scalar(select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.griffin_job_id == job_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Griffin evaluation not found")
+    await _workspace_for_actor(record.griffin_workspace_id, account, db)
     try:
         payload = await _client().evaluation_results(job_id, user_id=str(account.id))
         # Griffin V1 returns one report envelope containing evidence-alignment
@@ -303,13 +381,40 @@ async def evaluation_results(
                 "griffin_result": payload,
             }],
         }
-        record = await db.scalar(select(GriffinWorkspaceRecord).where(
-            GriffinWorkspaceRecord.griffin_job_id == job_id,
-            GriffinWorkspaceRecord.owner_account_id == account.id,
-        ))
         if record:
             record.status = response["status"]
             record.results = response
+            if record.linkage_status == "LINKED" and record.placement_id and record.student_profile_id:
+                report_data = report
+                score = report_data.get("overall_score", report_data.get("alignment_score", report_data.get("score")))
+                try:
+                    score_value = float(score) if score is not None else None
+                    if score_value is not None and not 0 <= score_value <= 100:
+                        score_value = None
+                except (TypeError, ValueError):
+                    score_value = None
+                feedback_value = report_data.get("feedback") or report_data.get("summary") or report_data.get("recommendations")
+                if isinstance(feedback_value, (dict, list)):
+                    feedback_value = json.dumps(feedback_value, ensure_ascii=False)
+                tags = report_data.get("competency_tags") or report_data.get("competencies") or report_data.get("skills")
+                if not isinstance(tags, list):
+                    tags = []
+                assessment = await db.scalar(select(StudentGriffinAssessment).where(
+                    StudentGriffinAssessment.workspace_record_id == record.id))
+                if assessment is None:
+                    assessment = StudentGriffinAssessment(
+                        id=str(uuid4()), student_profile_id=record.student_profile_id,
+                        placement_id=record.placement_id, workspace_record_id=record.id,
+                        griffin_job_id=job_id, overall_score=score_value,
+                        feedback=str(feedback_value)[:12000] if feedback_value else None,
+                        competency_tags=tags, raw_result=payload,
+                    )
+                    db.add(assessment)
+                else:
+                    assessment.overall_score = score_value
+                    assessment.feedback = str(feedback_value)[:12000] if feedback_value else None
+                    assessment.competency_tags = tags
+                    assessment.raw_result = payload
             await db.commit()
         return response
     except GriffinInferenceError as exc:
