@@ -28,7 +28,7 @@ async def test_health_probe_does_not_send_api_key():
 async def test_upstream_auth_error_is_sanitised():
     async def handler(request):
         return httpx.Response(401, json={"detail": "secret provider internals"})
-    client = GriffinInferenceClient("https://griffin.test", SecretStr("test-secret"), transport=httpx.MockTransport(handler))
+    client = GriffinInferenceClient("https://griffin.test", transport=httpx.MockTransport(handler))
     with pytest.raises(GriffinInferenceError, match="authentication failed") as error:
         await client.models()
     assert "secret provider internals" not in str(error.value)
@@ -63,7 +63,6 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
 
     client = GriffinInferenceClient(
         "https://griffin.test",
-        SecretStr("test-secret"),
         transport=httpx.MockTransport(handler),
     )
     workspace = await client.create_workspace("BSc Data Science", user_id="kairos-account-123")
