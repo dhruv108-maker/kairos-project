@@ -35,6 +35,13 @@ async def _faculty_has_active_institution_access(db: AsyncSession, faculty: Facu
     )) is not None
 
 
+async def _require_institution_admin_or_platform(db: AsyncSession, institution_id: str, account_id: str) -> None:
+    roles = {role.upper() for role in await account_roles(db, account_id)}
+    if "PLATFORM_ADMIN" in roles:
+        return
+    await InstitutionService(db).require_admin(institution_id, account_id)
+
+
 async def _require_any_role(db: AsyncSession, account, allowed: tuple[str, ...]) -> None:
     roles = await account_roles(db, account.id)
     if not set(roles).intersection(allowed): raise HTTPException(status_code=403, detail="Insufficient role")
@@ -143,7 +150,7 @@ class PlacementConfirmation(BaseModel):
 @router.get("/placements/pending-confirmation")
 async def pending_placement_confirmations(institution_id: str, account: CurrentAccount, db: DbSession) -> dict:
     try:
-        await InstitutionService(db).require_admin(institution_id, account.id)
+        await _require_institution_admin_or_platform(db, institution_id, account.id)
     except InstitutionAccessError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from None
     rows = (await db.execute(
@@ -181,7 +188,7 @@ async def confirm_placement(placement_id: str, payload: PlacementConfirmation, a
     if placement is None or placement.institution_id is None:
         raise HTTPException(status_code=404, detail="Pending placement not found")
     try:
-        await InstitutionService(db).require_admin(placement.institution_id, account.id)
+        await _require_institution_admin_or_platform(db, placement.institution_id, account.id)
     except InstitutionAccessError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from None
     if placement.status != "PENDING_CONFIRMATION":
