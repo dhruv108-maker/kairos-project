@@ -24,31 +24,6 @@ type Tab = "setup" | "curriculum" | "results";
 function formatSize(size: number) {
   return size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
-interface GriffinUnitMapping {
-  unit_id: string;
-  unit_name?: string;
-  coverage_percentage?: number;
-  topics_missing?: string[];
-  evidence_count?: number;
-  average_confidence?: number;
-}
-interface GriffinTopicMapping {
-  topic_id: string;
-  topic_name?: string;
-  unit_id?: string;
-  matched?: boolean;
-  confidence?: number;
-  evidence_count?: number;
-  supporting_pages?: number[];
-  supporting_headings?: string[];
-}
-interface GriffinEvidenceItem {
-  evidence_id: string;
-  heading?: string;
-  page_number?: number;
-  similarity_score?: number;
-  validation_score?: number;
-}
 function readObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
@@ -94,7 +69,6 @@ export default function GriffinCoreWorkspace() {
   const [notice, setNotice] = useState("");
   const [connected, setConnected] = useState<boolean | null>(null);
   const [events, setEvents] = useState<GriffinEvaluationEvent[]>([]);
-  const [topicQuery, setTopicQuery] = useState("");
   const [apiDetailsOpen, setApiDetailsOpen] = useState(false);
   const [apiNoticeDismissed, setApiNoticeDismissed] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
