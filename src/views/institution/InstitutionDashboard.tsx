@@ -13,7 +13,7 @@ type Item<T> = { items: T[] };
 type Member = { account_id: string; role: string; status: string };
 type AcademicItem = { id: string; name?: string; code?: string; is_active?: boolean; year_label?: string; is_current?: boolean; start_date?: string; end_date?: string; graduation_year?: number };
 type AuditEvent = { id: string; action: string; entity_type: string; entity_id: string | null; created_at: string };
-type PendingPlacement = { id: string; application_id: string; student_id: number; status: string };
+type PendingPlacement = { id: string; application_id: string; student_id: number; student_name?: string; status: string };
 type Supervisor = { id: number; account_id: string; name: string };
 
 export default function InstitutionDashboard() {
