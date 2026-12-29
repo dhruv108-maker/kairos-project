@@ -17,6 +17,7 @@ from app.models import (
     Role, School, StudentProfile,
 )
 from app.models.employers import EmployerMembership, EmployerOrganization
+from app.models.institutions import InstitutionMembership
 
 
 @pytest_asyncio.fixture
@@ -72,6 +73,10 @@ async def persisted_role_workflow():
             FacultyProfile(id=22, account_id="faculty2", employee_number="F-002", employee_code="F-002", display_name="Faculty Two", department_id="dept2", designation="Mentor", employment_status="active"),
         ]
         session.add_all(profiles)
+        session.add_all([
+            InstitutionMembership(institution_id=institution.id, account_id="faculty1", role="FACULTY", status="ACTIVE"),
+            InstitutionMembership(institution_id=institution.id, account_id="faculty2", role="FACULTY", status="ACTIVE"),
+        ])
         role_map = {role.name: role.id for role in roles}
         session.add_all([
             AccountRole(account_id="student1", role_id=role_map["STUDENT"]),
@@ -113,8 +118,8 @@ async def persisted_role_workflow():
         session.add_all(applications)
         await session.flush()
         session.add_all([
-            InternshipPlacement(id="placement1", application_id="application1", student_id=101, faculty_supervisor_id=11, industry_mentor_account_id="mentor1", start_date=today - timedelta(days=7), end_date=today + timedelta(days=30), status="ONGOING"),
-            InternshipPlacement(id="placement2", application_id="application2", student_id=102, faculty_supervisor_id=22, industry_mentor_account_id="mentor2", start_date=today - timedelta(days=7), end_date=today + timedelta(days=30), status="ONGOING"),
+            InternshipPlacement(id="placement1", application_id="application1", student_id=101, institution_id="institution", faculty_supervisor_id=11, industry_mentor_account_id="mentor1", start_date=today - timedelta(days=7), end_date=today + timedelta(days=30), status="ONGOING"),
+            InternshipPlacement(id="placement2", application_id="application2", student_id=102, institution_id="institution", faculty_supervisor_id=22, industry_mentor_account_id="mentor2", start_date=today - timedelta(days=7), end_date=today + timedelta(days=30), status="ONGOING"),
         ])
         await session.flush()
         connection = await session.connection()
