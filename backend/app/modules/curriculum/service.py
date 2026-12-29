@@ -1,6 +1,6 @@
 """Versioned curriculum mapping with ownership and supervisor authorization."""
 from __future__ import annotations
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -126,7 +126,7 @@ class CurriculumService:
         new = CurriculumMappingVersion(id=str(uuid4()), report_version_id=old.report_version_id,
             version_number=old.version_number + 1, status="REVIEWED", reviewer_notes=notes,
             created_by_account_id=actor_id, reviewed_by_account_id=actor_id,
-            reviewed_at=datetime.now(UTC).replace(tzinfo=None))
+            reviewed_at=datetime.now(timezone.utc).replace(tzinfo=None))
         self.db.add(new)
         for outcome_id, prior_item in old_by_outcome.items():
             review = requested[outcome_id]
