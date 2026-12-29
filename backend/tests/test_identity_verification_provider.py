@@ -134,9 +134,6 @@ def test_local_env_file_overrides_root_env_file(tmp_path):
     root_env = tmp_path / ".env"
     local_env = tmp_path / ".env.local"
     required = (
-        "DB_HOST=localhost\n"
-        "DB_USER=test-user\n"
-        "DB_PASSWORD=test-password\n"
         "JWT_SECRET_KEY=test-secret-that-is-long-enough\n"
     )
     root_env.write_text(required + "verifico_api=ocr_live_from_root\n", encoding="utf-8")
