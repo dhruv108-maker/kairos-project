@@ -26,7 +26,7 @@ async def _authorise(account: CurrentAccount, db: DbSession) -> None:
 def _client() -> GriffinInferenceClient:
     if not settings.GRIFFIN_ENABLED:
         raise HTTPException(status_code=503, detail="Griffin integration is disabled")
-    evaluation_base_url = settings.GRIFFIN_EVALUATION_BASE_URL or settings.GRIFFIN_BASE_URL
+    evaluation_base_url = settings.GRIFFIN_EVALUATION_BASE_URL
     if not evaluation_base_url:
         raise HTTPException(status_code=503, detail="Griffin academic evaluation API URL is not configured")
     try:
