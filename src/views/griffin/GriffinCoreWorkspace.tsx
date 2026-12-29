@@ -477,7 +477,27 @@ export default function GriffinCoreWorkspace() {
             const parser = readObject(payload.parser);
             const detection = readObject(parser.format_detection);
             const selection = readObject(parser.parser_selection);
-            const evidence = Array.isArray(payload.results) ? payload.results.map(readObject) : [];
+            const evidence = (Array.isArray(payload.results) ? payload.results.map(readObject) : []).map((item) => {
+              const candidates = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+              const accepted = candidates.filter((match) => {
+                const subjectFit = asNumber(match.subject_score);
+                const topicFit = asNumber(match.topic_score);
+                const alignment = asNumber(match.alignment_score);
+                if (subjectFit === null || topicFit === null || alignment === null) return false;
+                const toPercent = (value: number) => value <= 1 ? value * 100 : value;
+                return toPercent(subjectFit) >= 55 && toPercent(topicFit) >= 55 && toPercent(alignment) >= 60;
+              }).sort((a, b) => {
+                const quality = (match: Record<string, unknown>) => {
+                  const scale = (value: unknown) => {
+                    const number = asNumber(value) ?? 0;
+                    return number <= 1 ? number * 100 : number;
+                  };
+                  return scale(match.subject_score) * 0.4 + scale(match.topic_score) * 0.35 + scale(match.alignment_score) * 0.25;
+                };
+                return quality(b) - quality(a);
+              });
+              return { ...item, matches: accepted, primary_match: accepted[0] ?? null };
+            });
             const matched = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0);
             const alignmentScores = evidence.map((item) => {
               const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
@@ -490,25 +510,63 @@ export default function GriffinCoreWorkspace() {
             const reportTitle = displayText(metadata.title) !== "Not provided"
               ? displayText(metadata.title)
               : result.report_name || "Student report";
-            const subjectGroups = new Map<string, { topics: Set<string>; scores: number[] }>();
+            const mappingGroups = new Map<string, { subject: string; topic: string; scores: number[]; subjectFits: number[]; topicFits: number[] }>();
             for (const item of evidence) {
               const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+              // One evidence span contributes only its strongest candidate to a subject-topic pair.
+              const seen = new Set<string>();
               for (const match of matches) {
                 const subject = displayText(match.subject);
-                if (subject === "Not provided") continue;
                 const topic = displayText(match.topic);
-                const group = subjectGroups.get(subject) ?? { topics: new Set<string>(), scores: [] };
-                if (topic !== "Not provided") group.topics.add(topic);
-                const score = asNumber(match.alignment_score);
-                if (score !== null) group.scores.push(score <= 1 ? score * 100 : score);
-                subjectGroups.set(subject, group);
+                if (subject === "Not provided" || topic === "Not provided") continue;
+                const key = subject + "\\u0000" + topic;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const toPercent = (value: unknown) => {
+                  const number = asNumber(value);
+                  return number === null ? null : (number <= 1 ? number * 100 : number);
+                };
+                const subjectFit = toPercent(match.subject_score);
+                const topicFit = toPercent(match.topic_score);
+                const alignment = toPercent(match.alignment_score);
+                if (subjectFit === null || topicFit === null || alignment === null) continue;
+                const group = mappingGroups.get(key) ?? { subject, topic, scores: [], subjectFits: [], topicFits: [] };
+                group.scores.push(subjectFit * 0.4 + topicFit * 0.35 + alignment * 0.25);
+                group.subjectFits.push(subjectFit);
+                group.topicFits.push(topicFit);
+                mappingGroups.set(key, group);
               }
             }
-            const alignmentRows = Array.from(subjectGroups.entries()).map(([subject, group], index) => ({
+            const rankedMappings = Array.from(mappingGroups.values())
+              .map((group) => ({
+                subject: group.subject,
+                topic: group.topic,
+                quality: group.scores.reduce((sum, score) => sum + score, 0) / group.scores.length,
+                subjectFit: group.subjectFits.reduce((sum, score) => sum + score, 0) / group.subjectFits.length,
+                topicFit: group.topicFits.reduce((sum, score) => sum + score, 0) / group.topicFits.length,
+                evidenceCount: group.scores.length,
+              }))
+              .filter((mapping) => mapping.quality >= 62)
+              .sort((a, b) => b.quality - a.quality)
+              .slice(0, 10);
+            // Largest-remainder rounding keeps the visible top-N distribution at exactly 100.0%.
+            const rawTenths = rankedMappings.map((mapping) => mapping.quality / rankedMappings.reduce((sum, item) => sum + item.quality, 0) * 1000);
+            const roundedTenths = rawTenths.map(Math.floor);
+            let remainingTenths = rankedMappings.length ? 1000 - roundedTenths.reduce((sum, value) => sum + value, 0) : 0;
+            const remainderOrder = rawTenths.map((value, index) => ({ index, remainder: value - Math.floor(value) }))
+              .sort((a, b) => b.remainder - a.remainder);
+            for (let index = 0; index < remainingTenths; index += 1) {
+              const target = remainderOrder[index % remainderOrder.length];
+              if (target) roundedTenths[target.index] += 1;
+            }
+            const alignmentRows = rankedMappings.map((mapping, index) => ({
               srno: index + 1,
-              subject,
-              topics: Array.from(group.topics),
-              percentage: group.scores.length ? group.scores.reduce((sum, score) => sum + score, 0) / group.scores.length : null,
+              subject: mapping.subject,
+              topics: [mapping.topic],
+              subjectFit: mapping.subjectFit,
+              topicFit: mapping.topicFit,
+              evidenceCount: mapping.evidenceCount,
+              percentage: roundedTenths[index] / 10,
             }));
             const mappedCount = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0).length;
             const unmappedCount = Math.max(0, evidence.length - mappedCount);
@@ -516,7 +574,7 @@ export default function GriffinCoreWorkspace() {
             const copyAlignmentTable = async () => {
               const rows = [
                 ["Sr. No.", "Subject", "Topics", "Percentage mapped"],
-                ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage === null ? "Not provided" : row.percentage.toFixed(1) + "%"]),
+                ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage.toFixed(1) + "%"]),
               ];
               try {
                 await navigator.clipboard.writeText(rows.map((row) => row.join("\t")).join("\n"));
@@ -583,13 +641,13 @@ export default function GriffinCoreWorkspace() {
 
                   <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Subject-level summary. Percentage mapped is the mean returned alignment score for that subject.</p></div>
+                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Top 10 subject-topic mappings that pass subject-fit, topic-fit and alignment thresholds. Percentages are normalised to 100% across accepted mappings.</p></div>
                       <Button type="button" variant="outline" size="sm" className="h-8 gap-2 rounded-lg" onClick={() => void copyAlignmentTable()}><Copy className="size-3.5" />{alignmentCopied ? "Copied" : "Copy complete table"}{alignmentCopied && <Check className="size-3.5 text-emerald-600" />}</Button>
                     </div>
                     <div className="overflow-x-auto rounded-[14px] border border-slate-200/80 bg-white/55">
                       <table className="w-full min-w-[620px] text-left text-xs">
                         <thead className="bg-slate-100/90 text-slate-700"><tr><th className="px-3 py-3 font-semibold">Sr. No.</th><th className="px-3 py-3 font-semibold">Subject</th><th className="px-3 py-3 font-semibold">Topics</th><th className="px-3 py-3 text-right font-semibold">Percentage mapped</th></tr></thead>
-                        <tbody className="divide-y divide-slate-200/80">{alignmentRows.length ? alignmentRows.map((row) => <tr key={row.srno} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{row.srno}</td><td className="px-3 py-3 font-semibold text-slate-900">{row.subject}</td><td className="px-3 py-3 text-slate-700">{row.topics.length ? row.topics.join(", ") : "Not provided"}</td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{row.percentage === null ? "N/A" : row.percentage.toFixed(1) + "%"}</td></tr>) : <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-600">No curriculum subject matches were returned.</td></tr>}</tbody>
+                        <tbody className="divide-y divide-slate-200/80">{alignmentRows.length ? alignmentRows.map((row) => <tr key={row.srno} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{row.srno}</td><td className="px-3 py-3 font-semibold text-slate-900">{row.subject}</td><td className="px-3 py-3 text-slate-700">{row.topics.length ? row.topics.join(", ") : "Not provided"}<p className="mt-1 text-[10px] text-slate-500">Subject fit {row.subjectFit.toFixed(1)}% · Topic fit {row.topicFit.toFixed(1)}% · {row.evidenceCount} evidence span(s)</p></td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{row.percentage.toFixed(1)}%</td></tr>) : <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-600">No curriculum subject matches were returned.</td></tr>}</tbody>
                       </table>
                     </div>
                   </section>
