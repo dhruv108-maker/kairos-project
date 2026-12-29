@@ -1,7 +1,7 @@
 """Institution-authorized student/faculty administration and mentorship workflows."""
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from uuid import uuid4
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -96,7 +96,7 @@ class AcademicAdminService:
             raise AcademicAdminError(404, "Academic record not found for this student")
         item.is_verified = is_verified
         item.verified_by_account_id = actor_id if is_verified else None
-        item.verified_at = datetime.now(UTC).replace(tzinfo=None) if is_verified else None
+        item.verified_at = datetime.now(timezone.utc).replace(tzinfo=None) if is_verified else None
         AuditService(self.db).record(actor_id, institution_id, "student.academic_record_verification_changed", "student_academic_record", item.id, {"is_verified": is_verified, "student_profile_id": student_id})
         await self.db.commit()
         await self.db.refresh(item)
@@ -112,7 +112,7 @@ class AcademicAdminService:
             raise AcademicAdminError(404, "Portfolio entry not found for this student")
         item.is_verified = is_verified
         item.verified_by_account_id = actor_id if is_verified else None
-        item.verified_at = datetime.now(UTC).replace(tzinfo=None) if is_verified else None
+        item.verified_at = datetime.now(timezone.utc).replace(tzinfo=None) if is_verified else None
         AuditService(self.db).record(actor_id, institution_id, "student.portfolio_verification_changed", "student_portfolio_entry", item.id, {"is_verified": is_verified, "student_profile_id": student_id})
         await self.db.commit()
         await self.db.refresh(item)
