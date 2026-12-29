@@ -1,7 +1,7 @@
 """Institution-scoped team and assessment campaign workflows."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 from sqlalchemy import select
