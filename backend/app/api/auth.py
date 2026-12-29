@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hmac
 import logging
-from datetime import UTC, date, datetime, timedelta
+from datetime import timezone, date, datetime, timedelta
 from uuid import uuid4
 from urllib.parse import urlsplit
 import secrets
@@ -900,7 +900,7 @@ async def login(payload: LoginRequest, db: DbSession, response: Response = None)
     ):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     refresh_token = secrets.token_urlsafe(48)
     db.add(AuthSession(
         id=str(uuid4()), account_id=account.id, refresh_token_hash=hash_token(refresh_token),
@@ -936,7 +936,7 @@ async def refresh_session(request: Request, response: Response, db: DbSession) -
     if not raw_token or len(raw_token) > 200:
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     session = await db.scalar(
         select(AuthSession).where(AuthSession.refresh_token_hash == hash_token(raw_token)).with_for_update()
     )
@@ -974,7 +974,7 @@ async def logout(request: Request, response: Response, db: DbSession) -> Message
     if not _origin_is_allowed(request):
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=403, detail="Request origin is not allowed.")
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     account = None
     authorization = request.headers.get("authorization", "")
     if authorization.lower().startswith("bearer "):
@@ -1027,7 +1027,7 @@ async def request_password_reset(payload: PasswordResetRequest, db: DbSession) -
     # Same response for unknown, disabled, unverified, and eligible accounts.
     logger.warning("PASSWORD_RESET_DIAGNOSTIC outcome=request_received")
     account = await IdentityService(db).get_account_by_email(payload.email)
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     if account is None:
         logger.warning("PASSWORD_RESET_DIAGNOSTIC outcome=account_not_found")
     elif not account.is_active or not account.is_verified:
@@ -1062,7 +1062,7 @@ async def confirm_password_reset(payload: PasswordResetConfirm, db: DbSession) -
     except TokenError:
         raise HTTPException(status_code=400, detail="Invalid or expired password reset token") from None
     account = await IdentityService(db).get_account(claims["sub"])
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     if (
         account is None
         or not account.is_active
