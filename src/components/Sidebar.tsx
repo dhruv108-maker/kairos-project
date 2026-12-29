@@ -33,7 +33,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
       {mobile&&<button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/62 text-slate-800"><X className="size-4"/></button>}
     </header>
     <nav aria-label="Primary navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
-      {groups.map((group, groupIndex)=><section key={group.heading} className="animate-fade-up" style={{"--stagger": groupIndex + 1} as React.CSSProperties}><h2 className="mb-2 px-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map(item=><li key={item.label}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
+      {groups.map((group, groupIndex)=><section key={group.heading} className="animate-fade-up" style={{"--stagger": groupIndex + 1} as React.CSSProperties}><h2 className="mb-2 px-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map((item, itemIndex)=><li key={item.label} className="animate-fade-up" style={{"--stagger": groupIndex + itemIndex + 2} as React.CSSProperties}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
     </nav>
     <footer className="m-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-white/30 bg-transparent p-3">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-white">{initials}</span>
