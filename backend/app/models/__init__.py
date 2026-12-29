@@ -20,9 +20,10 @@ from app.models.saved_job import SavedJob
 from app.models.curriculum import LearningOutcome, CurriculumMappingVersion, CurriculumMappingItem
 from app.models.assessment import AssessmentRubric, AssessmentRubricCriterion, BlindAssessmentAssignment, BlindAssessmentScore, BlindAssessmentScoreRevision
 from app.models.academic_result import InternshipGradingPolicy, OfficialInternshipResult, OfficialInternshipResultHistory
+from app.models.griffin_workspace import GriffinWorkspaceRecord
 
 __all__ = [
-    "Base", "AuthSession", "IdentityVerification", "IdentityDetails", "School", "Department", "Programme", "AcademicYear", "Cohort",
+    "Base", "AuthSession", "GriffinWorkspaceRecord", "IdentityVerification", "IdentityDetails", "School", "Department", "Programme", "AcademicYear", "Cohort",
     "Account", "Role", "AccountRole", "Student", "StudentProfile", "FacultyProfile",
     "StorageFile", "InternshipProvider", "InternshipOpportunity",
     "InternshipApplication", "InternshipPlacement", "InternshipWorkLog", "InternshipWorkLogReview", "RecruitmentStageEvent", "RecruitmentNote", "ReportRequirement", "ReportSubmission",
