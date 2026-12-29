@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type DragEvent } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, Clock3, FileText,
-  FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, Trash2, UploadCloud, X,
+  FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, UploadCloud, X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
