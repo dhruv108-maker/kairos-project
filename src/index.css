@@ -155,10 +155,6 @@ body {
 .kairos-workspace :where(p,li,label,button,input,textarea,select) { line-height: 1.6; }
 .kairos-workspace :where(h1) { font-size: clamp(28px, 3vw, 32px); line-height: 1.15; letter-spacing: -.03em; font-weight: 700; color: #020617; }
 .kairos-workspace :where(h2,h3) { color: #020617; }
-@media (prefers-reduced-motion: reduce) {
-  .ios-fade-up, [data-slot="card"] { animation: none !important; }
-  .ios-liquid-glass, .ios-interactive, .ios-dropzone { transition: none !important; }
-}
 
 
 /* Extend the glass treatment to legacy rounded white panels used by older routes. */
