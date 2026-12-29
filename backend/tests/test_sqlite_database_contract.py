@@ -60,10 +60,20 @@ def test_bootstrap_creates_empty_database_and_stamps_current_head(tmp_path):
         text=True,
     )
     with create_engine(f"sqlite:///{database}").connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "20261229_44"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "20261229_45"
         assert connection.execute(text("SELECT COUNT(*) FROM accounts")).scalar_one() == 0
         assert connection.execute(text("PRAGMA integrity_check")).scalar_one() == "ok"
         assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+        institutes = connection.execute(text("""
+            SELECT i.slug, d.normalized_domain, d.is_verified
+            FROM institutions AS i
+            JOIN institution_domains AS d ON d.institution_id = i.id
+            ORDER BY i.slug
+        """)).all()
+        assert [(row.slug, row.normalized_domain, row.is_verified) for row in institutes] == [
+            ("gati-shakti-vishwavidyalaya", "gsv.ac.in", 1),
+            ("gsfc-university", "gsfcuniversity.ac.in", 1),
+        ]
 
 
 def test_legacy_profile_pictures_import_into_primary_database_without_overwrite(tmp_path):
