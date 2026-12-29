@@ -486,7 +486,7 @@ export default function GriffinCoreWorkspace() {
                 ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage === null ? "Not provided" : row.percentage.toFixed(1) + "%"]),
               ];
               try {
-                await navigator.clipboard.writeText(rows.map((row) => row.map((cell) => cell.replace(/\\t/g, " ").replace(/\\n/g, " ")).join("\\t")).join("\\n"));
+                await navigator.clipboard.writeText(rows.map((row) => row.map((cell) => cell.replace(/[\\r\\n\\t]+/g, " ")).join("\t")).join("\n"));
                 setAlignmentCopied(true);
                 window.setTimeout(() => setAlignmentCopied(false), 2200);
               } catch {
@@ -540,7 +540,7 @@ export default function GriffinCoreWorkspace() {
                         <div className="mb-3 flex items-center gap-2"><PieChart className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Evidence mapping distribution</h3></div>
                         <div className="flex flex-wrap items-center gap-5">
                           <div className="size-32 shrink-0 rounded-full" role="img" aria-label={`${mappedCount} mapped and ${unmappedCount} unmatched evidence spans`} style={{ background: `conic-gradient(#16a34a 0% ${evidence.length ? mappedCount / evidence.length * 100 : 0}%, #e2e8f0 ${evidence.length ? mappedCount / evidence.length * 100 : 0}% 100%)` }}>
-                            <div className="m-3 flex size-26 items-center justify-center rounded-full bg-white/95 text-center"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{evidence.length ? Math.round(mappedCount / evidence.length * 100) : 0}%</p><p className="text-[10px] text-slate-600">mapped</p></div></div>
+                            <div className="m-4 flex size-24 items-center justify-center rounded-full bg-white/95 text-center"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{evidence.length ? Math.round(mappedCount / evidence.length * 100) : 0}%</p><p className="text-[10px] text-slate-600">mapped</p></div></div>
                           </div>
                           <div className="space-y-2 text-xs text-slate-700"><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-green-600" />Mapped <strong className="tabular-nums text-slate-950">{mappedCount}</strong></p><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-slate-200" />Unmatched <strong className="tabular-nums text-slate-950">{unmappedCount}</strong></p><p className="text-[11px] text-slate-500">Based on evidence spans with at least one returned curriculum match.</p></div>
                         </div>
