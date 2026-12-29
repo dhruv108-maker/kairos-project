@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -12,13 +12,13 @@ from app.modules.employers.service import EmployerError, EmployerService
 
 
 def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _utc_naive(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise EmployerError(422, "Datetime must include a timezone offset")
-    return value.astimezone(UTC).replace(tzinfo=None)
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 class RecruitmentWorkflowService:
