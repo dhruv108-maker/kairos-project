@@ -4,11 +4,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from fastapi.security import HTTPAuthorizationCredentials
-
-from app.api.dependencies import CurrentAccount, DbSession, account_roles, bearer_scheme
+from app.api.dependencies import CurrentAccount, DbSession, account_roles
 from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 
@@ -46,12 +44,6 @@ def _upstream_error(exc: GriffinInferenceError) -> HTTPException:
     return HTTPException(status_code=502, detail=str(exc))
 
 
-def _token(credentials: HTTPAuthorizationCredentials | None) -> str:
-    if credentials is None or not credentials.credentials:
-        raise HTTPException(status_code=401, detail="Kairos session token is required")
-    return credentials.credentials
-
-
 async def _read_pdf(file: UploadFile) -> tuple[str, bytes]:
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not filename.lower().endswith(".pdf"):
@@ -84,12 +76,11 @@ async def griffin_core_status(account: CurrentAccount, db: DbSession) -> dict[st
 async def create_workspace(
     account: CurrentAccount,
     db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     title: str = Form("New academic evaluation"),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().create_workspace(title.strip()[:255], user_token=_token(credentials))
+        return await _client().create_workspace(title.strip()[:255], user_id=str(account.id))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -98,7 +89,6 @@ async def create_workspace(
 async def upload_curriculum(
     account: CurrentAccount,
     db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     title: str = Form("Curriculum"),
     file: UploadFile = File(...),
@@ -108,7 +98,7 @@ async def upload_curriculum(
     try:
         return await _client().upload_curriculum(
             workspace_id, title.strip()[:255] or filename, filename, content,
-            user_token=_token(credentials),
+            user_id=str(account.id),
         )
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
@@ -117,11 +107,10 @@ async def upload_curriculum(
 @router.get("/curriculum/{curriculum_id}/preview")
 async def curriculum_preview(
     curriculum_id: str, account: CurrentAccount, db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().curriculum_preview(curriculum_id, user_token=_token(credentials))
+        return await _client().curriculum_preview(curriculum_id, user_id=str(account.id))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -130,7 +119,6 @@ async def curriculum_preview(
 async def upload_reports(
     account: CurrentAccount,
     db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     student_name: str | None = Form(None),
     files: list[UploadFile] = File(...),
@@ -158,7 +146,7 @@ async def upload_reports(
     try:
         uploaded = await _client().upload_reports(
             workspace_id, prepared, student_name=student_name,
-            user_token=_token(credentials),
+            user_id=str(account.id),
         )
         return {"items": uploaded, "count": len(uploaded)}
     except GriffinInferenceError as exc:
@@ -169,7 +157,6 @@ async def upload_reports(
 async def start_evaluation(
     account: CurrentAccount,
     db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     workspace_id: str = Form(...),
     report_ids: list[str] = Form(...),
 ) -> dict[str, Any]:
@@ -178,7 +165,7 @@ async def start_evaluation(
         raise HTTPException(status_code=422, detail="Select at least one and no more than 30 uploaded reports")
     try:
         return await _client().start_workspace_evaluation(
-            workspace_id, report_ids, user_token=_token(credentials),
+            workspace_id, report_ids, user_id=str(account.id),
         )
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
@@ -187,11 +174,10 @@ async def start_evaluation(
 @router.get("/evaluations/{job_id}/status")
 async def evaluation_status(
     job_id: str, account: CurrentAccount, db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().evaluation_status(job_id, user_token=_token(credentials))
+        return await _client().evaluation_status(job_id, user_id=str(account.id))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -199,11 +185,10 @@ async def evaluation_status(
 @router.get("/evaluations/{job_id}/logs")
 async def evaluation_logs(
     job_id: str, account: CurrentAccount, db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().evaluation_logs(job_id, user_token=_token(credentials))
+        return await _client().evaluation_logs(job_id, user_id=str(account.id))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -211,15 +196,14 @@ async def evaluation_logs(
 @router.get("/evaluations/{job_id}/stream")
 async def evaluation_stream(
     job_id: str, account: CurrentAccount, db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> StreamingResponse:
     await _authorise(account, db)
     client = _client()
-    token = _token(credentials)
+    user_id = str(account.id)
 
     async def stream():
         try:
-            async for chunk in client.evaluation_events(job_id, user_token=token):
+            async for chunk in client.evaluation_events(job_id, user_id=user_id):
                 yield chunk
         except GriffinInferenceError as exc:
             payload = json.dumps({"status": "FAILED", "detail": str(exc)})
@@ -234,10 +218,9 @@ async def evaluation_stream(
 @router.get("/evaluations/{job_id}/results")
 async def evaluation_results(
     job_id: str, account: CurrentAccount, db: DbSession,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().evaluation_results(job_id, user_token=_token(credentials))
+        return await _client().evaluation_results(job_id, user_id=str(account.id))
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
