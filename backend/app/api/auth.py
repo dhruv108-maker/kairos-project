@@ -78,13 +78,19 @@ async def _ensure_role(db, name: str) -> Role:
     return await IdentityService(db).ensure_role(name)
 
 
-async def _new_verification_token(account: Account) -> str:
+async def _new_verification_token(account: Account) -> str | None:
+    if not settings.EMAIL_VERIFICATION_ENABLED:
+        account.is_verified = True
+        account.verification_token = None
+        return None
     token = create_token(account.id, "email_verification", timedelta(minutes=30))
     account.verification_token = hash_token(token)
     return token
 
 
-async def _send_verification(account: Account, token: str) -> bool:
+async def _send_verification(account: Account, token: str | None) -> bool:
+    if not settings.EMAIL_VERIFICATION_ENABLED or not token:
+        return False
     try:
         await send_verification_email(account.email, token)
         return True
@@ -296,7 +302,9 @@ async def _register_student_sqlite(payload: StudentRegistration, db) -> Registra
     return RegistrationResponse(
         account_id=str(account.id),
         message=(
-            "Account created. Check your email to verify it."
+            "Account created successfully. You can sign in."
+            if not settings.EMAIL_VERIFICATION_ENABLED
+            else "Account created. Check your email to verify it."
             if sent
             else "Account created but verification email could not be sent. Request a new link after email delivery is configured."
         ),
@@ -383,7 +391,9 @@ async def _register_faculty_sqlite(payload: FacultyRegistration, db) -> Registra
     return RegistrationResponse(
         account_id=str(account.id),
         message=(
-            "Faculty account created. Verify the email; institutional approval is still required."
+            "Faculty account created. Institutional approval is still required."
+            if not settings.EMAIL_VERIFICATION_ENABLED
+            else "Faculty account created. Verify the email; institutional approval is still required."
             if sent
             else "Faculty account created pending email verification and institutional approval. Verification email delivery is not available."
         ),
@@ -526,7 +536,7 @@ async def register_student(payload: StudentRegistration, db: DbSession) -> Regis
                         is_active, is_verified
                     ) VALUES (
                         :email, :password_hash, :display_name, 'pending', :full_name,
-                        1, 0
+                        1, :is_verified
                     )
                 """),
                 {
@@ -534,6 +544,7 @@ async def register_student(payload: StudentRegistration, db: DbSession) -> Regis
                     "password_hash": hash_password(payload.password),
                     "display_name": payload.full_name,
                     "full_name": payload.full_name,
+                    "is_verified": not settings.EMAIL_VERIFICATION_ENABLED,
                 },
             )
             account_id = account_result.lastrowid
@@ -633,11 +644,13 @@ async def register_student(payload: StudentRegistration, db: DbSession) -> Regis
                 },
             )
 
-            token = create_token(str(account_id), "email_verification", timedelta(minutes=30))
-            await db.execute(
-                text("UPDATE accounts SET verification_token = :token_hash WHERE id = :account_id"),
-                {"token_hash": hash_token(token), "account_id": account_id},
-            )
+            token = None
+            if settings.EMAIL_VERIFICATION_ENABLED:
+                token = create_token(str(account_id), "email_verification", timedelta(minutes=30))
+                await db.execute(
+                    text("UPDATE accounts SET verification_token = :token_hash WHERE id = :account_id"),
+                    {"token_hash": hash_token(token), "account_id": account_id},
+                )
     except HTTPException:
         raise
     except IntegrityError:
@@ -648,16 +661,20 @@ async def register_student(payload: StudentRegistration, db: DbSession) -> Regis
             ) from None
         raise
 
-    try:
-        await send_verification_email(payload.email, token)
-        sent = True
-    except Exception:
-        # Do not expose provider internals or secrets to the registration caller.
-        sent = False
+    sent = False
+    if settings.EMAIL_VERIFICATION_ENABLED and token:
+        try:
+            await send_verification_email(payload.email, token)
+            sent = True
+        except Exception:
+            # Do not expose provider internals or secrets to the registration caller.
+            sent = False
     return RegistrationResponse(
         account_id=str(account_id),
         message=(
-            "Account created. Check your email to verify it."
+            "Account created successfully. You can sign in."
+            if not settings.EMAIL_VERIFICATION_ENABLED
+            else "Account created. Check your email to verify it."
             if sent
             else "Account created but verification email could not be sent. Request a new link after email delivery is configured."
         ),
@@ -734,7 +751,7 @@ async def register_faculty(payload: FacultyRegistration, db: DbSession) -> Regis
                         is_active, is_verified
                     ) VALUES (
                         :email, :password_hash, :display_name, 'pending', :full_name,
-                        0, 0
+                        0, :is_verified
                     )
                 """),
                 {
@@ -742,6 +759,7 @@ async def register_faculty(payload: FacultyRegistration, db: DbSession) -> Regis
                     "password_hash": hash_password(payload.password),
                     "display_name": payload.full_name,
                     "full_name": payload.full_name,
+                    "is_verified": not settings.EMAIL_VERIFICATION_ENABLED,
                 },
             )
             account_id = account_result.lastrowid
@@ -788,11 +806,13 @@ async def register_faculty(payload: FacultyRegistration, db: DbSession) -> Regis
                 },
             )
 
-            token = create_token(str(account_id), "email_verification", timedelta(minutes=30))
-            await db.execute(
-                text("UPDATE accounts SET verification_token = :token_hash WHERE id = :account_id"),
-                {"token_hash": hash_token(token), "account_id": account_id},
-            )
+            token = None
+            if settings.EMAIL_VERIFICATION_ENABLED:
+                token = create_token(str(account_id), "email_verification", timedelta(minutes=30))
+                await db.execute(
+                    text("UPDATE accounts SET verification_token = :token_hash WHERE id = :account_id"),
+                    {"token_hash": hash_token(token), "account_id": account_id},
+                )
     except HTTPException:
         raise
     except IntegrityError:
@@ -803,15 +823,19 @@ async def register_faculty(payload: FacultyRegistration, db: DbSession) -> Regis
             ) from None
         raise
 
-    try:
-        await send_verification_email(payload.email, token)
-        sent = True
-    except Exception:
-        sent = False
+    sent = False
+    if settings.EMAIL_VERIFICATION_ENABLED and token:
+        try:
+            await send_verification_email(payload.email, token)
+            sent = True
+        except Exception:
+            sent = False
     return RegistrationResponse(
         account_id=str(account_id),
         message=(
-            "Faculty account created. Verify the email; institutional approval is still required."
+            "Faculty account created. Institutional approval is still required."
+            if not settings.EMAIL_VERIFICATION_ENABLED
+            else "Faculty account created. Verify the email; institutional approval is still required."
             if sent
             else "Faculty account created pending email verification and institutional approval. Verification email delivery is not available."
         ),
@@ -852,6 +876,8 @@ async def verify_email(payload: VerifyEmailRequest, db: DbSession) -> MessageRes
 async def resend_verification(payload: ResendVerificationRequest, db: DbSession) -> MessageResponse:
     # The response is deliberately the same for unknown, verified, and pending accounts.
     account = await IdentityService(db).get_account_by_email(payload.email)
+    if not settings.EMAIL_VERIFICATION_ENABLED:
+        return MessageResponse(message="Email verification is currently disabled. You can sign in without a verification link.")
     if account is not None and not account.is_verified:
         token = create_token(account.id, "email_verification", timedelta(minutes=30))
         account.verification_token = hash_token(token)
@@ -896,7 +922,7 @@ async def login(payload: LoginRequest, db: DbSession, response: Response = None)
     account = await IdentityService(db).get_account_by_email(payload.email)
     if (
         account is None or not verify_password(payload.password, account.password_hash)
-        or not account.is_active or not account.is_verified
+        or not account.is_active or (settings.EMAIL_VERIFICATION_ENABLED and not account.is_verified)
     ):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
@@ -944,7 +970,7 @@ async def refresh_session(request: Request, response: Response, db: DbSession) -
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
     account = await db.scalar(select(Account).where(Account.id == session.account_id).with_for_update())
-    if account is None or not account.is_active or not account.is_verified or account.token_version != session.token_version:
+    if account is None or not account.is_active or (settings.EMAIL_VERIFICATION_ENABLED and not account.is_verified) or account.token_version != session.token_version:
         session.revoked_at = now
         await db.commit()
         _clear_refresh_cookie(response)
