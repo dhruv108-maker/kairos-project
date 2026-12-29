@@ -1,7 +1,7 @@
 """Kairos-side evaluation job tracking, idempotency, and attempt history."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,14 +74,14 @@ class EvaluationService:
             evaluation.current_status = "FAILED"
             attempt.execution_status = "FAILED"
             attempt.error_message = str(exc)
-            attempt.completed_at = datetime.now(UTC).replace(tzinfo=None)
+            attempt.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.commit()
             raise EvaluationWorkflowError(503, str(exc)) from None
         except Exception:
             evaluation.current_status = "FAILED"
             attempt.execution_status = "FAILED"
             attempt.error_message = "Griffin dispatch failed; inspect integration logs."
-            attempt.completed_at = datetime.now(UTC).replace(tzinfo=None)
+            attempt.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.commit()
             raise EvaluationWorkflowError(502, "Griffin dispatch failed") from None
 
@@ -93,14 +93,14 @@ class EvaluationService:
             attempt.execution_status = "FAILED"
             attempt.error_message = "Griffin response did not contain a valid job_id."
             attempt.response_payload = response if isinstance(response, (dict, list)) else None
-            attempt.completed_at = datetime.now(UTC).replace(tzinfo=None)
+            attempt.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.commit()
             raise EvaluationWorkflowError(502, "Griffin returned an invalid dispatch response")
         evaluation.griffin_job_id = job_id.strip()
         evaluation.current_status = "PROCESSING"
         attempt.execution_status = "DISPATCHED"
         attempt.response_payload = response
-        attempt.completed_at = datetime.now(UTC).replace(tzinfo=None)
+        attempt.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await self.db.commit()
         await self.db.refresh(evaluation)
         return evaluation
