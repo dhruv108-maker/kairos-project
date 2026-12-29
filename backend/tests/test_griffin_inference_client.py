@@ -40,7 +40,7 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
     seen = []
 
     async def handler(request):
-        seen.append((request.method, request.url.path, request.headers.get("authorization")))
+        seen.append((request.method, request.url.path, request.headers.get("x-user-id"), request.headers.get("authorization")))
         if request.url.path == "/api/v1/workspaces":
             return httpx.Response(201, json={"id": "ws-1", "title": "BSc Data Science"})
         if request.url.path == "/api/v1/curriculum/upload":
@@ -68,29 +68,30 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
         transport=httpx.MockTransport(handler),
     )
     token = "kairos-user-access-token"
-    workspace = await client.create_workspace("BSc Data Science", user_token=token)
+    workspace = await client.create_workspace("BSc Data Science", user_id="kairos-account-123")
     curriculum = await client.upload_curriculum(
         workspace["id"], "BSc Data Science", "curriculum.pdf", b"%PDF-curriculum",
-        user_token=token,
+        user_id="kairos-account-123",
     )
     reports = await client.upload_reports(
         workspace["id"], [("report.pdf", b"%PDF-report")],
-        student_name="Student A", user_token=token,
+        student_name="Student A", user_id="kairos-account-123",
     )
     job = await client.start_workspace_evaluation(
-        workspace["id"], [reports[0]["id"]], user_token=token,
+        workspace["id"], [reports[0]["id"]], user_id="kairos-account-123",
     )
-    status = await client.evaluation_status(job["job_id"], user_token=token)
-    logs = await client.evaluation_logs(job["job_id"], user_token=token)
-    results = await client.evaluation_results(job["job_id"], user_token=token)
+    status = await client.evaluation_status(job["job_id"], user_id="kairos-account-123")
+    logs = await client.evaluation_logs(job["job_id"], user_id="kairos-account-123")
+    results = await client.evaluation_results(job["job_id"], user_id="kairos-account-123")
 
     assert curriculum["id"] == "curr-1"
     assert reports[0]["id"] == "rep-1"
     assert status["progress_percentage"] == 25
     assert logs["events"] == []
     assert results["results"] == []
-    assert all(auth == f"Bearer {token}" for _, _, auth in seen)
-    assert [path for _, path, _ in seen] == [
+    assert all(user_id == "kairos-account-123" for _, _, user_id, _ in seen)
+    assert all(auth is None for _, _, _, auth in seen)
+    assert [path for _, path, _, _ in seen] == [
         "/api/v1/workspaces",
         "/api/v1/curriculum/upload",
         "/api/v1/reports/upload",
