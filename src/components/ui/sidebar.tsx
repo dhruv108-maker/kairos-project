@@ -28,7 +28,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Link, NavLink, useNavigate } from "react-router"
 import {
   Activity, BookOpen, BrainCircuit, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, House,
-  LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, Users, X,
+  LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X,
   type LucideIcon,
 } from "lucide-react"
 import { useAuth } from "@/context/auth/AuthContext"
@@ -732,7 +732,6 @@ export {
 
 
 // Kairos light-mode hover-expand navigation.
-const KAIROS_COLLAPSED_WIDTH = 68
 const KAIROS_EXPANDED_WIDTH = 260
 const KAIROS_EASE = [0.16, 1, 0.3, 1] as const
 
@@ -784,7 +783,6 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
   const { account, logout } = useAuth()
   const navigate = useNavigate()
   const displayName = account?.full_name?.trim() || "Dhruv Verma"
-  const displayEmail = account?.email || "Student Workspace"
   const initials = displayName.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "DV"
   const handleSignOut = () => { logout(); onNavigate?.(); navigate("/auth/auth2/login", { replace: true }) }
 
