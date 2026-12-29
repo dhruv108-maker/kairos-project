@@ -30,12 +30,22 @@ def upgrade() -> None:
 
     # Backfill tenant ownership from each student's authoritative department/school.
     op.execute(sa.text("""
-        UPDATE internship_placements p
-        JOIN student_profiles sp ON sp.id = p.student_id
-        JOIN departments d ON d.id = sp.department_id
-        JOIN schools s ON s.id = d.school_id
-        SET p.institution_id = s.institution_id
-        WHERE p.institution_id IS NULL AND s.institution_id IS NOT NULL
+        UPDATE internship_placements
+        SET institution_id = (
+            SELECT s.institution_id
+            FROM student_profiles sp
+            JOIN departments d ON d.id = sp.department_id
+            JOIN schools s ON s.id = d.school_id
+            WHERE sp.id = internship_placements.student_id
+        )
+        WHERE institution_id IS NULL
+          AND EXISTS (
+            SELECT 1 FROM student_profiles sp
+            JOIN departments d ON d.id = sp.department_id
+            JOIN schools s ON s.id = d.school_id
+            WHERE sp.id = internship_placements.student_id
+              AND s.institution_id IS NOT NULL
+          )
     """))
     # Existing ONGOING placements remain active under the new state vocabulary.
     op.execute(sa.text("""

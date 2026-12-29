@@ -6,9 +6,9 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 
 from app.api.dependencies import CurrentAccount, DbSession
-from app.models.academic import StudentProfile, Department, School
+from app.models.academic import StudentProfile
 from app.models.employers import RecruitmentOffer
-from app.models.internship import InternshipApplication, InternshipPlacement, RecruitmentStageEvent
+from app.models.internship import InternshipApplication, RecruitmentStageEvent
 from app.modules.audit.service import AuditService
 
 router = APIRouter(tags=["student-recruitment"])
@@ -48,33 +48,7 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
         raise HTTPException(status_code=409, detail="This offer has expired")
     offer.status = payload.response
     offer.responded_at = now
-    placement = None
     if payload.response == "ACCEPTED":
-        institution_id = None
-        if student.department_id:
-            department = await db.get(Department, student.department_id)
-            school = await db.get(School, department.school_id) if department else None
-            institution_id = school.institution_id if school else None
-        if institution_id is None and student.cohort_id:
-            from app.models.academic import Cohort, AcademicYear
-            cohort = await db.get(Cohort, student.cohort_id)
-            academic_year = await db.get(AcademicYear, cohort.academic_year_id) if cohort else None
-            institution_id = academic_year.institution_id if academic_year else None
-        if institution_id is None:
-            raise HTTPException(status_code=409, detail="Your student profile is not linked to an institution. Contact your institution administrator before accepting this offer.")
-        placement = await db.scalar(select(InternshipPlacement).where(
-            InternshipPlacement.application_id == application.id
-        ).with_for_update())
-        if placement is None:
-            placement = InternshipPlacement(
-                id=str(uuid4()), application_id=application.id, student_id=student.id,
-                institution_id=institution_id, status="PENDING_CONFIRMATION",
-                faculty_supervisor_id=None, industry_mentor_account_id=None,
-                start_date=None, end_date=None,
-            )
-            db.add(placement)
-        elif placement.status != "PENDING_CONFIRMATION":
-            raise HTTPException(status_code=409, detail="A placement already exists and is not awaiting confirmation")
         old_stage = application.recruitment_stage or "OFFER"
         if old_stage == "OFFER":
             application.recruitment_stage = "HIRED"
@@ -90,5 +64,4 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
     return {
         "offer_id": offer.id, "status": offer.status, "responded_at": offer.responded_at,
         "application_stage": application.recruitment_stage,
-        "placement": {"id": placement.id, "status": placement.status} if placement else None,
     }

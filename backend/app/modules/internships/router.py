@@ -24,6 +24,20 @@ router = APIRouter(prefix="/internships", tags=["internships-modular"])
 ADMIN_ROLES = ("SYSTEM_ADMIN", "DEAN", "DEPT_HEAD")
 MANAGER_ROLES = (*ADMIN_ROLES, "FACULTY")
 
+async def _faculty_has_active_institution_access(
+    db: AsyncSession, faculty: FacultyProfile, institution_id: str | None,
+) -> bool:
+    if not institution_id:
+        return False
+    member = await db.scalar(select(InstitutionMembership.account_id).where(
+        InstitutionMembership.institution_id == institution_id,
+        InstitutionMembership.account_id == faculty.account_id,
+        InstitutionMembership.role == "FACULTY",
+        InstitutionMembership.status == "ACTIVE",
+    ))
+    return member is not None
+
+
 async def _require_any_role(db: AsyncSession, account, allowed: tuple[str, ...]) -> None:
     roles = await account_roles(db, account.id)
     if not set(roles).intersection(allowed): raise HTTPException(status_code=403, detail="Insufficient role")
@@ -334,8 +348,14 @@ async def supervised_placements(account: CurrentAccount, db: DbSession) -> dict:
     if faculty is None:
         raise HTTPException(status_code=404, detail="Faculty profile not found")
     rows = (await db.execute(
-        select(InternshipPlacement).where(InternshipPlacement.faculty_supervisor_id == faculty.id)
-        .order_by(InternshipPlacement.start_date.desc())
+        select(InternshipPlacement)
+        .join(InstitutionMembership, InstitutionMembership.institution_id == InternshipPlacement.institution_id)
+        .where(
+            InternshipPlacement.faculty_supervisor_id == faculty.id,
+            InstitutionMembership.account_id == account.id,
+            InstitutionMembership.role == "FACULTY",
+            InstitutionMembership.status == "ACTIVE",
+        ).order_by(InternshipPlacement.start_date.desc())
     )).scalars().all()
     return {"items": [{"id": p.id, "application_id": p.application_id, "student_id": p.student_id,
         "faculty_supervisor_id": p.faculty_supervisor_id, "start_date": p.start_date.isoformat() if p.start_date else None,
@@ -350,7 +370,14 @@ async def supervised_work_logs(account: CurrentAccount, db: DbSession, placement
         raise HTTPException(status_code=404, detail="Faculty profile not found")
     stmt = select(InternshipWorkLog).join(
         InternshipPlacement, InternshipPlacement.id == InternshipWorkLog.placement_id
-    ).where(InternshipPlacement.faculty_supervisor_id == faculty.id)
+    ).join(
+        InstitutionMembership, InstitutionMembership.institution_id == InternshipPlacement.institution_id
+    ).where(
+        InternshipPlacement.faculty_supervisor_id == faculty.id,
+        InstitutionMembership.account_id == account.id,
+        InstitutionMembership.role == "FACULTY",
+        InstitutionMembership.status == "ACTIVE",
+    )
     if placement_id:
         stmt = stmt.where(InternshipPlacement.id == placement_id)
     logs = (await db.execute(stmt.order_by(InternshipWorkLog.work_date.desc(), InternshipWorkLog.created_at.desc()))).scalars().all()
@@ -521,7 +548,7 @@ async def create_work_log(payload: WorkLogCreate, account: CurrentAccount, db: D
     placement = await db.get(InternshipPlacement, payload.placement_id)
     if placement is None or placement.student_id != student.id:
         raise HTTPException(status_code=404, detail="Placement not found")
-    if placement.status != "ONGOING":
+    if placement.status not in {"ACTIVE", "ONGOING"}:
         raise HTTPException(status_code=409, detail="Work logs require an ongoing placement")
     if payload.work_date > date.today():
         raise HTTPException(status_code=422, detail="work_date cannot be in the future")
@@ -607,7 +634,8 @@ async def review_work_log(work_log_id: str, payload: WorkLogReviewCreate, accoun
     if row is None:
         raise HTTPException(status_code=404, detail="Work log not found")
     placement = await db.get(InternshipPlacement, row.placement_id)
-    if placement is None or placement.faculty_supervisor_id != faculty.id:
+    if (placement is None or placement.faculty_supervisor_id != faculty.id
+            or not await _faculty_has_active_institution_access(db, faculty, placement.institution_id)):
         raise HTTPException(status_code=404, detail="Work log not found")
     if row.status not in {"SUBMITTED", "INDUSTRY_REVIEWED", "REVIEWED"}:
         raise HTTPException(status_code=409, detail="Only submitted work logs can be reviewed")
@@ -651,7 +679,8 @@ async def get_work_log(work_log_id: str, account: CurrentAccount, db: DbSession)
     elif "FACULTY" in roles:
         faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
         placement = await db.get(InternshipPlacement, row.placement_id)
-        if faculty is None or placement is None or placement.faculty_supervisor_id != faculty.id:
+        if (faculty is None or placement is None or placement.faculty_supervisor_id != faculty.id
+                or not await _faculty_has_active_institution_access(db, faculty, placement.institution_id)):
             raise HTTPException(status_code=404, detail="Work log not found")
     else:
         raise HTTPException(status_code=403, detail="Work-log access is not available for this role")
