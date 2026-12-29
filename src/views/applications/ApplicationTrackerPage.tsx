@@ -64,7 +64,8 @@ export default function ApplicationTrackerPage() {
   const [filter, setFilter] = useState("ALL");
   const [selectedStudent, setSelectedStudent] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
-  const [showForm, setShowForm] = useState(false);\n  const [selectedDetails, setSelectedDetails] = useState<RecordItem | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [selectedDetails, setSelectedDetails] = useState<RecordItem | null>(null);
   const [editing, setEditing] = useState<RecordItem | null>(null);
   const [formValues, setFormValues] = useState<FormValues>(blank);
   const [saving, setSaving] = useState(false);
