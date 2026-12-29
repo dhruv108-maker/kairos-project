@@ -2,7 +2,7 @@ name: Kairos verification
 
 on:
   push:
-    branches: [release-v1, release-branch]
+    branches: [release-v1, release-branch, release-v2]
   pull_request:
     branches: [release-v1, release-branch]
   workflow_dispatch:
