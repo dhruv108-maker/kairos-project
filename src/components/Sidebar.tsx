@@ -3,7 +3,6 @@ import { NavLink, Link, useNavigate } from "react-router";
 import { Activity, BookOpen, BriefcaseBusiness, FileText, GraduationCap, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
-import ProfilePictureManager from "@/components/ProfilePictureManager";
 
 type NavItem = { label: string; to: string; icon: typeof House; badge?: string };
 const groups = [
@@ -39,7 +38,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
     </nav>
     <footer className="m-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-white/30 bg-transparent p-3">
       <ProfileAvatar name={name} className="size-8" textClassName="text-xs"/>
-      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-slate-900">{name}</span><span className="block truncate text-[11px] text-slate-700">{email}</span><ProfilePictureManager compact /></span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-slate-900">{name}</span><span className="block truncate text-[11px] text-slate-700">{email}</span></span>
       <button type="button" onClick={signOut} title="Sign out" aria-label="Sign out" className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 hover:bg-white/50"><LogOut className="size-4"/></button>
     </footer>
   </aside>;
