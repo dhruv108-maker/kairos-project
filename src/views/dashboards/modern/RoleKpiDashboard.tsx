@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, Award, BookOpenCheck, BriefcaseBusiness, CalendarClock,
+  Activity, Award, BriefcaseBusiness, CalendarClock,
   CheckCircle2, ClipboardCheck, FileClock, FileText, GraduationCap,
-  Layers3, MessageSquareText, Users, ChartNoAxesCombined, RefreshCw,
-  AlertCircle, TrendingUp, Target,
+  MessageSquareText, Users, RefreshCw, AlertCircle, TrendingUp, Target,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -27,7 +26,6 @@ type Dashboard = {
 };
 type Application = { id: string; status?: string; application_date?: string | null; organization?: string; role_title?: string };
 type Report = { id: string; title?: string; status?: string; updated_at?: string | null; created_at?: string | null };
-type Requirement = { requirement: { id: string; is_required: boolean }; submission_status?: string | null };
 type WorkLog = { id: string; status?: string; work_date?: string | null; created_at?: string | null };
 type OfficialResult = { id: string; total_score: string; semester_number?: number | null; academic_year_id?: string | null; published_at?: string | null };
 type Placement = { id: string; student_id: number | string; status?: string; end_date?: string | null };
@@ -36,7 +34,6 @@ type ChartPoint = { label: string; value: number };
 
 const appStatuses = ["SHARED", "PLANNED", "APPLIED", "ENQUIRY", "REFERRAL", "ASSESSMENT", "INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"];
 const reportStatuses = ["DRAFT", "SUBMITTED", "UNDER_EVALUATION", "REVISION_REQUIRED", "APPROVED", "REJECTED"];
-const worklogStatuses = ["DRAFT", "SUBMITTED", "INDUSTRY_REVIEWED", "REVIEWED", "REVISION_REQUIRED"];
 
 const countStatus = (rows: Array<{ status?: string }> | null, statuses: string[]) =>
   rows === null ? null : rows.filter((row) => statuses.includes((row.status || "").toUpperCase())).length;
@@ -149,7 +146,6 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [applications, setApplications] = useState<Application[] | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
-  const [requirements, setRequirements] = useState<Requirement[] | null>(null);
   const [workLogs, setWorkLogs] = useState<WorkLog[] | null>(null);
   const [results, setResults] = useState<OfficialResult[] | null>(null);
   const [placements, setPlacements] = useState<Placement[] | null>(null);
@@ -163,25 +159,23 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
     if (role === "student") {
       const [summary, appData, reportData, requirementData, logData, resultData] = await Promise.all([
         dashboardRequest,
-        partial(apiRequest<{ items: Application[] }>("/applications/tracker/me"), "Application tracker"),
+        partial(apiRequest<{ items: Application[] }>("/modules/applications/tracker/me"), "Application tracker"),
         partial(apiRequest<{ items: Report[] }>("/reports/me"), "Report submissions"),
-        partial(apiRequest<{ items: Requirement[] }>("/reports/requirements/me"), "Report requirements"),
-        partial(apiRequest<{ items: WorkLog[] }>("/internships/work-logs/me"), "Internship work logs"),
+        partial(apiRequest<{ items: WorkLog[] }>("/modules/internships/work-logs/me"), "Internship work logs"),
         partial(apiRequest<{ items: OfficialResult[] }>("/academic-results/me"), "Published results"),
       ]);
       if (summary.value) setDashboard(summary.value);
       setApplications(appData.value?.items ?? (appData.failed ? null : []));
       setReports(reportData.value?.items ?? (reportData.failed ? null : []));
-      setRequirements(requirementData.value?.items ?? (requirementData.failed ? null : []));
       setWorkLogs(logData.value?.items ?? (logData.failed ? null : []));
       setResults(resultData.value?.items ?? (resultData.failed ? null : []));
-      [summary, appData, reportData, requirementData, logData, resultData].forEach((item) => { if (item.failed) failed.push(item.failed); });
+      [summary, appData, reportData, logData, resultData].forEach((item) => { if (item.failed) failed.push(item.failed); });
     } else {
       const [summary, placementData, reportData, logData] = await Promise.all([
         dashboardRequest,
         partial(apiRequest<{ items: Placement[] }>("/faculty/me/placements"), "Supervised placements"),
         partial(apiRequest<{ items: Report[] }>("/reports/faculty/me"), "Faculty report queue"),
-        partial(apiRequest<{ items: WorkLog[] }>("/internships/work-logs/supervised"), "Supervised work logs"),
+        partial(apiRequest<{ items: WorkLog[] }>("/modules/internships/work-logs/supervised"), "Supervised work logs"),
       ]);
       if (summary.value) setDashboard(summary.value);
       setPlacements(placementData.value?.items ?? (placementData.failed ? null : []));
@@ -243,12 +237,8 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
       { label: "Work logs awaiting review", value: countLabel(pendingLogs), detail: "Submitted logs awaiting mentor acknowledgement", href: "/internships/during", icon: FileClock, tone: pendingLogs ? "attention" : "good" },
       { label: "Active mentorships", value: countLabel(dashboard?.active_mentorships), detail: "Currently active faculty-student mentorship links", href: "/faculty/progress", icon: GraduationCap },
     ];
-  }, [role, dashboard, applications, reports, requirements, workLogs, results, placements]);
+  }, [role, dashboard, applications, reports, workLogs, results, placements]);
 
-  const studentApplicationStatuses = appStatuses.map((status) => ({ status, count: applications?.filter((item) => (item.status || "").toUpperCase() === status).length ?? 0 }));
-  const latestScoreAverage = results?.length ? results.reduce((sum, item) => sum + Number(item.total_score), 0) / results.length : null;
-  const workLogData = useMemo(() => monthSeries(workLogs ?? []), [workLogs]);
-  const workLogConfig = { value: { label: "Work logs", color: "var(--chart-2)" } } satisfies ChartConfig;
   const placementStatuses = ["ACTIVE", "ONGOING", "COMPLETED", "TERMINATED"];
   const reportStatusSet = reportStatuses;
 
