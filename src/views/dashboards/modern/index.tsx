@@ -142,6 +142,17 @@ function ProfileBreakdownChart({ completion }: { completion: number }) {
 
 const ModernDashboard = () => {
   const { account } = useAuth();
+  const role = roleOf(account?.roles ?? []);
+  if (role === "student" || role === "faculty") {
+    return <RoleKpiDashboard role={role} />;
+  }
+  return <LegacyModernDashboard account={account} role={role} />;
+};
+
+const LegacyModernDashboard = ({ account, role }: {
+  account: ReturnType<typeof useAuth>["account"];
+  role: string;
+}) => {
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [requirements, setRequirements] = useState<ReportRequirement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -149,12 +160,7 @@ const ModernDashboard = () => {
   const [requirementsError, setRequirementsError] = useState("");
   const [assistantPrompt, setAssistantPrompt] = useState("");
   const [trajectoryRange, setTrajectoryRange] = useState<"6M" | "Term" | "All">("6M");
-  const role = roleOf(account?.roles ?? []);
-  const firstName = account?.full_name?.trim().split(/\s+/)[0] || "there";
-
-  if (role === "student" || role === "faculty") {
-    return <RoleKpiDashboard role={role} />;
-  }
+  const firstName = account?.full_name?.trim().split(/\\s+/)[0] || "there";
 
   useEffect(() => {
     let active = true;
