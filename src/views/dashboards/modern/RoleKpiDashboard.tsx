@@ -157,7 +157,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
     const failed: string[] = [];
     const dashboardRequest = partial(getRoleDashboard(account) as Promise<Dashboard>, "Dashboard summary");
     if (role === "student") {
-      const [summary, appData, reportData, requirementData, logData, resultData] = await Promise.all([
+      const [summary, appData, reportData, logData, resultData] = await Promise.all([
         dashboardRequest,
         partial(apiRequest<{ items: Application[] }>("/modules/applications/tracker/me"), "Application tracker"),
         partial(apiRequest<{ items: Report[] }>("/reports/me"), "Report submissions"),
