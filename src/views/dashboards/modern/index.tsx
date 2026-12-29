@@ -35,8 +35,8 @@ function SectionLabel({ children }: React.PropsWithChildren) {
   return <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-700/80">{children}</p>;
 }
 
-function SurfaceCard({ children, className = "" }: React.PropsWithChildren<{ className?: string }>) {
-  return <article className={`liquid-glass rounded-[24px] ${className}`}>{children}</article>;
+function SurfaceCard({ children, className = "", style }: React.PropsWithChildren<{ className?: string; style?: React.CSSProperties }>) {
+  return <article className={`liquid-glass rounded-[24px] ${className}`} style={style}>{children}</article>;
 }
 
 function InsightCallout({ children, to }: React.PropsWithChildren<{ to: string }>) {
