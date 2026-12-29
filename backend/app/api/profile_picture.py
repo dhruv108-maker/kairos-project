@@ -31,7 +31,10 @@ def _connect() -> sqlite3.Connection:
 
 
 @router.get("")
-async def get_profile_picture(account: CurrentAccount):
+async def get_profile_picture(account: CurrentAccount, db: DbSession):
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if not roles.intersection({"STUDENT", "FACULTY"}):
+        raise HTTPException(status_code=403, detail="Profile pictures are available to student and faculty accounts only")
     with _connect() as connection:
         row = connection.execute(
             "SELECT mime_type, image_data FROM profile_pictures WHERE account_id = ?",
@@ -79,7 +82,10 @@ async def save_profile_picture(
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_profile_picture(account: CurrentAccount):
+async def delete_profile_picture(account: CurrentAccount, db: DbSession):
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if not roles.intersection({"STUDENT", "FACULTY"}):
+        raise HTTPException(status_code=403, detail="Only student and faculty accounts can manage a profile picture")
     with _connect() as connection:
         connection.execute("DELETE FROM profile_pictures WHERE account_id = ?", (str(account.id),))
     return None
