@@ -26,6 +26,8 @@ async def _authorise(account: CurrentAccount, db: DbSession) -> None:
 def _client() -> GriffinInferenceClient:
     if not settings.GRIFFIN_ENABLED:
         raise HTTPException(status_code=503, detail="Griffin integration is disabled")
+    if not settings.GRIFFIN_API_KEY or not settings.GRIFFIN_API_KEY.get_secret_value().strip():
+        raise HTTPException(status_code=503, detail="Griffin API key is not configured")
     evaluation_base_url = settings.GRIFFIN_EVALUATION_BASE_URL or settings.GRIFFIN_BASE_URL
     if not evaluation_base_url:
         raise HTTPException(status_code=503, detail="Griffin academic evaluation API URL is not configured")
@@ -207,7 +209,7 @@ async def evaluation_stream(
                 yield chunk
         except GriffinInferenceError as exc:
             payload = json.dumps({"status": "FAILED", "detail": str(exc)})
-            yield f"event: error\\ndata: {payload}\\n\\n".encode()
+            yield f"event: error\ndata: {payload}\n\n".encode()
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={
         "Cache-Control": "no-cache",
