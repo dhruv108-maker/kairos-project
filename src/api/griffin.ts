@@ -119,7 +119,7 @@ export const griffinApi = {
     }),
   listSavedWorkspaces: () => griffinFetch<{ items: GriffinSavedWorkspace[] }>("/griffin/core/workspaces"),
   getSavedWorkspace: (id: string) => griffinFetch<GriffinSavedWorkspace>(`/griffin/core/workspaces/${encodeURIComponent(id)}`),
-  listMyPlacements: () => apiRequest<{ items: Array<{ id: string; status: string; start_date?: string | null; end_date?: string | null }> }>("/internships/placements/me"),
+  listMyPlacements: () => apiRequest<{ items: Array<{ id: string; status: string; start_date?: string | null; end_date?: string | null }> }>("/modules/internships/placements/me"),
   listMyProfileAssessments: () => griffinFetch<{ items: Array<{ id: string; placement_id: string; griffin_job_id: string; overall_score: number | null; feedback: string | null; competency_tags: unknown[]; created_at: string | null }> }>("/griffin/core/profile-assessments/me"),
   createWorkspace: (title: string, placementId?: string) => {
     const form = new FormData();
