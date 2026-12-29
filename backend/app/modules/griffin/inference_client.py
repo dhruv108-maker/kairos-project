@@ -30,14 +30,14 @@ class GriffinInferenceClient:
         self.transport = transport
 
     def _headers(
-        self, *, user_token: str | None = None,
+        self, *, user_id: str | None = None,
         accept: str = "application/json", include_api_key: bool = True,
     ) -> dict[str, str]:
         headers = {"Accept": accept}
         if include_api_key and self.api_key:
             headers["x-api-key"] = self.api_key
-        if user_token:
-            headers["Authorization"] = f"Bearer {user_token}"
+        if user_id:
+            headers["X-User-ID"] = user_id
         return headers
 
     async def _request(
@@ -45,7 +45,7 @@ class GriffinInferenceClient:
         method: str,
         path: str,
         *,
-        user_token: str | None = None,
+        user_id: str | None = None,
         include_api_key: bool = True,
         **kwargs: Any,
     ) -> Any:
@@ -54,7 +54,7 @@ class GriffinInferenceClient:
                 base_url=self.base_url,
                 timeout=self.timeout,
                 transport=self.transport,
-                headers=self._headers(user_token=user_token, include_api_key=include_api_key),
+                headers=self._headers(user_id=user_id, include_api_key=include_api_key),
             ) as client:
                 response = await client.request(method, path, **kwargs)
                 response.raise_for_status()
@@ -96,20 +96,20 @@ class GriffinInferenceClient:
     async def chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/v1/chat/completions", json=payload)
 
-    async def create_workspace(self, title: str, *, user_token: str) -> dict[str, Any]:
+    async def create_workspace(self, title: str, *, user_id: str) -> dict[str, Any]:
         return await self._request(
-            "POST", "/api/v1/workspaces", user_token=user_token,
+            "POST", "/api/v1/workspaces", user_id=user_id,
             json={"title": title},
         )
 
     async def upload_curriculum(
         self, workspace_id: str, title: str, filename: str, content: bytes,
-        *, user_token: str,
+        *, user_id: str,
     ) -> dict[str, Any]:
         try:
             async with httpx.AsyncClient(
                 base_url=self.base_url, timeout=self.timeout, transport=self.transport,
-                headers=self._headers(user_token=user_token),
+                headers=self._headers(user_id=user_id),
             ) as client:
                 response = await client.post(
                     "/api/v1/curriculum/upload",
@@ -129,15 +129,15 @@ class GriffinInferenceClient:
         except ValueError as exc:
             raise GriffinInferenceError("Griffin returned invalid curriculum metadata") from exc
 
-    async def curriculum_preview(self, curriculum_id: str, *, user_token: str) -> dict[str, Any]:
+    async def curriculum_preview(self, curriculum_id: str, *, user_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/api/v1/curriculum/{quote(curriculum_id, safe='')}/preview",
-            user_token=user_token,
+            user_id=user_id,
         )
 
     async def upload_reports(
         self, workspace_id: str, files: list[tuple[str, bytes]], *,
-        student_name: str | None, user_token: str,
+        student_name: str | None, user_id: str,
     ) -> list[dict[str, Any]]:
         try:
             multipart = [("reports", (name, content, "application/pdf")) for name, content in files]
@@ -146,7 +146,7 @@ class GriffinInferenceClient:
                 data["student_name"] = student_name
             async with httpx.AsyncClient(
                 base_url=self.base_url, timeout=self.timeout, transport=self.transport,
-                headers=self._headers(user_token=user_token),
+                headers=self._headers(user_id=user_id),
             ) as client:
                 response = await client.post("/api/v1/reports/upload", data=data, files=multipart)
                 response.raise_for_status()
@@ -164,36 +164,36 @@ class GriffinInferenceClient:
             raise GriffinInferenceError("Griffin returned invalid report metadata") from exc
 
     async def start_workspace_evaluation(
-        self, workspace_id: str, report_ids: list[str], *, user_token: str,
+        self, workspace_id: str, report_ids: list[str], *, user_id: str,
     ) -> dict[str, Any]:
         return await self._request(
-            "POST", "/api/v1/evaluations", user_token=user_token,
+            "POST", "/api/v1/evaluations", user_id=user_id,
             json={"workspace_id": workspace_id, "report_ids": report_ids},
         )
 
-    async def evaluation_status(self, job_id: str, *, user_token: str) -> dict[str, Any]:
+    async def evaluation_status(self, job_id: str, *, user_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/api/v1/evaluations/{quote(job_id, safe='')}/status",
-            user_token=user_token,
+            user_id=user_id,
         )
 
-    async def evaluation_logs(self, job_id: str, *, user_token: str) -> dict[str, Any]:
+    async def evaluation_logs(self, job_id: str, *, user_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/api/v1/evaluations/{quote(job_id, safe='')}/logs",
-            user_token=user_token,
+            user_id=user_id,
         )
 
-    async def evaluation_results(self, job_id: str, *, user_token: str) -> dict[str, Any]:
+    async def evaluation_results(self, job_id: str, *, user_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/api/v1/evaluations/{quote(job_id, safe='')}/results",
-            user_token=user_token,
+            user_id=user_id,
         )
 
-    async def evaluation_events(self, job_id: str, *, user_token: str) -> AsyncIterator[bytes]:
+    async def evaluation_events(self, job_id: str, *, user_id: str) -> AsyncIterator[bytes]:
         try:
             async with httpx.AsyncClient(
                 base_url=self.base_url, timeout=self.timeout, transport=self.transport,
-                headers=self._headers(user_token=user_token, accept="text/event-stream"),
+                headers=self._headers(user_id=user_id, accept="text/event-stream"),
             ) as client:
                 async with client.stream(
                     "GET", f"/api/v1/evaluations/{quote(job_id, safe='')}/stream"
