@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import CurrentAccount, DbSession, account_roles, require_role
 from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipProvider, InternshipWorkLog, InternshipWorkLogReview, InternshipPlacement
 from app.models.academic import Account, AcademicYear, Cohort, Department, FacultyProfile, Programme, School, StudentProfile
-from app.models.institutions import Institution
+from app.models.institutions import Institution, InstitutionMembership
+from app.modules.institutions.service import InstitutionService, InstitutionAccessError
 from app.services.email import send_work_log_notification
 from app.core.config import settings
 from app.models.employers import EmployerMembership
@@ -16,6 +17,7 @@ from app.modules.shared.exceptions import KairosDomainError
 from app.modules.internships.schemas import ApplicationStatusUpdate, OpportunityCreate, PlacementCreate, ProviderCreate, WorkLogCreate, WorkLogReviewCreate
 from app.modules.internships.repository import InternshipRepository
 from app.modules.internships.service import InternshipService
+from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/internships", tags=["internships-modular"])
@@ -43,7 +45,7 @@ def _public_application_status(item: InternshipApplication) -> str:
 def _app(item) -> dict:
     return {"id": item.id, "opportunity_id": item.opportunity_id, "student_id": item.student_id, "status": _public_application_status(item), "applied_at": item.applied_at.isoformat() if item.applied_at else None}
 def _placement(item) -> dict:
-    return {"id": item.id, "application_id": item.application_id, "student_id": item.student_id, "faculty_supervisor_id": item.faculty_supervisor_id, "industry_mentor_account_id": item.industry_mentor_account_id, "start_date": item.start_date.isoformat(), "end_date": item.end_date.isoformat(), "status": item.status}
+    return {"id": item.id, "application_id": item.application_id, "student_id": item.student_id, "faculty_supervisor_id": item.faculty_supervisor_id, "industry_mentor_account_id": item.industry_mentor_account_id, "start_date": item.start_date.isoformat() if item.start_date else None, "end_date": item.end_date.isoformat() if item.end_date else None, "status": item.status}
 
 def _review_payload(item: InternshipWorkLogReview) -> dict:
     role = {"faculty_mentor": "FACULTY", "industry_mentor": "INDUSTRY_MENTOR"}.get(item.reviewer_role, item.reviewer_role)
@@ -120,9 +122,73 @@ async def update_status(application_id: str, payload: ApplicationStatusUpdate, a
     except KairosDomainError as exc: raise _error(exc) from None
     return {"id": item.id, "status": item.status}
 
+class PlacementConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    faculty_supervisor_id: int = Field(gt=0)
+    start_date: date
+    end_date: date
+
+
+@router.get("/placements/pending-confirmation")
+async def pending_placement_confirmations(
+    institution_id: str, account: CurrentAccount, db: DbSession,
+) -> dict:
+    try:
+        await InstitutionService(db).require_admin(institution_id, account.id)
+    except InstitutionAccessError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from None
+    rows = (await db.execute(
+        select(InternshipPlacement).where(
+            InternshipPlacement.institution_id == institution_id,
+            InternshipPlacement.status == "PENDING_CONFIRMATION",
+        ).order_by(InternshipPlacement.created_at.asc())
+    )).scalars().all()
+    return {"items": [_placement(item) for item in rows]}
+
+
+@router.post("/placements/{placement_id}/confirm")
+async def confirm_placement(
+    placement_id: str, payload: PlacementConfirmation,
+    account: CurrentAccount, db: DbSession,
+) -> dict:
+    placement = await db.get(InternshipPlacement, placement_id, with_for_update=True)
+    if placement is None or placement.institution_id is None:
+        raise HTTPException(status_code=404, detail="Pending placement not found")
+    try:
+        await InstitutionService(db).require_admin(placement.institution_id, account.id)
+    except InstitutionAccessError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from None
+    if placement.status != "PENDING_CONFIRMATION":
+        raise HTTPException(status_code=409, detail=f"Placement cannot be confirmed from {placement.status}")
+    if payload.end_date < payload.start_date:
+        raise HTTPException(status_code=422, detail="end_date must be on or after start_date")
+    faculty = await db.scalar(
+        select(FacultyProfile)
+        .join(Department, Department.id == FacultyProfile.department_id)
+        .join(School, School.id == Department.school_id)
+        .join(InstitutionMembership, InstitutionMembership.account_id == FacultyProfile.account_id)
+        .where(
+            FacultyProfile.id == payload.faculty_supervisor_id,
+            School.institution_id == placement.institution_id,
+            InstitutionMembership.institution_id == placement.institution_id,
+            InstitutionMembership.role == "FACULTY",
+            InstitutionMembership.status == "ACTIVE",
+        )
+    )
+    if faculty is None:
+        raise HTTPException(status_code=422, detail="Faculty supervisor must be an active faculty member of this institution")
+    placement.faculty_supervisor_id = faculty.id
+    placement.start_date = payload.start_date
+    placement.end_date = payload.end_date
+    placement.status = "ACTIVE"
+    await db.commit()
+    await db.refresh(placement)
+    return _placement(placement)
+
+
 @router.post("/applications/{application_id}/placement", status_code=201)
 async def create_placement(application_id: str, payload: PlacementCreate, account: CurrentAccount, db: DbSession) -> dict:
-    await _require_any_role(db, account, MANAGER_ROLES)
+    raise HTTPException(status_code=410, detail="Direct placement activation is retired. Accept an offer to create a pending placement, then confirm it as an institution administrator.")
     try: item = await InternshipService(db).create_placement(application_id, payload.model_dump())
     except KairosDomainError as exc: raise _error(exc) from None
     return _placement(item)
@@ -257,8 +323,8 @@ async def my_placements(account: CurrentAccount, db: DbSession) -> dict:
         raise HTTPException(status_code=404, detail="Student profile not found")
     rows = await repo.list_placements_for_student(student.id)
     return {"items": [{"id": p.id, "application_id": p.application_id, "student_id": p.student_id,
-        "faculty_supervisor_id": p.faculty_supervisor_id, "industry_mentor_account_id": p.industry_mentor_account_id, "start_date": p.start_date.isoformat(),
-        "end_date": p.end_date.isoformat(), "status": p.status} for p in rows]}
+        "faculty_supervisor_id": p.faculty_supervisor_id, "industry_mentor_account_id": p.industry_mentor_account_id, "start_date": p.start_date.isoformat() if p.start_date else None,
+        "end_date": p.end_date.isoformat() if p.end_date else None, "status": p.status} for p in rows]}
 
 
 @router.get("/placements/supervised")
@@ -272,8 +338,8 @@ async def supervised_placements(account: CurrentAccount, db: DbSession) -> dict:
         .order_by(InternshipPlacement.start_date.desc())
     )).scalars().all()
     return {"items": [{"id": p.id, "application_id": p.application_id, "student_id": p.student_id,
-        "faculty_supervisor_id": p.faculty_supervisor_id, "start_date": p.start_date.isoformat(),
-        "end_date": p.end_date.isoformat(), "status": p.status} for p in rows]}
+        "faculty_supervisor_id": p.faculty_supervisor_id, "start_date": p.start_date.isoformat() if p.start_date else None,
+        "end_date": p.end_date.isoformat() if p.end_date else None, "status": p.status} for p in rows]}
 
 
 @router.get("/work-logs/supervised")
