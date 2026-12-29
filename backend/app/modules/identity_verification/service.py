@@ -1,6 +1,6 @@
 """Identity workflow: OCR is not an authoritative identity verification result."""
 import asyncio
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -109,7 +109,7 @@ class IdentityVerificationService:
             raise IdentityProviderUnavailable("An authoritative identity result cannot currently be validated.") from None
         if validated is not True:
             raise IdentityProviderUnavailable("The provider did not validate an authoritative successful identity result.")
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         record.status = "verified"
         record.completed_at = now
         record.error_category = None
@@ -133,7 +133,7 @@ class IdentityVerificationService:
         if name is not None and (len(name) > 200 or any(ord(char) < 32 for char in name)):
             raise ValueError("The declared name must be 1-200 printable characters.")
         details = await self.db.scalar(select(IdentityDetails).where(IdentityDetails.account_id == account_id).limit(1))
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         if details is None:
             details = IdentityDetails(id=str(uuid4()), account_id=account_id, declared_name=name,
                                       consented_at=now, consent_notice_version=version)
