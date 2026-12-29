@@ -1,6 +1,6 @@
 """Versioned curriculum mapping with ownership and supervisor authorization."""
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
