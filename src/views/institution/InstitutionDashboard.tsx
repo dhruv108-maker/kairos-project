@@ -13,6 +13,8 @@ type Item<T> = { items: T[] };
 type Member = { account_id: string; role: string; status: string };
 type AcademicItem = { id: string; name?: string; code?: string; is_active?: boolean; year_label?: string; is_current?: boolean; start_date?: string; end_date?: string; graduation_year?: number };
 type AuditEvent = { id: string; action: string; entity_type: string; entity_id: string | null; created_at: string };
+type PendingPlacement = { id: string; application_id: string; student_id: number; status: string };
+type Supervisor = { id: number; account_id: string; name: string };
 
 export default function InstitutionDashboard() {
   const { account } = useAuth();
@@ -25,6 +27,10 @@ export default function InstitutionDashboard() {
   const [years, setYears] = useState<AcademicItem[]>([]);
   const [cohorts, setCohorts] = useState<AcademicItem[]>([]);
   const [events, setEvents] = useState<AuditEvent[]>([]);
+  const [pendingPlacements, setPendingPlacements] = useState<PendingPlacement[]>([]);
+  const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
+  const [supervisorChoices, setSupervisorChoices] = useState<Record<string, string>>({});
+  const [confirmingPlacement, setConfirmingPlacement] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -49,11 +55,15 @@ export default function InstitutionDashboard() {
         apiRequest<Item<AcademicItem>>(base + "/academic-years"),
         apiRequest<Item<AcademicItem>>(base + "/cohorts"),
         apiRequest<Item<AuditEvent>>(base + "/audit-events?limit=8&offset=0"),
+        apiRequest<Item<PendingPlacement>>("/modules/internships/placements/pending-confirmation?institution_id=" + encodeURIComponent(id)),
+        apiRequest<Item<Supervisor>>("/modules/internships/placements/eligible-supervisors?institution_id=" + encodeURIComponent(id)),
       ]);
       setMembers(result[0].items ?? []); setSchools(result[1].items ?? []); setDepartments(result[2].items ?? []);
       setProgrammes(result[3].items ?? []); setYears(result[4].items ?? []); setCohorts(result[5].items ?? []); setEvents(result[6].items ?? []);
+      setPendingPlacements(result[7].items ?? []); setSupervisors(result[8].items ?? []);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Institution data could not be loaded.");
+      setPendingPlacements([]); setSupervisors([]);
     } finally { setLoading(false); }
   }, [institutionId, refresh]);
 
@@ -63,11 +73,22 @@ export default function InstitutionDashboard() {
 
   const metric = (title: string, value: number, note: string, Icon: typeof Users) => <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-5"><div className="rounded-xl bg-primary/10 p-3"><Icon className="h-5 w-5 text-primary" /></div><div><p className="text-sm text-muted-foreground">{title}</p><p className="mt-1 text-2xl font-semibold">{loading ? "—" : value}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p></div></CardContent></Card>;
   const currentYear = years.find((year) => year.is_current);
+  const confirmPlacement = async (placementId: string) => {
+    const facultyId = supervisorChoices[placementId];
+    if (!facultyId) { setError("Select a faculty supervisor before confirming the placement."); return; }
+    setConfirmingPlacement(placementId); setError("");
+    try { await apiRequest("/modules/internships/placements/" + encodeURIComponent(placementId) + "/confirm", { method: "POST", body: JSON.stringify({ faculty_supervisor_id: Number(facultyId), start_date: new Date().toISOString().slice(0, 10), end_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10) }) }); await load(); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Placement confirmation failed."); }
+    finally { setConfirmingPlacement(""); }
+  };
 
   return <main className="mx-auto w-full max-w-7xl space-y-6 pb-10">
     <header className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Institution workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Administration dashboard</h1><p className="mt-2 text-sm text-muted-foreground">Membership, academic structure, and recent administrative activity in one place.</p></div><Button variant="outline" onClick={() => setRefresh((n) => n + 1)} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh data</Button></header>
     {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 text-destructive" /><div className="flex-1"><p className="font-medium text-destructive">Dashboard data unavailable</p><p className="mt-1 text-muted-foreground">{error}</p></div><Button size="sm" variant="outline" onClick={() => setRefresh((n) => n + 1)}>Retry</Button></div>}
     <Card className="shadow-none"><CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3"><Building2 className="h-5 w-5 text-primary" /></div><div><p className="font-semibold">{selected?.name ?? (loading ? "Loading institution…" : "No institution available")}</p><p className="text-sm text-muted-foreground">{selected ? [selected.city, selected.state, selected.institution_type?.replace(/_/g, " ")].filter(Boolean).join(" · ") || selected.slug : "Check your institution membership."}</p></div></div>{institutions.length > 1 && <select aria-label="Choose institution" className="h-10 rounded-md border border-input bg-background px-3" value={institutionId} onChange={(e) => setInstitutionId(e.target.value)}>{institutions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}{selected && <Badge variant={selected.status.toUpperCase() === "ACTIVE" ? "default" : "secondary"}>{selected.status.replace(/_/g, " ")}</Badge>}</CardContent></Card>
+    <section className="space-y-3"><div className="flex items-end justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950">Placement confirmations</h2><p className="mt-1 text-xs text-slate-600">Accepted offers remain pending until an institution admin assigns a faculty supervisor.</p></div><Badge variant={pendingPlacements.length ? "default" : "secondary"}>{pendingPlacements.length} pending</Badge></div>
+      {pendingPlacements.length ? <div className="grid gap-3 md:grid-cols-2">{pendingPlacements.map((placement) => <Card key={placement.id} className="shadow-none"><CardContent className="space-y-3 p-4"><div><p className="text-sm font-semibold text-slate-900">Student profile #{placement.student_id}</p><p className="mt-1 text-[11px] text-slate-500">Placement {placement.id.slice(0, 8)} · Application {placement.application_id.slice(0, 8)}</p></div><label className="block text-xs font-medium text-slate-700">Faculty supervisor<select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3" value={supervisorChoices[placement.id] ?? ""} onChange={(event) => setSupervisorChoices((current) => ({ ...current, [placement.id]: event.target.value }))}><option value="">Select same-institution faculty</option>{supervisors.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}</select></label><Button size="sm" disabled={confirmingPlacement === placement.id || !supervisorChoices[placement.id]} onClick={() => void confirmPlacement(placement.id)}>{confirmingPlacement === placement.id ? "Confirming…" : "Confirm placement"}</Button></CardContent></Card>)}</div> : <Card className="shadow-none"><CardContent className="p-5 text-sm text-muted-foreground">No offers are waiting for placement confirmation.</CardContent></Card>}
+    </section>
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metric("Active members", members.filter((m) => m.status.toUpperCase() === "ACTIVE").length, members.length + " total memberships", Users)}{metric("Schools", schools.length, "Institution-level units", School)}{metric("Departments", departments.length, "Registered departments", BookOpen)}{metric("Programmes", programmes.length, cohorts.length + " cohorts registered", GraduationCap)}</section>
     <section className="grid gap-4 lg:grid-cols-2">
       <Card className="shadow-none"><CardHeader><CardTitle>Academic structure</CardTitle><CardDescription>Current catalogue and academic-year settings.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex items-center gap-3 rounded-lg border p-4"><CalendarDays className="h-5 w-5 text-primary" /><div className="flex-1"><p className="text-sm font-medium">Current academic year</p><p className="text-sm text-muted-foreground">{currentYear ? `${currentYear.year_label} · ${currentYear.start_date} to ${currentYear.end_date}` : "No year marked current"}</p></div><Badge variant={currentYear ? "default" : "secondary"}>{currentYear ? "Current" : "Not set"}</Badge></div><div className="grid grid-cols-3 gap-3">{[{ label: "Academic years", value: years.length }, { label: "Active schools", value: schools.filter((s) => s.is_active).length }, { label: "Active cohorts", value: cohorts.filter((c) => c.is_active).length }].map((item) => <div key={item.label} className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-1 text-xl font-semibold">{loading ? "—" : item.value}</p></div>)}</div></CardContent></Card>
