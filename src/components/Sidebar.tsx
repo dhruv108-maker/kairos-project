@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type PropsWithChildren } from "react";
 import { NavLink, Link, useNavigate } from "react-router";
-import { Activity, BookOpen, BriefcaseBusiness, FileText, GraduationCap, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, FileText, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
 
@@ -22,7 +22,6 @@ export function SidebarLink({item,onNavigate}:{item:NavItem;onNavigate?:()=>void
 export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobile?:boolean}) {
   const {account,logout}=useAuth(); const navigate=useNavigate();
   const name=account?.full_name?.trim()||"Student account"; const email=account?.email||"";
-  const initials=name.split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"ST";
   const signOut=()=>{logout();onNavigate?.();navigate("/auth/auth2/login",{replace:true});};
   return <aside className="apple-glass liquid-glass-shell flex h-full w-64 shrink-0 flex-col liquid-glass liquid-glass-sidebar rounded-[24px] text-slate-950">
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/30 px-4">
