@@ -156,12 +156,6 @@ async def create_workspace(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     placement = student = None
-    roles = {role.upper() for role in await account_roles(db, account.id)}
-    if "STUDENT" in roles and placement_id is None:
-        raise HTTPException(status_code=422, detail="Student report evaluations must be linked to an active confirmed placement")
-    roles = {role.upper() for role in await account_roles(db, account.id)}
-    if "STUDENT" in roles and placement_id is None:
-        raise HTTPException(status_code=422, detail="Student report evaluations must be linked to an active confirmed placement")
     if placement_id:
         placement, student = await _linked_placement_for_actor(placement_id, account, db)
     try:
@@ -234,8 +228,6 @@ async def upload_reports(
         if len(files) > 1:
             raise HTTPException(status_code=403, detail="Student accounts can submit only their own report")
         student_name = account.full_name
-        if record.linkage_status != "LINKED" or record.student_profile_id is None:
-            raise HTTPException(status_code=409, detail="Student report uploads require a confirmed placement link")
     elif len(files) > 1:
         # Let Griffin identify each candidate independently in a batch.
         student_name = None
