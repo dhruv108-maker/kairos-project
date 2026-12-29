@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db_session
@@ -33,7 +35,25 @@ async def get_current_account(
     except TokenError:
         raise unauthorized from None
 
-    account = await IdentityService(db).get_account(claims["sub"])
+    # Remote MySQL/TiDB connections can drop during a query. Roll back and
+    # retry once instead of misreporting a transient database outage as a 401.
+    account = None
+    for attempt in range(2):
+        try:
+            account = await IdentityService(db).get_account(claims["sub"])
+            break
+        except OperationalError:
+            try:
+                await db.rollback()
+            except OperationalError:
+                pass
+            if attempt == 1:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Account database is temporarily unavailable. Please retry.",
+                    headers={"Retry-After": "2"},
+                ) from None
+            await asyncio.sleep(0.25)
     if account is None or not account.is_active or not account.is_verified:
         raise unauthorized
     if claims.get("ver", 0) != account.token_version:
