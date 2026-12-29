@@ -89,14 +89,17 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
             ))
     AuditService(db).record(account.id, None, "recruitment.offer_responded", "recruitment_offer", offer.id,
         {"application_id": application.id, "response": payload.response})
+    notify_institution_id = placement.institution_id if payload.response == "ACCEPTED" and placement is not None else None
+    notify_placement_id = placement.id if notify_institution_id else None
+    notify_student_name = student.full_name
     await db.commit()
     await db.refresh(offer)
-    if payload.response == "ACCEPTED" and placement is not None:
+    if notify_institution_id and notify_placement_id:
         admin_emails = (await db.scalars(
             select(Account.email).join(
                 InstitutionMembership, InstitutionMembership.account_id == Account.id
             ).where(
-                InstitutionMembership.institution_id == placement.institution_id,
+                InstitutionMembership.institution_id == notify_institution_id,
                 InstitutionMembership.role == "INSTITUTION_ADMIN",
                 InstitutionMembership.status == "ACTIVE",
                 Account.is_active.is_(True),
@@ -108,10 +111,10 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
                 await send_workflow_notification(
                     email=admin_email,
                     subject="Kairos placement awaiting institution confirmation",
-                    message=f"{student.full_name} accepted an offer. Placement {placement.id} is awaiting an institution administrator to confirm dates and assign a faculty supervisor.",
+                    message=f"{notify_student_name} accepted an offer. Placement {notify_placement_id} is awaiting an institution administrator to confirm dates and assign a faculty supervisor.",
                 )
             except Exception as exc:
-                logger.warning("Placement confirmation email could not be sent; placement_id=%s error_type=%s", placement.id, type(exc).__name__)
+                logger.warning("Placement confirmation email could not be sent; placement_id=%s error_type=%s", notify_placement_id, type(exc).__name__)
     return {
         "offer_id": offer.id, "status": offer.status, "responded_at": offer.responded_at,
         "application_stage": application.recruitment_stage,
