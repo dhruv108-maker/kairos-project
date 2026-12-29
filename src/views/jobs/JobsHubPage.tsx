@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, useParams } from "react-router";
 import {
   ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, Building2, CalendarDays,
@@ -134,11 +134,11 @@ function CompanyMark({ name }: { name?: string | null }) {
   return <div aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-sm font-semibold tracking-wide text-slate-700 dark:text-slate-300">{companyInitials(name)}</div>;
 }
 
-function OpportunityCard({ job, selected, saved, onSelect, onToggleSave }: { job: Opportunity; selected: boolean; saved: boolean; onSelect: () => void; onToggleSave: (job: Opportunity) => void }) {
+function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger = 8 }: { job: Opportunity; selected: boolean; saved: boolean; onSelect: () => void; onToggleSave: (job: Opportunity) => void; stagger?: number }) {
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
   return (
-    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 animate-fade-up ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as React.CSSProperties}>
+    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 animate-fade-up ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
       <div className="flex items-start gap-3 sm:gap-4">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
