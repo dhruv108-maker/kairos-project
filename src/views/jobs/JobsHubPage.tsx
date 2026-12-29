@@ -138,7 +138,7 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave }: { job
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
   return (
-    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 animate-fade-up ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": 8} as React.CSSProperties}>
+    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 animate-fade-up ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as React.CSSProperties}>
       <div className="flex items-start gap-3 sm:gap-4">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
@@ -659,7 +659,7 @@ export default function JobsHubPage() {
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
         {loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
-          : result.items.map((job) => <OpportunityCard key={job.id} job={job} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}
+          : result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">
           <span className="text-xs text-slate-500 dark:text-slate-400">Page size {PAGE_SIZE}</span>
           <div className="flex gap-2"><Button variant="outline" size="sm" disabled={offset <= 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft className="size-4" /> Previous</Button><Button variant="outline" size="sm" disabled={loading || !result.hasMore} onClick={() => setOffset(offset + PAGE_SIZE)}>Next <ChevronRight className="size-4" /></Button></div>
