@@ -1,5 +1,7 @@
 import { apiRequest, getAccessToken, refreshSession } from "./kairos-client";
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\\/+$/, "");
+
 export interface GriffinChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -142,7 +144,7 @@ export const griffinApi = {
     signal?: AbortSignal,
   ) => {
     try {
-      const requestUrl = `/api/v1/griffin/core/evaluations/${encodeURIComponent(jobId)}/stream`;
+      const requestUrl = `${API_BASE}/griffin/core/evaluations/${encodeURIComponent(jobId)}/stream`;
       const headers = new Headers({ Accept: "text/event-stream" });
       let token = getAccessToken();
       if (!token) {
