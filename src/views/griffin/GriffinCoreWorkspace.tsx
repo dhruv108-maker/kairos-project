@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type DragEvent } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, Clock3, FileText,
   FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, Trash2, UploadCloud, X,
@@ -302,7 +302,7 @@ export default function GriffinCoreWorkspace() {
 
   return (
     <div className="kairos-workspace mx-auto w-full max-w-7xl space-y-5 ios-fade-up">
-      <header className="space-y-1 animate-fade-up" style={{"--stagger": 1} as React.CSSProperties}>
+      <header className="space-y-1 animate-fade-up" style={{"--stagger": 1} as CSSProperties}>
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700"><BrainCircuit className="size-4" /> Griffin academic intelligence</div>
         <h1 className="text-[28px] font-bold tracking-[-0.03em] text-slate-950">Curriculum & Report Evaluation</h1>
         <p className="text-[15px] text-slate-800">Prepare an evidence-grounded academic review using an institutional curriculum and student reports.</p>
