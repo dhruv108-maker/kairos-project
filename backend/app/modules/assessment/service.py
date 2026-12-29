@@ -1,5 +1,5 @@
 """Blind scoring service. Identity is omitted from evaluator packet payloads."""
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
