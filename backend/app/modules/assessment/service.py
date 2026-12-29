@@ -1,5 +1,5 @@
 """Blind scoring service. Identity is omitted from evaluator packet payloads."""
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +61,7 @@ class BlindAssessmentService:
             raise BlindAssessmentError(422, "An approved rubric needs weighted criteria")
         rubric.status = "APPROVED"
         rubric.approved_by_account_id = actor_id
-        rubric.approved_at = datetime.now(UTC).replace(tzinfo=None)
+        rubric.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         AuditService(self.db).record(actor_id, rubric.institution_id, "assessment.rubric_approved",
             "assessment_rubric", rubric.id, {"version_number": rubric.version_number})
         await self.db.commit()
@@ -180,7 +180,7 @@ class BlindAssessmentService:
             raise BlindAssessmentError(409, "Only a submitted assessment can be released")
         if assignment.released_at is not None:
             raise BlindAssessmentError(409, "Assessment scores have already been released")
-        assignment.released_at = datetime.now(UTC).replace(tzinfo=None)
+        assignment.released_at = datetime.now(timezone.utc).replace(tzinfo=None)
         AuditService(self.db).record(actor_id, institution_id, "assessment.blind_assessment_released",
             "blind_assessment_assignment", assignment.id, {"released_at": assignment.released_at.isoformat()})
         await self.db.commit()
@@ -224,7 +224,7 @@ class BlindAssessmentService:
             if supplied != set(by_id):
                 raise BlindAssessmentError(422, "Every rubric criterion must be scored before submission")
             assignment.status = "SUBMITTED"
-            assignment.submitted_at = datetime.now(UTC).replace(tzinfo=None)
+            assignment.submitted_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await self.db.commit()
         await self.db.refresh(assignment)
         return {"id": assignment.id, "status": assignment.status, "submitted_at": assignment.submitted_at}
