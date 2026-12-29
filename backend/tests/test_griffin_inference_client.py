@@ -3,7 +3,7 @@ import pytest
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 
 @pytest.mark.asyncio
-async def test_chat_forwards_api_key_server_side():
+async def test_chat_does_not_send_api_key():
     seen = {}
     async def handler(request):
         seen["key"] = request.headers.get("x-api-key")
@@ -21,7 +21,7 @@ async def test_health_probe_does_not_send_api_key():
         assert request.url.path == "/health"
         assert request.headers.get("x-api-key") is None
         return httpx.Response(200, json={"status": "ok"})
-    client = GriffinInferenceClient("https://griffin.test", SecretStr("test-secret"), transport=httpx.MockTransport(handler))
+    client = GriffinInferenceClient("https://griffin.test", transport=httpx.MockTransport(handler))
     assert await client.health() == {"status": "ok"}
 
 @pytest.mark.asyncio
