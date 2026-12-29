@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth/AuthContext";
 import { apiRequest, getRoleDashboard } from "@/api/kairos-client";
+import RoleKpiDashboard from "./RoleKpiDashboard";
 
 type ReportRequirement = { requirement: { id: string; title: string; description?: string | null; due_date?: string | null; is_required: boolean }; submission_status?: string | null };
 type DashboardPayload = {
@@ -150,6 +151,10 @@ const ModernDashboard = () => {
   const [trajectoryRange, setTrajectoryRange] = useState<"6M" | "Term" | "All">("6M");
   const role = roleOf(account?.roles ?? []);
   const firstName = account?.full_name?.trim().split(/\s+/)[0] || "there";
+
+  if (role === "student" || role === "faculty") {
+    return <RoleKpiDashboard role={role} />;
+  }
 
   useEffect(() => {
     let active = true;
