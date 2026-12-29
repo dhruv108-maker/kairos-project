@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import json
+from uuid import uuid4
 from typing import Any
+
+from sqlalchemy import select
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from app.api.dependencies import CurrentAccount, DbSession, account_roles
 from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
+from app.models.griffin_workspace import GriffinWorkspaceRecord
 
 router = APIRouter(prefix="/griffin/core", tags=["Griffin Core"])
 
@@ -93,7 +97,15 @@ async def create_workspace(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().create_workspace(title.strip()[:255], user_id=str(account.id))
+        payload = await _client().create_workspace(title.strip()[:255], user_id=str(account.id))
+        record = GriffinWorkspaceRecord(
+            id=str(uuid4()), owner_account_id=account.id,
+            griffin_workspace_id=str(payload["id"]),
+            title=title.strip()[:255] or "New academic evaluation",
+        )
+        db.add(record)
+        await db.commit()
+        return payload
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -109,10 +121,18 @@ async def upload_curriculum(
     await _authorise(account, db)
     filename, content = await _read_pdf(file)
     try:
-        return await _client().upload_curriculum(
+        payload = await _client().upload_curriculum(
             workspace_id, title.strip()[:255] or filename, filename, content,
             user_id=str(account.id),
         )
+        record = await db.scalar(select(GriffinWorkspaceRecord).where(
+            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
+            GriffinWorkspaceRecord.owner_account_id == account.id,
+        ))
+        if record:
+            record.curriculum = {"id": payload.get("id"), "title": payload.get("title") or title, "filename": filename, "total_units": payload.get("total_units"), "total_topics": payload.get("total_topics")}
+            await db.commit()
+        return payload
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -161,6 +181,13 @@ async def upload_reports(
             workspace_id, prepared, student_name=student_name,
             user_id=str(account.id),
         )
+        record = await db.scalar(select(GriffinWorkspaceRecord).where(
+            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
+            GriffinWorkspaceRecord.owner_account_id == account.id,
+        ))
+        if record:
+            record.reports = [{"id": item.get("id"), "filename": item.get("filename"), "student_name": item.get("student_name")} for item in uploaded]
+            await db.commit()
         return {"items": uploaded, "count": len(uploaded)}
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
@@ -181,6 +208,14 @@ async def start_evaluation(
             workspace_id, report_ids, user_id=str(account.id),
         )
         payload["status"] = _normalise_job_status(payload.get("status"))
+        record = await db.scalar(select(GriffinWorkspaceRecord).where(
+            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
+            GriffinWorkspaceRecord.owner_account_id == account.id,
+        ))
+        if record:
+            record.griffin_job_id = str(payload.get("job_id") or "")
+            record.status = payload["status"]
+            await db.commit()
         for job in payload.get("jobs", []):
             if isinstance(job, dict):
                 job["status"] = _normalise_job_status(job.get("status"))
@@ -198,6 +233,13 @@ async def evaluation_status(
         payload = await _client().evaluation_status(job_id, user_id=str(account.id))
         payload["status"] = _normalise_job_status(payload.get("status"))
         payload["current_step"] = payload.get("step")
+        record = await db.scalar(select(GriffinWorkspaceRecord).where(
+            GriffinWorkspaceRecord.griffin_job_id == job_id,
+            GriffinWorkspaceRecord.owner_account_id == account.id,
+        ))
+        if record:
+            record.status = payload["status"]
+            await db.commit()
         return payload
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
@@ -249,7 +291,7 @@ async def evaluation_results(
         report = payload.get("report") if isinstance(payload, dict) else {}
         report = report if isinstance(report, dict) else {}
         metadata = report.get("metadata") if isinstance(report.get("metadata"), dict) else {}
-        return {
+        response = {
             "job_id": job_id,
             "status": _normalise_job_status(payload.get("status") or "complete"),
             "results": [{
@@ -261,5 +303,52 @@ async def evaluation_results(
                 "griffin_result": payload,
             }],
         }
+        record = await db.scalar(select(GriffinWorkspaceRecord).where(
+            GriffinWorkspaceRecord.griffin_job_id == job_id,
+            GriffinWorkspaceRecord.owner_account_id == account.id,
+        ))
+        if record:
+            record.status = response["status"]
+            record.results = response
+            await db.commit()
+        return response
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
+
+
+@router.get("/workspaces")
+async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+    """List persisted Griffin workspace summaries for the signed-in owner."""
+    await _authorise(account, db)
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    query = select(GriffinWorkspaceRecord)
+    if not roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
+        query = query.where(GriffinWorkspaceRecord.owner_account_id == account.id)
+    records = (await db.scalars(query.order_by(GriffinWorkspaceRecord.updated_at.desc()).limit(100))).all()
+    return {"items": [{
+        "id": row.id, "workspace_id": row.griffin_workspace_id, "title": row.title,
+        "status": row.status, "curriculum": row.curriculum, "reports": row.reports,
+        "job_id": row.griffin_job_id, "results": row.results,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    } for row in records]}
+
+
+@router.get("/workspaces/{record_id}")
+async def get_saved_workspace(record_id: str, account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+    """Return one saved workspace to its owner or an authorised reviewer."""
+    await _authorise(account, db)
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    query = select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.id == record_id)
+    if not roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
+        query = query.where(GriffinWorkspaceRecord.owner_account_id == account.id)
+    row = await db.scalar(query)
+    if not row:
+        raise HTTPException(status_code=404, detail="Saved Griffin workspace was not found")
+    return {
+        "id": row.id, "workspace_id": row.griffin_workspace_id, "title": row.title,
+        "status": row.status, "curriculum": row.curriculum, "reports": row.reports,
+        "job_id": row.griffin_job_id, "results": row.results,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
