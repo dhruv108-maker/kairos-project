@@ -63,11 +63,8 @@ const BoxedRegister = () => {
   const [programmeId, setProgrammeId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [verificationSent, setVerificationSent] = useState(false);
   const [activationPending, setActivationPending] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isResending, setIsResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -166,7 +163,6 @@ const BoxedRegister = () => {
     setProgrammeId("");
     setError("");
     setMessage("");
-    setVerificationSent(false);
     setActivationPending(false);
   };
 
@@ -236,9 +232,7 @@ const BoxedRegister = () => {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      setRegisteredEmail(submittedEmail);
       setMessage(result.message);
-      setVerificationSent(result.verification_email_sent);
       setActivationPending(result.activation_pending);
       formElement.reset();
       setShowPassword(false);
@@ -247,23 +241,6 @@ const BoxedRegister = () => {
       setError(err instanceof Error ? err.message : "Registration failed. Please review your details and try again.");
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const resendVerification = async () => {
-    if (!registeredEmail || isResending) return;
-    setError("");
-    setIsResending(true);
-    try {
-      const result = await apiRequest<{ message: string }>("/auth/verification/resend", {
-        method: "POST",
-        body: JSON.stringify({ email: registeredEmail }),
-      });
-      setMessage(result.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to request another verification email.");
-    } finally {
-      setIsResending(false);
     }
   };
 
@@ -281,21 +258,17 @@ const BoxedRegister = () => {
             <CheckCircle2 aria-hidden="true" className="size-6" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-muted-foreground">REGISTRATION RECEIVED</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Check your inbox</h1>
+            <p className="text-sm font-medium text-muted-foreground">REGISTRATION COMPLETE</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Account created</h1>
             <p className="mt-2 break-words text-sm leading-6 text-muted-foreground">{message}</p>
           </div>
           <Alert className="min-w-0">
-            <Mail aria-hidden="true" className="size-4" />
-            <AlertTitle>{verificationSent ? "Verification email sent" : "Email verification may still be needed"}</AlertTitle>
+            <CheckCircle2 aria-hidden="true" className="size-4" />
+            <AlertTitle>{activationPending ? "Institutional approval pending" : "You’re ready to sign in"}</AlertTitle>
             <AlertDescription className="min-w-0 break-words">
-              We’ll send instructions to <span className="break-all font-medium text-foreground">{registeredEmail}</span> when delivery is available. Check your spam folder too.
-              {activationPending ? " Faculty access also requires institutional approval." : ""}
+              {activationPending ? "Your faculty account is created. Sign-in will be available after institutional approval." : "Email verification is temporarily disabled. You can sign in with the account you just created."}
             </AlertDescription>
           </Alert>
-          <Button type="button" variant="outline" className="h-11 w-full whitespace-normal" onClick={resendVerification} disabled={isResending}>
-            {isResending ? "Requesting email…" : "Resend verification email"}
-          </Button>
           <Button type="button" className="h-11 w-full whitespace-normal" onClick={() => navigate("/auth/auth2/login")}>Continue to sign in <ArrowRight aria-hidden="true" className="ml-2 size-4" /></Button>
           <button type="button" onClick={() => { setMessage(""); setError(""); setVerificationSent(false); setActivationPending(false); setEmail(""); setInstitutionId(""); setInstitutionName(""); setVerifiedDomainMatch(false); setInstitutionStatus("idle"); setShowInstitutionPicker(false); }} className="w-full text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
             Register another account
