@@ -1,4 +1,4 @@
-"""Authenticated Kairos proxy for Griffin curriculum and report evaluation."""
+"""Kairos-authenticated proxy for Griffin Academic workspace evaluation."""
 from __future__ import annotations
 
 import json
@@ -38,6 +38,20 @@ def _client() -> GriffinInferenceClient:
         )
     except ValueError as exc:
         raise HTTPException(status_code=503, detail="Griffin integration is not configured") from exc
+
+
+def _normalise_job_status(value: Any) -> str:
+    """Translate Griffin lowercase lifecycle values to Kairos UI statuses."""
+    status = str(value or "queued").strip().lower()
+    return {
+        "queued": "PENDING",
+        "uploaded": "PENDING",
+        "processing": "PROCESSING",
+        "complete": "COMPLETED",
+        "completed": "COMPLETED",
+        "failed": "FAILED",
+        "cancelled": "CANCELLED",
+    }.get(status, status.upper())
 
 
 def _upstream_error(exc: GriffinInferenceError) -> HTTPException:
@@ -164,9 +178,14 @@ async def start_evaluation(
     if not report_ids or len(report_ids) > MAX_REPORT_COUNT:
         raise HTTPException(status_code=422, detail="Select at least one and no more than 30 uploaded reports")
     try:
-        return await _client().start_workspace_evaluation(
+        payload = await _client().start_workspace_evaluation(
             workspace_id, report_ids, user_id=str(account.id),
         )
+        payload["status"] = _normalise_job_status(payload.get("status"))
+        for job in payload.get("jobs", []):
+            if isinstance(job, dict):
+                job["status"] = _normalise_job_status(job.get("status"))
+        return payload
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -177,7 +196,10 @@ async def evaluation_status(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().evaluation_status(job_id, user_id=str(account.id))
+        payload = await _client().evaluation_status(job_id, user_id=str(account.id))
+        payload["status"] = _normalise_job_status(payload.get("status"))
+        payload["current_step"] = payload.get("step")
+        return payload
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
 
@@ -221,6 +243,26 @@ async def evaluation_results(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     try:
-        return await _client().evaluation_results(job_id, user_id=str(account.id))
+        payload = await _client().evaluation_results(job_id, user_id=str(account.id))
+        # Griffin V1 returns one report envelope containing evidence-alignment
+        # rows. Preserve it as one report result instead of inventing scores or
+        # presenting evidence rows as separate student reports.
+        report = payload.get("report") if isinstance(payload, dict) else {}
+        report = report if isinstance(report, dict) else {}
+        metadata = report.get("metadata") if isinstance(report.get("metadata"), dict) else {}
+        return {
+            "job_id": job_id,
+            "status": _normalise_job_status(payload.get("status") or "complete"),
+            "results": [{
+                "id": report.get("id") or job_id,
+                "report_id": report.get("id") or "",
+                "report_name": report.get("name") or "Student report",
+                "student_name": metadata.get("student_name"),
+                "coverage_pct": None,
+                "confidence_score": None,
+                "overall_verdict": "Evidence alignment completed; curriculum coverage is unavailable from Griffin V1.",
+                "griffin_result": payload,
+            }],
+        }
     except GriffinInferenceError as exc:
         raise _upstream_error(exc) from exc
