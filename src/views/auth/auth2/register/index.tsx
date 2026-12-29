@@ -399,7 +399,7 @@ const BoxedRegister = () => {
               {!isSubmitting && <ArrowRight aria-hidden="true" className="ml-2 size-4" />}
             </Button>
             <p className="text-center text-xs leading-5 text-muted-foreground">
-              Email verification is required. Faculty accounts also require institutional approval.
+              Email verification is temporarily disabled. Faculty accounts still require institutional approval.
             </p>
           </form>
         </>
