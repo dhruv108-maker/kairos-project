@@ -1,5 +1,5 @@
 """Policy-driven result assembly and separated approval/publication."""
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 from sqlalchemy import select, func
@@ -57,7 +57,7 @@ class OfficialResultService:
             raise OfficialResultError(409, "Only draft grading policies can be approved")
         item.status = "APPROVED"
         item.approved_by_account_id = actor_id
-        item.approved_at = datetime.now(UTC).replace(tzinfo=None)
+        item.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         AuditService(self.db).record(actor_id, item.institution_id, "grading_policy.approved", "internship_grading_policy", item.id,
             {"version_number": item.version_number})
         await self.db.commit()
@@ -185,7 +185,7 @@ class OfficialResultService:
         old = {"status": item.status, "total_score": str(item.total_score), "final_grade": item.final_grade}
         item.status = "APPROVED"
         item.approved_by_account_id = actor_id
-        item.approved_at = datetime.now(UTC).replace(tzinfo=None)
+        item.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         self.db.add(OfficialInternshipResultHistory(id=str(uuid4()), result_id=item.id, actor_account_id=actor_id,
             action="APPROVED", previous_values=old, new_values={"status": item.status, "total_score": str(item.total_score), "final_grade": item.final_grade}))
         AuditService(self.db).record(actor_id, item.institution_id, "academic_result.approved", "official_internship_result", item.id, {"status": item.status})
@@ -205,7 +205,7 @@ class OfficialResultService:
         old = {"status": item.status, "published_at": item.published_at}
         item.status = "PUBLISHED"
         item.published_by_account_id = actor_id
-        item.published_at = datetime.now(UTC).replace(tzinfo=None)
+        item.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
         self.db.add(OfficialInternshipResultHistory(id=str(uuid4()), result_id=item.id, actor_account_id=actor_id,
             action="PUBLISHED", previous_values=old, new_values={"status": item.status, "published_at": item.published_at.isoformat(), "total_score": str(item.total_score), "final_grade": item.final_grade}))
         AuditService(self.db).record(actor_id, item.institution_id, "academic_result.published", "official_internship_result", item.id, {"status": item.status})
