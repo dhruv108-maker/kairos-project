@@ -200,7 +200,6 @@ export default function GriffinCoreWorkspace() {
     acceptFiles(Array.from(event.dataTransfer.files), kind);
   };
 
-  const totalBytes = reportFiles.reduce((total, file) => total + file.size, curriculumFile?.size ?? 0);
   const canStart = readiness.every((item) => item.done) && Boolean(curriculumFile && reportFiles.length && !busy && phase !== "processing");
 
   const startEvaluation = async () => {
@@ -644,7 +643,7 @@ export default function GriffinCoreWorkspace() {
                               <div className="mt-3 space-y-3 border-t border-slate-900/10 pt-3">
                                 <blockquote className="rounded-lg border-l-2 border-slate-500 bg-white/40 px-3 py-2 text-[13px] leading-6 text-slate-800">{source}</blockquote>
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-                                  {item.status && <Badge variant="outline">{displayText(item.status)} match</Badge>}
+                                  {(typeof item.status === "string" || typeof item.status === "number") && <Badge variant="outline">{displayText(item.status)} match</Badge>}
                                   {asNumber(item.significance) !== null && <span>Significance indicator: {formatPercent(item.significance)}</span>}
                                 </div>
                                 {Object.keys(metrics).length > 0 && (
