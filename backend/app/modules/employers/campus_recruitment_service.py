@@ -1,5 +1,5 @@
 """Campus recruitment use cases and authorization invariants."""
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import select
