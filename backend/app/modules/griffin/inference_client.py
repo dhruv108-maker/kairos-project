@@ -34,8 +34,6 @@ class GriffinInferenceClient:
         accept: str = "application/json", include_api_key: bool = True,
     ) -> dict[str, str]:
         headers = {"Accept": accept}
-        if include_api_key and self.api_key:
-            headers["x-api-key"] = self.api_key
         if user_id:
             headers["X-User-ID"] = user_id
         return headers
