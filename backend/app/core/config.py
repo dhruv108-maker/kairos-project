@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     VPS_STORAGE_PATH: Path = Path("./var/kairos/storage")
     FRONTEND_URL: str = "http://localhost:5173"
 
+    # Enable only after outbound verification email delivery is configured and tested.
+    EMAIL_VERIFICATION_ENABLED: bool = False
+
     RESEND_API_KEY: SecretStr | None = None
     RESEND_FROM_EMAIL: str | None = None
     MAIL_FROM_NAME: str = "Kairos"
