@@ -1,7 +1,7 @@
 """Kairos-side evaluation job tracking, idempotency, and attempt history."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
