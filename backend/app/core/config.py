@@ -68,7 +68,6 @@ class Settings(BaseSettings):
     # Full Griffin Academic API host. Keep separate when inference and evaluation are deployed independently.
     GRIFFIN_EVALUATION_BASE_URL: str | None = None
     GRIFFIN_MODEL_ID: str | None = None
-    GRIFFIN_API_KEY: SecretStr | None = None
     GRIFFIN_CONNECT_TIMEOUT_SECONDS: float = 5.0
     GRIFFIN_READ_TIMEOUT_SECONDS: float = 120.0
     GRIFFIN_MAX_RETRIES: int = 2
