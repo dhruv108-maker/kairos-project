@@ -35,7 +35,11 @@ engine = create_async_engine(
     DATABASE_URL,
     connect_args=connect_args,
     echo=settings.SQL_ECHO,
-    pool_pre_ping=True,
+    # SQLAlchemy's async aiomysql adapter in the currently pinned dependency
+    # set exposes ping(reconnect=...), while the pre-ping dialect calls ping()
+    # without that argument. Disable pre-ping to avoid a TypeError on reused
+    # connections; pool_recycle still limits the lifetime of pooled connections.
+    pool_pre_ping=False,
     pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
     pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
     pool_size=settings.DB_POOL_SIZE,
