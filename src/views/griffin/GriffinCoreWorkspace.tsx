@@ -51,6 +51,8 @@ export default function GriffinCoreWorkspace() {
   const studentOnly = roleSet.has("STUDENT") && !canBatchEvaluate;
   const maxReportsForRole = studentOnly ? 1 : MAX_REPORTS;
   const [title, setTitle] = useState("Academic Curriculum and Report Evaluation");
+  const [activePlacements, setActivePlacements] = useState<Array<{id:string;status:string;start_date?:string|null;end_date?:string|null}>>([]);
+  const [activePlacementId, setActivePlacementId] = useState("");
   const [institution, setInstitution] = useState("");
   const [studentName, setStudentName] = useState("");
   const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
@@ -83,6 +85,18 @@ export default function GriffinCoreWorkspace() {
   useEffect(() => {
     if (studentOnly && account?.full_name) setStudentName(account.full_name);
   }, [studentOnly, account?.full_name]);
+
+  useEffect(() => {
+    if (!studentOnly) return;
+    let active = true;
+    griffinApi.listMyPlacements().then((payload) => {
+      if (!active) return;
+      const confirmed = (payload.items ?? []).filter((item) => item.status === "ACTIVE");
+      setActivePlacements(confirmed);
+      setActivePlacementId((current) => current && confirmed.some((item) => item.id === current) ? current : confirmed[0]?.id ?? "");
+    }).catch(() => { if (active) { setActivePlacements([]); setActivePlacementId(""); } });
+    return () => { active = false; };
+  }, [studentOnly]);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +149,7 @@ export default function GriffinCoreWorkspace() {
 
   const readiness = useMemo(() => [
     { label: "Evaluation details", done: Boolean(title.trim()) },
+    { label: "Confirmed placement", done: !studentOnly || Boolean(activePlacementId) },
     { label: "Curriculum PDF", done: Boolean(curriculum || curriculumFile) },
     { label: "At least one report PDF", done: reports.length > 0 || reportFiles.length > 0 },
     { label: "Griffin Academic API ready", done: connected === true },
@@ -201,7 +216,7 @@ export default function GriffinCoreWorkspace() {
         setPhase("workspace");
         setStep("Creating secure evaluation workspace");
         const workspaceTitle = institution.trim() ? `${title.trim()} · ${institution.trim()}` : title.trim();
-        const created = await griffinApi.createWorkspace(workspaceTitle.slice(0, 255));
+        const created = await griffinApi.createWorkspace(workspaceTitle.slice(0, 255), studentOnly ? activePlacementId : undefined);
         if (!created.id) throw new Error("Griffin did not return a workspace identifier.");
         activeWorkspaceId = created.id;
         setWorkspaceId(created.id);
@@ -301,7 +316,7 @@ export default function GriffinCoreWorkspace() {
         <div className="rounded-[20px] border border-white/70 bg-white/65 p-4 shadow-sm backdrop-blur-xl"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Reports processed</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-slate-950">{savedWorkspaces.reduce((sum, item) => sum + (item.reports?.length ?? 0), 0)}</p><p className="mt-1 text-xs text-slate-600">Across saved Griffin workspaces</p></div>
       </section>
       <section className="rounded-[22px] border border-white/70 bg-white/55 p-4 shadow-sm backdrop-blur-xl"><div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-950">Recent evaluations</h2><p className="text-xs text-slate-600">Saved workspace history and result snapshots.</p></div><Badge variant="secondary">{savedLoading ? "Syncing…" : `${savedWorkspaces.length} saved`}</Badge></div>
-        {savedWorkspaces.length ? <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{savedWorkspaces.slice(0, 6).map((item) => <button key={item.id} type="button" onClick={() => { if (item.results) { setResults(item.results); setJobId(item.job_id ?? null); setPhase(item.status === "COMPLETED" ? "complete" : item.status === "FAILED" ? "error" : "idle"); setTab("results"); } else { setWorkspaceId(item.workspace_id); setTitle(item.title); setTab("setup"); setNotice("This saved workspace has no completed result snapshot yet. Continue its workflow from the setup tab."); } }} className="group rounded-[15px] border border-slate-200/80 bg-white/75 p-3 text-left transition hover:border-blue-300 hover:bg-white hover:shadow-sm"><div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-[13px] font-semibold text-slate-900">{item.title}</span><Badge variant={item.status === "COMPLETED" ? "default" : "secondary"}>{item.status}</Badge></div><p className="mt-2 text-[11px] text-slate-500">{item.reports?.length ?? 0} reports · {item.curriculum?.filename ? String(item.curriculum.filename) : "Curriculum pending"}</p><p className="mt-1 text-[11px] font-medium text-blue-700">{item.results ? "Open saved results →" : "Resume workspace →"}</p></button>)}</div> : <p className="rounded-xl border border-dashed border-slate-200 bg-white/40 px-4 py-5 text-center text-xs text-slate-600">Your saved Griffin evaluations will appear here after you create a workspace.</p>}
+        {savedWorkspaces.length ? <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{savedWorkspaces.slice(0, 6).map((item) => <button key={item.id} type="button" onClick={() => { if (item.results) { setResults(item.results); setJobId(item.job_id ?? null); setPhase(item.status === "COMPLETED" ? "complete" : item.status === "FAILED" ? "error" : "idle"); setTab("results"); } else { setWorkspaceId(item.workspace_id); setTitle(item.title); setActivePlacementId(item.placement_id ?? ""); setTab("setup"); setNotice("This saved workspace has no completed result snapshot yet. Continue its workflow from the setup tab."); } }} className="group rounded-[15px] border border-slate-200/80 bg-white/75 p-3 text-left transition hover:border-blue-300 hover:bg-white hover:shadow-sm"><div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-[13px] font-semibold text-slate-900">{item.title}</span><Badge variant={item.status === "COMPLETED" ? "default" : "secondary"}>{item.status}</Badge></div><p className="mt-2 text-[11px] text-slate-500">{item.reports?.length ?? 0} reports · {item.curriculum?.filename ? String(item.curriculum.filename) : "Curriculum pending"}</p><p className="mt-1 text-[11px] font-medium text-blue-700">{item.results ? "Open saved results →" : "Resume workspace →"}</p></button>)}</div> : <p className="rounded-xl border border-dashed border-slate-200 bg-white/40 px-4 py-5 text-center text-xs text-slate-600">Your saved Griffin evaluations will appear here after you create a workspace.</p>}
       </section>
 
       {connected === false && !apiNoticeDismissed && (
@@ -336,6 +351,7 @@ export default function GriffinCoreWorkspace() {
                 <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-institution" className="text-[13px] font-semibold text-slate-800">Institution / department</label><Input id="griffin-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} maxLength={160} placeholder="University / department" className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
                 <div className="min-w-0 space-y-1.5"><label htmlFor="griffin-student" className="text-[13px] font-semibold text-slate-800">Student name <span className="font-normal text-slate-600">(optional)</span></label><Input id="griffin-student" value={studentOnly ? account?.full_name ?? "" : studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={160} disabled={studentOnly || reportFiles.length > 1} placeholder={reportFiles.length > 1 ? "Identity extracted per report" : "Candidate name"} className="h-10 rounded-[12px] border border-slate-200/80 bg-white/75 text-[14px] text-slate-950 shadow-none focus-visible:ring-4 focus-visible:ring-[#007AFF]/15" /></div>
               </div>
+              {studentOnly && <div className="mt-4 space-y-1.5"><label htmlFor="griffin-placement" className="text-[13px] font-semibold text-slate-800">Confirmed placement <span className="text-rose-600">*</span></label><select id="griffin-placement" value={activePlacementId} onChange={(event) => setActivePlacementId(event.target.value)} disabled={Boolean(workspaceId)} className="h-10 w-full rounded-[12px] border border-slate-200/80 bg-white/75 px-3 text-[14px] text-slate-950"><option value="">Select an active placement</option>{activePlacements.map((item) => <option key={item.id} value={item.id}>{item.id.slice(0, 8)} · {item.start_date || "Start pending"} to {item.end_date || "End pending"}</option>)}</select>{!activePlacements.length && <p className="text-[12px] text-rose-700">No confirmed active placement is available. Your institution must confirm an accepted offer before you can submit a placement-linked report.</p>}</div>}
             </div>
 
             <div className="p-6">

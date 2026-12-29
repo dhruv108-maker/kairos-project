@@ -75,15 +75,13 @@ async def _workspace_for_actor(workspace_id: str, account: CurrentAccount, db: D
         GriffinWorkspaceRecord.griffin_workspace_id == workspace_id))
     if record is None:
         raise HTTPException(status_code=404, detail="Griffin workspace not found")
-    if record.owner_account_id == account.id:
-        return record
     roles = {role.upper() for role in await account_roles(db, account.id)}
-    if "PLATFORM_ADMIN" in roles:
-        return record
     if record.placement_id:
         placement, _ = await _linked_placement_for_actor(record.placement_id, account, db)
         if placement.id == record.placement_id:
             return record
+    elif record.owner_account_id == account.id or "PLATFORM_ADMIN" in roles:
+        return record
     raise HTTPException(status_code=404, detail="Griffin workspace not found")
 
 
@@ -158,6 +156,9 @@ async def create_workspace(
 ) -> dict[str, Any]:
     await _authorise(account, db)
     placement = student = None
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if "STUDENT" in roles and placement_id is None:
+        raise HTTPException(status_code=422, detail="Student report evaluations must be linked to an active confirmed placement")
     if placement_id:
         placement, student = await _linked_placement_for_actor(placement_id, account, db)
     try:
@@ -194,10 +195,7 @@ async def upload_curriculum(
             workspace_id, title.strip()[:255] or filename, filename, content,
             user_id=str(account.id),
         )
-        record = await db.scalar(select(GriffinWorkspaceRecord).where(
-            GriffinWorkspaceRecord.griffin_workspace_id == workspace_id,
-            GriffinWorkspaceRecord.owner_account_id == account.id,
-        ))
+        record = await _workspace_for_actor(workspace_id, account, db)
         if record:
             record.curriculum = {"id": payload.get("id"), "title": payload.get("title") or title, "filename": filename, "total_units": payload.get("total_units"), "total_topics": payload.get("total_topics")}
             await db.commit()
@@ -233,9 +231,8 @@ async def upload_reports(
         if len(files) > 1:
             raise HTTPException(status_code=403, detail="Student accounts can submit only their own report")
         student_name = account.full_name
-        # Unlinked standalone Core uploads remain supported, but never sync to a student profile.
-        if record.linkage_status == "LINKED" and record.student_profile_id is None:
-            raise HTTPException(status_code=409, detail="Linked workspace is missing its student profile")
+        if record.linkage_status != "LINKED" or record.student_profile_id is None:
+            raise HTTPException(status_code=409, detail="Student report uploads require a confirmed placement link")
     elif len(files) > 1:
         # Let Griffin identify each candidate independently in a batch.
         student_name = None
@@ -421,6 +418,28 @@ async def evaluation_results(
         raise _upstream_error(exc) from exc
 
 
+
+@router.get("/profile-assessments/me")
+async def my_griffin_profile_assessments(account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if "STUDENT" not in roles:
+        raise HTTPException(status_code=403, detail="Student profile access required")
+    profile = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == account.id))
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+    rows = (await db.scalars(
+        select(StudentGriffinAssessment)
+        .where(StudentGriffinAssessment.student_profile_id == profile.id)
+        .order_by(StudentGriffinAssessment.created_at.desc())
+    )).all()
+    return {"items": [{
+        "id": item.id, "placement_id": item.placement_id, "griffin_job_id": item.griffin_job_id,
+        "overall_score": float(item.overall_score) if item.overall_score is not None else None,
+        "feedback": item.feedback, "competency_tags": item.competency_tags or [],
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+    } for item in rows]}
+
+
 @router.get("/workspaces")
 async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[str, Any]:
     """List persisted Griffin workspace summaries for the signed-in owner."""
@@ -429,10 +448,20 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
     query = select(GriffinWorkspaceRecord)
     if not roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
         query = query.where(GriffinWorkspaceRecord.owner_account_id == account.id)
-    records = (await db.scalars(query.order_by(GriffinWorkspaceRecord.updated_at.desc()).limit(100))).all()
+    candidates = (await db.scalars(query.order_by(GriffinWorkspaceRecord.updated_at.desc()).limit(500))).all()
+    records = []
+    for candidate in candidates:
+        try:
+            await _workspace_for_actor(candidate.griffin_workspace_id, account, db)
+            records.append(candidate)
+        except HTTPException:
+            continue
+        if len(records) >= 100:
+            break
     return {"items": [{
         "id": row.id, "workspace_id": row.griffin_workspace_id, "title": row.title,
         "status": row.status, "curriculum": row.curriculum, "reports": row.reports,
+        "placement_id": row.placement_id, "linkage_status": row.linkage_status,
         "job_id": row.griffin_job_id, "results": row.results,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
@@ -443,13 +472,10 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
 async def get_saved_workspace(record_id: str, account: CurrentAccount, db: DbSession) -> dict[str, Any]:
     """Return one saved workspace to its owner or an authorised reviewer."""
     await _authorise(account, db)
-    roles = {role.upper() for role in await account_roles(db, account.id)}
-    query = select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.id == record_id)
-    if not roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
-        query = query.where(GriffinWorkspaceRecord.owner_account_id == account.id)
-    row = await db.scalar(query)
+    row = await db.scalar(select(GriffinWorkspaceRecord).where(GriffinWorkspaceRecord.id == record_id))
     if not row:
         raise HTTPException(status_code=404, detail="Saved Griffin workspace was not found")
+    await _workspace_for_actor(row.griffin_workspace_id, account, db)
     return {
         "id": row.id, "workspace_id": row.griffin_workspace_id, "title": row.title,
         "status": row.status, "curriculum": row.curriculum, "reports": row.reports,

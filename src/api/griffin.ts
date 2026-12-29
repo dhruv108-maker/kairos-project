@@ -27,6 +27,8 @@ export interface GriffinSavedWorkspace {
   reports?: Array<Record<string, unknown>> | null;
   job_id?: string | null;
   results?: GriffinResultsResponse | null;
+  placement_id?: string | null;
+  linkage_status?: "LINKED" | "UNLINKED" | string;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -117,9 +119,12 @@ export const griffinApi = {
     }),
   listSavedWorkspaces: () => griffinFetch<{ items: GriffinSavedWorkspace[] }>("/griffin/core/workspaces"),
   getSavedWorkspace: (id: string) => griffinFetch<GriffinSavedWorkspace>(`/griffin/core/workspaces/${encodeURIComponent(id)}`),
-  createWorkspace: (title: string) => {
+  listMyPlacements: () => apiRequest<{ items: Array<{ id: string; status: string; start_date?: string | null; end_date?: string | null }> }>("/internships/placements/me"),
+  listMyProfileAssessments: () => griffinFetch<{ items: Array<{ id: string; placement_id: string; griffin_job_id: string; overall_score: number | null; feedback: string | null; competency_tags: unknown[]; created_at: string | null }> }>("/griffin/core/profile-assessments/me"),
+  createWorkspace: (title: string, placementId?: string) => {
     const form = new FormData();
     form.append("title", title);
+    if (placementId) form.append("placement_id", placementId);
     return griffinFetch<GriffinWorkspaceResponse>("/griffin/core/workspaces", { method: "POST", body: form });
   },
   uploadCurriculum: (workspaceId: string, file: File, title: string) => {
