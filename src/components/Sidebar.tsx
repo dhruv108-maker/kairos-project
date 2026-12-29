@@ -33,7 +33,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
       {mobile&&<button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/62 text-slate-800"><X className="size-4"/></button>}
     </header>
     <nav aria-label="Primary navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
-      {groups.map(group=><section key={group.heading}><h2 className="mb-2 px-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map(item=><li key={item.label}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
+      {groups.map((group, groupIndex)=><section key={group.heading} className="animate-fade-up" style={{"--stagger": groupIndex + 1} as React.CSSProperties}><h2 className="mb-2 px-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-slate-700/80">{group.heading}</h2><ul className="space-y-1">{group.items.map(item=><li key={item.label}><SidebarLink item={item} onNavigate={onNavigate}/></li>)}</ul></section>)}
     </nav>
     <footer className="m-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-white/30 bg-transparent p-3">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-white">{initials}</span>
@@ -43,7 +43,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
   </aside>;
 }
 
-export function DesktopSidebar(){return <div className="hidden h-[calc(100vh-2.5rem)] shrink-0 animate-fade-in-up md:sticky md:top-5 md:block"><SidebarBody/></div>;}
+export function DesktopSidebar(){return <div className="hidden h-[calc(100vh-2.5rem)] shrink-0 animate-fade-up md:sticky md:top-5 md:block" style={{"--stagger": 0} as React.CSSProperties}><SidebarBody/></div>;}
 export function MobileSidebar(){const[open,setOpen]=useState(false);return <><button type="button" onClick={()=>setOpen(true)} aria-label="Open navigation" className="fixed left-3 top-3 z-40 flex size-9 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 shadow-sm backdrop-blur-2xl md:hidden"><Menu className="size-4"/></button>{open&&<div className="fixed inset-0 z-50 md:hidden"><button type="button" aria-label="Close navigation overlay" onClick={()=>setOpen(false)} className="absolute inset-0 bg-slate-950/45"/><div className="absolute inset-y-3 left-3"><SidebarBody mobile onNavigate={()=>setOpen(false)}/></div></div>}</>;}
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
@@ -53,7 +53,7 @@ export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{c
     <div className="flex min-h-screen gap-4 p-3 md:p-5">
       <DesktopSidebar/>
       <MobileSidebar/>
-      <div className="min-w-0 flex-1 animate-fade-in-up delay-75">{children}</div>
+      <div className="min-w-0 flex-1 ">{children}</div>
     </div>
   </div>;
 }
