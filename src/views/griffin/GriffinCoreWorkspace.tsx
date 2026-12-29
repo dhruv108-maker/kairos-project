@@ -347,7 +347,7 @@ export default function GriffinCoreWorkspace() {
                 <div className="flex items-center gap-3"><span className="text-[12px] font-bold tracking-[0.12em] text-slate-500">02</span><div><h2 className="text-[17px] font-semibold text-slate-950">Institutional curriculum</h2><p className="text-[13px] text-slate-700">One authoritative curriculum or syllabus anchors the evaluation.</p></div></div>
                 <span className="rounded-full border border-slate-300/80 bg-white/65 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Required</span>
               </div>
-              <input ref={curriculumInput} type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onCurriculumChange} />
+              <input id="griffin-curriculum-file" ref={curriculumInput} type="file" accept=".pdf,application/pdf" className="sr-only" onChange={onCurriculumChange} />
               {curriculum ? (
                 <div className="flex min-h-14 items-center gap-3 rounded-[14px] border border-emerald-500/30 bg-emerald-50/75 px-3 py-2">
                   <FileText className="size-5 shrink-0 text-emerald-700" />
@@ -364,7 +364,7 @@ export default function GriffinCoreWorkspace() {
                   <Button size="icon" variant="ghost" aria-label="Remove curriculum" disabled={busy || Boolean(workspaceId)} onClick={() => setCurriculumFile(null)}><X className="size-4" /></Button>
                 </div>
               ) : (
-                <label onDragEnter={(event) => { event.preventDefault(); setDragTarget("curriculum"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "curriculum")} className={"ios-dropzone flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-[16px] px-4 text-center " + (dragTarget === "curriculum" ? "border-[#007AFF] bg-white/70" : "border-slate-400/60 bg-white/45 hover:border-[#007AFF] hover:bg-white/70")}>
+                <label htmlFor="griffin-curriculum-file" onDragEnter={(event) => { event.preventDefault(); setDragTarget("curriculum"); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { event.preventDefault(); setDragTarget(null); }} onDrop={(event) => onDrop(event, "curriculum")} className={"ios-dropzone flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-[16px] px-4 text-center " + (dragTarget === "curriculum" ? "border-[#007AFF] bg-white/70" : "border-slate-400/60 bg-white/45 hover:border-[#007AFF] hover:bg-white/70")}>
                   <UploadCloud className="size-5 shrink-0 text-slate-700" /><span className="text-[13px] font-medium text-slate-800">Drop curriculum PDF or browse <span className="font-normal text-slate-600">· PDF only, max 25 MB</span></span>
                 </label>
               )}
