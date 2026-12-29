@@ -1,5 +1,5 @@
 """Institution invitation lifecycle with hashed, expiring, single-use tokens."""
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import hmac
 import secrets
@@ -32,7 +32,7 @@ class InstitutionInvitationService:
             raise InvitationWorkflowError(422, "Institution administrators may invite FACULTY or MEMBER roles only")
         normalized_email = email.strip().lower()
         institution = await self.db.get(Institution, institution_id)
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         result = await self.db.execute(select(InstitutionInvitation).where(
             InstitutionInvitation.institution_id == institution_id,
             InstitutionInvitation.email == normalized_email,
@@ -53,7 +53,7 @@ class InstitutionInvitationService:
         try:
             await send_institution_invitation_email(normalized_email, institution.name, role, raw_token)
         except Exception:
-            item.revoked_at = datetime.now(UTC).replace(tzinfo=None)
+            item.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.commit()
             return item, False
         return item, True
@@ -72,7 +72,7 @@ class InstitutionInvitationService:
             raise InvitationWorkflowError(404, "Invitation not found in this institution")
         if item.accepted_at is not None:
             raise InvitationWorkflowError(409, "An accepted invitation cannot be revoked")
-        item.revoked_at = datetime.now(UTC).replace(tzinfo=None)
+        item.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
         AuditService(self.db).record(actor_id, institution_id, "institution.invitation_revoked",
             "institution_invitation", item.id, {"email": item.email})
         await self.db.commit()
@@ -84,7 +84,7 @@ class InstitutionInvitationService:
         digest = hash_token(raw_token)
         result = await self.db.execute(select(InstitutionInvitation).where(InstitutionInvitation.token_hash == digest))
         item = result.scalar_one_or_none()
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         if item is None or item.accepted_at is not None or item.revoked_at is not None or item.expires_at <= now:
             raise InvitationWorkflowError(400, "Invitation token is invalid, expired, or already used")
         if account.email.strip().lower() != item.email or not hmac.compare_digest(item.token_hash, digest):
