@@ -16,7 +16,7 @@ def _client() -> GriffinInferenceClient:
     if not settings.GRIFFIN_BASE_URL:
         raise HTTPException(status_code=503, detail="Griffin integration URL is not configured")
     try:
-        return GriffinInferenceClient(settings.GRIFFIN_BASE_URL, settings.GRIFFIN_API_KEY,
+        return GriffinInferenceClient(settings.GRIFFIN_BASE_URL,
             connect_timeout=settings.GRIFFIN_CONNECT_TIMEOUT_SECONDS,
             read_timeout=settings.GRIFFIN_READ_TIMEOUT_SECONDS)
     except ValueError as exc:
