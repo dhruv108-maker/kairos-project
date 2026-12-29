@@ -24,7 +24,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
   const name=account?.full_name?.trim()||"Student account"; const email=account?.email||"";
   const initials=name.split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"ST";
   const signOut=()=>{logout();onNavigate?.();navigate("/auth/auth2/login",{replace:true});};
-  return <aside className="apple-glass flex h-full w-64 shrink-0 flex-col liquid-glass liquid-glass-sidebar rounded-[24px] text-slate-950">
+  return <aside className="apple-glass liquid-glass-shell flex h-full w-64 shrink-0 flex-col liquid-glass liquid-glass-sidebar rounded-[24px] text-slate-950">
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/30 px-4">
       <Link to="/overview" onClick={onNavigate} aria-label="Kairos workspace home" className="flex min-w-0 items-center gap-2.5">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">K</span>
