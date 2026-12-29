@@ -1,14 +1,8 @@
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes kairosFadeUp {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-
-.animate-fade-in-up { animation: fadeInUp .55s cubic-bezier(.16,1,.3,1) both; }
-.delay-0 { animation-delay: 0ms; }
-.delay-75 { animation-delay: 75ms; }
-.delay-150 { animation-delay: 150ms; }
-.delay-225 { animation-delay: 225ms; }
-.delay-300 { animation-delay: 300ms; }
+.animate-fade-up, .animate-fade-in-up { animation: kairosFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--stagger, 0) * 75ms); }
 
 :root {
   --kairos-apple-blue: #007AFF;
@@ -72,9 +66,6 @@ body {
   border: 1px solid rgba(255,255,255,.55) !important;
   background: rgba(255,255,255,.2) !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up, .liquid-glass { animation: none !important; transition: none !important; }
-}
 
 
 /* Kairos iOS-wide design language */
@@ -105,7 +96,6 @@ body {
   -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
   backdrop-filter: blur(32px) saturate(180%) !important;
   color: #020617;
-  animation: iosFadeUp .5s cubic-bezier(.22,1,.36,1) both;
 }
 [data-slot="card-title"] { color: #020617; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
 [data-slot="card-description"] { color: #334155; font-size: 14px; line-height: 1.65; }
@@ -156,8 +146,6 @@ body {
 [data-slot="badge"] { min-height: 24px; font-size: 12px !important; padding: 3px 10px !important; }
 .ios-warning-callout { background: rgba(255,251,235,.88) !important; border: 1px solid rgba(252,211,77,.85) !important; color: #451a03 !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 .ios-error-callout { background: rgba(255,241,242,.9) !important; border: 1px solid rgba(253,164,175,.85) !important; color: #4c0519 !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-.ios-fade-up { animation: iosFadeUp .5s cubic-bezier(.22,1,.36,1) both; }
-@keyframes iosFadeUp { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .ios-interactive { transition: transform 200ms ease-out, background-color 200ms ease-out, box-shadow 200ms ease-out; }
 .ios-interactive:hover { transform: translateY(-2px); }
 .ios-interactive:active { transform: scale(.985); }
@@ -250,24 +238,6 @@ body { font-size: 15px; }
   box-shadow: 0 12px 34px rgba(15,23,42,.10), 0 2px 8px rgba(15,23,42,.035), inset 0 1px 0 rgba(255,255,255,.96) !important;
   -webkit-backdrop-filter: blur(38px) saturate(165%) !important;
   backdrop-filter: blur(38px) saturate(165%) !important;
-  animation: kairosCardReveal .72s cubic-bezier(.22,1,.36,1) both !important;
-}
-#root [data-slot="card"]:nth-child(1) { animation-delay: 60ms !important; }
-#root [data-slot="card"]:nth-child(2) { animation-delay: 140ms !important; }
-#root [data-slot="card"]:nth-child(3) { animation-delay: 220ms !important; }
-#root [data-slot="card"]:nth-child(4) { animation-delay: 300ms !important; }
-#root [data-slot="card"]:nth-child(5) { animation-delay: 380ms !important; }
-#root [data-slot="card"]:nth-child(6) { animation-delay: 460ms !important; }
-#root [data-slot="card"]:nth-child(7) { animation-delay: 540ms !important; }
-#root [data-slot="card"]:nth-child(8) { animation-delay: 620ms !important; }
-#root [data-slot="card"]:nth-child(n+9) { animation-delay: 700ms !important; }
-
-@keyframes kairosCardReveal {
-  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.992); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #root [data-slot="card"] { animation: none !important; }
 }
 
 
@@ -373,4 +343,10 @@ body { font-size: 15px; }
   outline: none;
   border-color: #007AFF !important;
   box-shadow: 0 0 0 4px rgba(0,122,255,.15) !important;
+}
+
+.animate-fade-up { animation-name: kairosFadeUp; animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; animation-delay: calc(var(--stagger, 0) * 75ms); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-fade-in-up, .ios-fade-up, #root [data-slot="card"] { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .liquid-glass, .ios-liquid-glass, .ios-interactive, .ios-dropzone { transition: none !important; }
 }
