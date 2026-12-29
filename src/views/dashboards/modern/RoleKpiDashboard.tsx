@@ -93,8 +93,8 @@ function StatusChart({ title, description, rows, statuses }: {
 function ActivityChart({ title, description, rows }: { title: string; description: string; rows: WorkLog[] | null }) {
   const liveData = useMemo(() => monthSeries(rows ?? []), [rows]);
   const previewData = [{ label: "Jul", value: 12 }, { label: "Aug", value: 18 }, { label: "Sep", value: 24 }, { label: "Oct", value: 31 }, { label: "Nov", value: 38 }, { label: "Dec", value: 46 }];
-  const preview = rows !== null && rows.length === 0;
-  const data = liveData.some((point) => point.value > 0) ? liveData : previewData;
+  const preview = rows !== null && !liveData.some((point) => point.value > 0);
+  const data = preview ? previewData : liveData;
   const config = { value: { label: "Work logs", color: "var(--chart-2)" } } satisfies ChartConfig;
   return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
