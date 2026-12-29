@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { Bell, Search, ChevronRight } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "@/context/auth/AuthContext";
+import ProfileAvatar from "@/components/ProfileAvatar";
 
 const routeTitles:Record<string,string[]>={"/student/profile":["Account","Student Profile"],"/overview":["Workspace","Overview"],"/":["Workspace","Overview"],"/griffin/core":["Intelligence","Griffin AI"],"/jobs":["Workspace","Jobs Hub"],"/settings":["Account","Settings"],"/internships/during":["Workspace","Internship Workspace"]};
 
@@ -14,7 +15,7 @@ export default function Topbar(){
     <div className="flex shrink-0 items-center gap-2">
       <label className="hidden h-10 w-64 items-center gap-2 rounded-lg border border-white/60 bg-white/40 px-3 text-slate-800 md:flex"><Search className="size-3.5 shrink-0"/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search Kairos" placeholder="Search workspace" className="min-w-0 flex-1 bg-transparent text-[14px] text-slate-800 outline-none placeholder:text-slate-600"/><kbd className="rounded border border-white/50 bg-white/30 px-1.5 py-0.5 text-[10px] text-slate-700">⌘K</kbd></label>
       <button type="button" aria-label="Notifications" className="flex size-8 items-center justify-center rounded-lg border border-white/60 bg-white/40 text-slate-900 hover:bg-white/50"><Bell className="size-4"/></button>
-      <Link to="/pages/user-profile" aria-label="Open account profile" className="flex size-8 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-semibold text-white">{initials}</Link>
+      <Link to="/student/profile" aria-label="Open account profile" className="block size-8 overflow-hidden rounded-full"><ProfileAvatar name={account?.full_name} className="size-8" textClassName="text-[11px]"/></Link>
     </div>
   </header>;
 }
