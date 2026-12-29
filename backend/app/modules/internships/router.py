@@ -600,7 +600,7 @@ async def submit_work_log(work_log_id: str, account: CurrentAccount, db: DbSessi
     if row.status != "DRAFT":
         raise HTTPException(status_code=409, detail="Only a draft work log can be submitted")
     placement = await db.get(InternshipPlacement, row.placement_id)
-    if placement is None or placement.status != "ONGOING":
+    if placement is None or placement.status not in {"ACTIVE", "ONGOING"}:
         raise HTTPException(status_code=409, detail="Work logs require an ongoing placement")
     row.status = "SUBMITTED"
     await db.commit()
