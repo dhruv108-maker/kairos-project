@@ -15,6 +15,7 @@ import {
   type GriffinEvaluationEvent,
   type GriffinReportResponse,
   type GriffinResultsResponse,
+  type GriffinSavedWorkspace,
 } from "@/api/griffin";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -66,6 +67,8 @@ export default function GriffinCoreWorkspace() {
   const [reports, setReports] = useState<GriffinReportResponse[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
   const [results, setResults] = useState<GriffinResultsResponse | null>(null);
+  const [savedWorkspaces, setSavedWorkspaces] = useState<GriffinSavedWorkspace[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [connected, setConnected] = useState<boolean | null>(null);
   const [events, setEvents] = useState<GriffinEvaluationEvent[]>([]);
@@ -80,6 +83,13 @@ export default function GriffinCoreWorkspace() {
   useEffect(() => {
     if (studentOnly && account?.full_name) setStudentName(account.full_name);
   }, [studentOnly, account?.full_name]);
+
+  useEffect(() => {
+    let active = true;
+    setSavedLoading(true);
+    griffinApi.listSavedWorkspaces().then((payload) => { if (active) setSavedWorkspaces(payload.items ?? []); }).catch(() => { if (active) setSavedWorkspaces([]); }).finally(() => { if (active) setSavedLoading(false); });
+    return () => { active = false; };
+  }, [phase]);
 
   useEffect(() => {
     let active = true;
@@ -284,6 +294,15 @@ export default function GriffinCoreWorkspace() {
         <h1 className="text-[28px] font-bold tracking-[-0.03em] text-slate-950">Curriculum & Report Evaluation</h1>
         <p className="text-[15px] text-slate-800">Prepare an evidence-grounded academic review using an institutional curriculum and student reports.</p>
       </header>
+
+      <section className="grid gap-3 sm:grid-cols-3" aria-label="Griffin workspace overview">
+        <div className="rounded-[20px] border border-white/70 bg-white/65 p-4 shadow-sm backdrop-blur-xl"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Saved workspaces</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-slate-950">{savedWorkspaces.length}</p><p className="mt-1 text-xs text-slate-600">Persisted in your Kairos account</p></div>
+        <div className="rounded-[20px] border border-white/70 bg-white/65 p-4 shadow-sm backdrop-blur-xl"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Completed evaluations</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-slate-950">{savedWorkspaces.filter((item) => item.status === "COMPLETED").length}</p><p className="mt-1 text-xs text-slate-600">Results available to authorised reviewers</p></div>
+        <div className="rounded-[20px] border border-white/70 bg-white/65 p-4 shadow-sm backdrop-blur-xl"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Reports processed</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-slate-950">{savedWorkspaces.reduce((sum, item) => sum + (item.reports?.length ?? 0), 0)}</p><p className="mt-1 text-xs text-slate-600">Across saved Griffin workspaces</p></div>
+      </section>
+      <section className="rounded-[22px] border border-white/70 bg-white/55 p-4 shadow-sm backdrop-blur-xl"><div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-950">Recent evaluations</h2><p className="text-xs text-slate-600">Saved workspace history and result snapshots.</p></div><Badge variant="secondary">{savedLoading ? "Syncing…" : `${savedWorkspaces.length} saved`}</Badge></div>
+        {savedWorkspaces.length ? <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{savedWorkspaces.slice(0, 6).map((item) => <button key={item.id} type="button" onClick={() => { if (item.results) { setResults(item.results); setJobId(item.job_id ?? null); setPhase(item.status === "COMPLETED" ? "complete" : item.status === "FAILED" ? "error" : "idle"); setTab("results"); } else { setWorkspaceId(item.workspace_id); setTitle(item.title); setTab("setup"); setNotice("This saved workspace has no completed result snapshot yet. Continue its workflow from the setup tab."); } }} className="group rounded-[15px] border border-slate-200/80 bg-white/75 p-3 text-left transition hover:border-blue-300 hover:bg-white hover:shadow-sm"><div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-[13px] font-semibold text-slate-900">{item.title}</span><Badge variant={item.status === "COMPLETED" ? "default" : "secondary"}>{item.status}</Badge></div><p className="mt-2 text-[11px] text-slate-500">{item.reports?.length ?? 0} reports · {item.curriculum?.filename ? String(item.curriculum.filename) : "Curriculum pending"}</p><p className="mt-1 text-[11px] font-medium text-blue-700">{item.results ? "Open saved results →" : "Resume workspace →"}</p></button>)}</div> : <p className="rounded-xl border border-dashed border-slate-200 bg-white/40 px-4 py-5 text-center text-xs text-slate-600">Your saved Griffin evaluations will appear here after you create a workspace.</p>}
+      </section>
 
       {connected === false && !apiNoticeDismissed && (
         <div role="status" className="rounded-[16px] border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-amber-950 backdrop-blur-2xl">
@@ -539,8 +558,8 @@ export default function GriffinCoreWorkspace() {
                       <div className="rounded-[16px] border border-white/65 bg-white/30 p-4">
                         <div className="mb-3 flex items-center gap-2"><PieChart className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Evidence mapping distribution</h3></div>
                         <div className="flex flex-wrap items-center gap-5">
-                          <div className="size-32 shrink-0 rounded-full" role="img" aria-label={`${mappedCount} mapped and ${unmappedCount} unmatched evidence spans`} style={{ background: `conic-gradient(#16a34a 0% ${evidence.length ? mappedCount / evidence.length * 100 : 0}%, #e2e8f0 ${evidence.length ? mappedCount / evidence.length * 100 : 0}% 100%)` }}>
-                            <div className="m-4 flex size-24 items-center justify-center rounded-full bg-white/95 text-center"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{evidence.length ? Math.round(mappedCount / evidence.length * 100) : 0}%</p><p className="text-[10px] text-slate-600">mapped</p></div></div>
+                          <div className="size-40 shrink-0 rounded-full shadow-inner ring-4 ring-white/70" role="img" aria-label={`${mappedCount} mapped and ${unmappedCount} unmatched evidence spans`} style={{ background: `conic-gradient(#16a34a 0% ${evidence.length ? mappedCount / evidence.length * 100 : 0}%, #e2e8f0 ${evidence.length ? mappedCount / evidence.length * 100 : 0}% 100%)` }}>
+                            <div className="m-5 flex size-30 items-center justify-center rounded-full bg-white/95 text-center shadow-sm"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{evidence.length ? Math.round(mappedCount / evidence.length * 100) : 0}%</p><p className="text-[10px] text-slate-600">mapped</p></div></div>
                           </div>
                           <div className="space-y-2 text-xs text-slate-700"><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-green-600" />Mapped <strong className="tabular-nums text-slate-950">{mappedCount}</strong></p><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-slate-200" />Unmatched <strong className="tabular-nums text-slate-950">{unmappedCount}</strong></p><p className="text-[11px] text-slate-500">Based on evidence spans with at least one returned curriculum match.</p></div>
                         </div>
