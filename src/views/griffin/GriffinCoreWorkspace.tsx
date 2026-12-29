@@ -455,7 +455,7 @@ export default function GriffinCoreWorkspace() {
                 <Card><CardContent className="pt-5"><p className="text-[13px] text-slate-700">Model confidence</p><p className="mt-1 text-3xl font-semibold tabular-nums">{confidence === null ? "N/A" : `${(confidence <= 1 ? confidence * 100 : confidence).toFixed(1)}%`}</p></CardContent></Card>
                 <Card><CardContent className="pt-5"><p className="text-[13px] text-slate-700">Reports evaluated</p><p className="mt-1 text-3xl font-semibold tabular-nums">{resultRows.length}</p></CardContent></Card>
               </div>
-              {resultRows.map((result) => {
+              {resultRows.map((result, resultIndex) => {
                 const payload = readObject(result.griffin_result);
                 const unitMapping = Array.isArray(payload.curriculum_mapping) ? payload.curriculum_mapping as GriffinUnitMapping[] : [];
                 const topicMapping = Array.isArray(payload.topic_mapping) ? payload.topic_mapping as GriffinTopicMapping[] : [];
@@ -476,7 +476,7 @@ export default function GriffinCoreWorkspace() {
                   { heading: "Strongest evidence", items: strongestEvidence },
                   { heading: "Evidence requiring review", items: weakestEvidence },
                 ];
-                return <Card key={result.id} className="animate-fade-up" style={{"--stagger": 8 + index} as CSSProperties}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{result.report_name || "Student report"}</CardTitle><CardDescription>{result.student_name || "Student candidate"} · {result.overall_verdict || "Griffin evaluation"}</CardDescription></div><Badge variant="outline">{asNumber(result.coverage_pct) === null ? "Coverage unavailable" : `${Number(result.coverage_pct).toFixed(1)}% coverage`}</Badge></div></CardHeader><CardContent className="space-y-4">
+                return <Card key={result.id} className="animate-fade-up" style={{"--stagger": 8 + resultIndex} as CSSProperties}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{result.report_name || "Student report"}</CardTitle><CardDescription>{result.student_name || "Student candidate"} · {result.overall_verdict || "Griffin evaluation"}</CardDescription></div><Badge variant="outline">{asNumber(result.coverage_pct) === null ? "Coverage unavailable" : `${Number(result.coverage_pct).toFixed(1)}% coverage`}</Badge></div></CardHeader><CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Covered topics</p><p className="text-xl font-semibold">{covered.length || "N/A"}</p></div><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Partial coverage</p><p className="text-xl font-semibold">{partial.length || "N/A"}</p></div><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Uncovered topics</p><p className="text-xl font-semibold">{missing.length || "N/A"}</p></div></div>
                   {Object.keys(depth).length > 0 && <div className="grid gap-3 sm:grid-cols-4">
                     {[
