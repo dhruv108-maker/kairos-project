@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import timezone, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -34,7 +34,7 @@ def hash_token(token: str) -> str:
 
 
 def create_token(subject: str, purpose: str, expires_delta: timedelta, token_version: int | None = None) -> str:
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     claims: dict[str, Any] = {
         "sub": subject,
         "purpose": purpose,
