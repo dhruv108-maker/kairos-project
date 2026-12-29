@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type DragEvent } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, Clock3, FileText,
-  FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, UploadCloud, X,
+  FolderKanban, LoaderCircle, RefreshCw, ShieldCheck, UploadCloud, X, Copy, Check, BarChart3, PieChart,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,7 @@ export default function GriffinCoreWorkspace() {
   const [apiDetailsOpen, setApiDetailsOpen] = useState(false);
   const [apiNoticeDismissed, setApiNoticeDismissed] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
+  const [alignmentCopied, setAlignmentCopied] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const curriculumInput = useRef<HTMLInputElement>(null);
   const reportsInput = useRef<HTMLInputElement>(null);
@@ -456,6 +457,42 @@ export default function GriffinCoreWorkspace() {
             const reportTitle = displayText(metadata.title) !== "Not provided"
               ? displayText(metadata.title)
               : result.report_name || "Student report";
+            const subjectGroups = new Map<string, { topics: Set<string>; scores: number[] }>();
+            for (const item of evidence) {
+              const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+              for (const match of matches) {
+                const subject = displayText(match.subject);
+                if (subject === "Not provided") continue;
+                const topic = displayText(match.topic);
+                const group = subjectGroups.get(subject) ?? { topics: new Set<string>(), scores: [] };
+                if (topic !== "Not provided") group.topics.add(topic);
+                const score = asNumber(match.alignment_score);
+                if (score !== null) group.scores.push(score <= 1 ? score * 100 : score);
+                subjectGroups.set(subject, group);
+              }
+            }
+            const alignmentRows = Array.from(subjectGroups.entries()).map(([subject, group], index) => ({
+              srno: index + 1,
+              subject,
+              topics: Array.from(group.topics),
+              percentage: group.scores.length ? group.scores.reduce((sum, score) => sum + score, 0) / group.scores.length : null,
+            }));
+            const mappedCount = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0).length;
+            const unmappedCount = Math.max(0, evidence.length - mappedCount);
+            const chartPercent = (value: number | null) => value === null ? 0 : Math.max(0, Math.min(100, value));
+            const copyAlignmentTable = async () => {
+              const rows = [
+                ["Sr. No.", "Subject", "Topics", "Percentage mapped"],
+                ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage === null ? "Not provided" : row.percentage.toFixed(1) + "%"]),
+              ];
+              try {
+                await navigator.clipboard.writeText(rows.map((row) => row.map((cell) => cell.replace(/\\t/g, " ").replace(/\\n/g, " ")).join("\\t")).join("\\n"));
+                setAlignmentCopied(true);
+                window.setTimeout(() => setAlignmentCopied(false), 2200);
+              } catch {
+                setNotice("Clipboard access was blocked. Select and copy the alignment table manually.");
+              }
+            };
             return (
               <Card key={String(result.id ?? resultIndex)} className="animate-fade-up">
                 <CardHeader>
@@ -492,6 +529,50 @@ export default function GriffinCoreWorkspace() {
                     <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Selected parser</p><p className="mt-1 text-sm font-semibold break-words">{displayText(selection.selected_parser || parser.parser)}</p></div>
                     <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Report text</p><p className="mt-1 text-sm font-semibold">{asNumber(report.sentence_count) ?? 0} sentences · {asNumber(report.token_count) ?? 0} tokens</p></div>
                   </div>
+
+                  <section className="space-y-3">
+                    <div className="grid gap-3 lg:grid-cols-2">
+                      <div className="rounded-[16px] border border-white/65 bg-white/30 p-4">
+                        <div className="mb-3 flex items-center gap-2"><BarChart3 className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Subject alignment</h3></div>
+                        {alignmentRows.length ? <div className="space-y-3">{alignmentRows.map((row) => <div key={row.subject} className="space-y-1.5"><div className="flex items-center justify-between gap-3 text-xs"><span className="min-w-0 truncate font-medium text-slate-800">{row.subject}</span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{row.percentage === null ? "N/A" : row.percentage.toFixed(1) + "%"}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-900/10"><div className="h-full rounded-full bg-[#007AFF]" style={{ width: chartPercent(row.percentage) + "%" }} /></div></div>)}</div> : <p className="text-xs text-slate-600">No subject-level alignment scores were returned.</p>}
+                      </div>
+                      <div className="rounded-[16px] border border-white/65 bg-white/30 p-4">
+                        <div className="mb-3 flex items-center gap-2"><PieChart className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Evidence mapping distribution</h3></div>
+                        <div className="flex flex-wrap items-center gap-5">
+                          <div className="size-32 shrink-0 rounded-full" role="img" aria-label={`${mappedCount} mapped and ${unmappedCount} unmatched evidence spans`} style={{ background: `conic-gradient(#16a34a 0% ${evidence.length ? mappedCount / evidence.length * 100 : 0}%, #e2e8f0 ${evidence.length ? mappedCount / evidence.length * 100 : 0}% 100%)` }}>
+                            <div className="m-3 flex size-26 items-center justify-center rounded-full bg-white/95 text-center"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{evidence.length ? Math.round(mappedCount / evidence.length * 100) : 0}%</p><p className="text-[10px] text-slate-600">mapped</p></div></div>
+                          </div>
+                          <div className="space-y-2 text-xs text-slate-700"><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-green-600" />Mapped <strong className="tabular-nums text-slate-950">{mappedCount}</strong></p><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-slate-200" />Unmatched <strong className="tabular-nums text-slate-950">{unmappedCount}</strong></p><p className="text-[11px] text-slate-500">Based on evidence spans with at least one returned curriculum match.</p></div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Subject-level summary. Percentage mapped is the mean returned alignment score for that subject.</p></div>
+                      <Button type="button" variant="outline" size="sm" className="h-8 gap-2 rounded-lg" onClick={() => void copyAlignmentTable()}><Copy className="size-3.5" />{alignmentCopied ? "Copied" : "Copy complete table"}{alignmentCopied && <Check className="size-3.5 text-emerald-600" />}</Button>
+                    </div>
+                    <div className="overflow-x-auto rounded-[14px] border border-slate-200/80 bg-white/55">
+                      <table className="w-full min-w-[620px] text-left text-xs">
+                        <thead className="bg-slate-100/90 text-slate-700"><tr><th className="px-3 py-3 font-semibold">Sr. No.</th><th className="px-3 py-3 font-semibold">Subject</th><th className="px-3 py-3 font-semibold">Topics</th><th className="px-3 py-3 text-right font-semibold">Percentage mapped</th></tr></thead>
+                        <tbody className="divide-y divide-slate-200/80">{alignmentRows.length ? alignmentRows.map((row) => <tr key={row.srno} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{row.srno}</td><td className="px-3 py-3 font-semibold text-slate-900">{row.subject}</td><td className="px-3 py-3 text-slate-700">{row.topics.length ? row.topics.join(", ") : "Not provided"}</td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{row.percentage === null ? "N/A" : row.percentage.toFixed(1) + "%"}</td></tr>) : <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-600">No curriculum subject matches were returned.</td></tr>}</tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><h3 className="text-sm font-semibold">Supporting evidence table</h3><p className="text-xs text-slate-600">Evidence passages and the strongest returned curriculum match supporting each mapping.</p></div>
+                      <Badge variant="secondary">{evidence.length} evidence records</Badge>
+                    </div>
+                    <div className="overflow-x-auto rounded-[14px] border border-slate-200/80 bg-white/55">
+                      <table className="w-full min-w-[820px] text-left text-xs">
+                        <thead className="bg-slate-100/90 text-slate-700"><tr><th className="px-3 py-3 font-semibold">Sr. No.</th><th className="px-3 py-3 font-semibold">Evidence / source</th><th className="px-3 py-3 font-semibold">Mapped subject and topic</th><th className="px-3 py-3 text-right font-semibold">Alignment</th><th className="px-3 py-3 font-semibold">Evidence excerpt</th></tr></thead>
+                        <tbody className="divide-y divide-slate-200/80">{evidence.length ? evidence.map((item, index) => { const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : []; const primary = Object.keys(readObject(item.primary_match)).length ? readObject(item.primary_match) : matches[0] ?? {}; const score = asNumber(primary.alignment_score); const sourceLocation = [item.chapter_title || item.chapter, item.section_title || item.section, item.page_number || item.page ? "Page " + String(item.page_number || item.page) : null].filter(Boolean).join(" · "); return <tr key={String(item.id ?? index)} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{index + 1}</td><td className="px-3 py-3 text-slate-700">{sourceLocation || "Location unavailable"}</td><td className="px-3 py-3"><p className="font-semibold text-slate-900">{displayText(primary.subject)}</p><p className="mt-1 text-slate-700">{displayText(primary.topic)}</p></td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{score === null ? "N/A" : formatPercent(score)}</td><td className="max-w-[420px] px-3 py-3 leading-5 text-slate-700">{displayText(item.evidence ?? item.sentence ?? item.input)}</td></tr>; }) : <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-600">No supporting evidence records were returned.</td></tr>}</tbody>
+                      </table>
+                    </div>
+                  </section>
 
                   <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
