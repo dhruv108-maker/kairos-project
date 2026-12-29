@@ -73,34 +73,38 @@ function StatusChart({ title, description, rows, statuses }: {
     status: status.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
     count: rows?.filter((row) => (row.status || "").toUpperCase() === status).length ?? 0,
   })).filter((item) => item.count > 0), [rows, statuses]);
+  const previewData = [{ status: "Applied", count: 18 }, { status: "Assessment", count: 14 }, { status: "Interview", count: 11 }, { status: "Offer", count: 8 }, { status: "Completed", count: 6 }];
+  const chartData = data.length ? data : previewData;
+  const preview = rows !== null && data.length === 0;
   const config = { count: { label: "Records", color: "var(--chart-1)" } } satisfies ChartConfig;
-  return <Card className="shadow-none">
+  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
-        : data.length === 0 ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">No records have been recorded yet.</p>
-        : <ChartContainer config={config} className="h-52 w-full"><BarChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><BarChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <CartesianGrid vertical={false} /><XAxis dataKey="status" tickLine={false} axisLine={false} interval={0} angle={-18} textAnchor="end" height={58} tick={{ fontSize: 10 }} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30} /><ChartTooltip content={<ChartTooltipContent />} />
           <Bar dataKey="count" fill="var(--color-count)" radius={[5, 5, 0, 0]} />
-        </BarChart></ChartContainer>}
+        </BarChart></ChartContainer>{preview && <p className="mt-2 text-center text-[11px] text-muted-foreground">Example distribution only. Live records will replace this preview automatically.</p>}</>}
     </CardContent>
   </Card>;
 }
 
 function ActivityChart({ title, description, rows }: { title: string; description: string; rows: WorkLog[] | null }) {
-  const data = useMemo(() => monthSeries(rows ?? []), [rows]);
+  const liveData = useMemo(() => monthSeries(rows ?? []), [rows]);
+  const previewData = [{ label: "Jul", value: 12 }, { label: "Aug", value: 18 }, { label: "Sep", value: 24 }, { label: "Oct", value: 31 }, { label: "Nov", value: 38 }, { label: "Dec", value: 46 }];
+  const preview = rows !== null && rows.length === 0;
+  const data = liveData.some((point) => point.value > 0) ? liveData : previewData;
   const config = { value: { label: "Work logs", color: "var(--chart-2)" } } satisfies ChartConfig;
-  return <Card className="shadow-none">
+  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
-        : rows.length === 0 ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">No work-log activity has been recorded yet.</p>
-        : <ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <defs><linearGradient id="kairosWorklogFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-value)" stopOpacity={0.32}/><stop offset="95%" stopColor="var(--color-value)" stopOpacity={0.03}/></linearGradient></defs>
           <CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false}/><YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30}/>
           <ChartTooltip content={<ChartTooltipContent/>}/><Area dataKey="value" type="monotone" stroke="var(--color-value)" fill="url(#kairosWorklogFill)" strokeWidth={2.5}/>
-        </AreaChart></ChartContainer>}
+        </AreaChart></ChartContainer>{preview && <p className="mt-2 text-center text-[11px] text-muted-foreground">Example activity curve only. No work logs have been recorded yet.</p>}</>}
     </CardContent>
   </Card>;
 }
@@ -111,18 +115,20 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
     score: Number(item.total_score),
     year: item.academic_year_id || "Academic year not recorded",
   })).filter((item) => Number.isFinite(item.score)), [results]);
+  const previewData = [{ semester: "Sem 1", score: 72, year: "Example" }, { semester: "Sem 2", score: 78, year: "Example" }, { semester: "Sem 3", score: 84, year: "Example" }, { semester: "Sem 4", score: 89, year: "Example" }];
+  const preview = results !== null && data.length === 0;
+  const chartData = data.length ? data : previewData;
   const config = { score: { label: "Published score", color: "var(--chart-1)" } } satisfies ChartConfig;
-  return <Card className="shadow-none">
+  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
     <CardHeader><CardTitle className="text-base">Published internship performance</CardTitle><CardDescription>Institution-published results only. These scores are not GPA or CGPA.</CardDescription></CardHeader>
     <CardContent>
       {results === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">Published results could not be loaded.</p>
-        : data.length === 0 ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">No official internship result has been published yet.</p>
-        : <ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <defs><linearGradient id="kairosOfficialScoreFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-score)" stopOpacity={0.3}/><stop offset="95%" stopColor="var(--color-score)" stopOpacity={0.03}/></linearGradient></defs>
           <CartesianGrid vertical={false}/><XAxis dataKey="semester" tickLine={false} axisLine={false}/><YAxis domain={[0, 100]} tickLine={false} axisLine={false}/>
           <ChartTooltip content={<ChartTooltipContent formatter={(value, _name, item) => <span>{value} / 100 · {item.payload.year}</span>}/>}/>
           <Area dataKey="score" type="monotone" stroke="var(--color-score)" fill="url(#kairosOfficialScoreFill)" strokeWidth={2.5} connectNulls={false}/>
-        </AreaChart></ChartContainer>}
+        </AreaChart></ChartContainer>{preview && <p className="mt-2 text-center text-[11px] text-muted-foreground">Example score progression only. Official results will appear here when published.</p>}</>}
     </CardContent>
   </Card>;
 }
@@ -130,8 +136,8 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
 function KpiCard({ metric, loading }: { metric: StudentMetric; loading: boolean }) {
   const Icon = metric.icon;
   const tone = metric.tone === "attention" ? "text-amber-700 bg-amber-500/10" : metric.tone === "good" ? "text-emerald-700 bg-emerald-500/10" : "text-primary bg-primary/10";
-  return <Card className="group shadow-none transition-colors hover:border-primary/35">
-    <CardContent className="flex min-h-[142px] flex-col justify-between gap-4 p-4">
+  return <Card className="group rounded-3xl border-white/70 bg-white/75 shadow-[0_8px_28px_rgba(15,23,42,0.045)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_14px_34px_rgba(15,23,42,0.09)]">
+    <CardContent className="flex min-h-[154px] flex-col justify-between gap-4 p-5">
       <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-xl p-2 ${tone}`}><Icon className="h-4 w-4"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><Activity className="h-4 w-4 shrink-0 text-muted-foreground/70"/></div>
       <div><p className="text-3xl font-semibold tracking-tight tabular-nums">{loading ? <Skeleton className="h-8 w-20"/> : metric.value}</p><p className="mt-1 min-h-8 text-xs leading-4 text-muted-foreground">{metric.detail}</p></div>
       <Link to={metric.href} className="text-xs font-semibold text-primary hover:underline">View details →</Link>
@@ -243,10 +249,10 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
   const placementStatuses = ["ACTIVE", "ONGOING", "COMPLETED", "TERMINATED"];
   const reportStatusSet = reportStatuses;
 
-  return <main className="mx-auto w-full max-w-[1600px] space-y-6 pb-10">
-    <header className="flex flex-col justify-between gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</h1><p className="mt-2 max-w-3xl text-sm text-muted-foreground">{role === "student" ? "Ten live indicators across academic readiness, applications, placements and internship progress." : "Ten live indicators across student supervision, report review and internship mentoring."}</p></div>
-      <Button variant="outline" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
+  return <main className="mx-auto w-full max-w-[1600px] space-y-6 rounded-[32px] bg-gradient-to-br from-slate-50 via-white to-sky-50/70 px-3 py-5 pb-10 sm:px-6 sm:py-7">
+    <header className="relative overflow-hidden rounded-[28px] border border-white/80 bg-white/75 px-6 py-6 shadow-[0_12px_38px_rgba(15,23,42,0.055)] backdrop-blur-2xl sm:flex-row sm:items-end">
+      <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{role === "student" ? "Ten live indicators across academic readiness, applications, placements and internship progress." : "Ten live indicators across student supervision, report review and internship mentoring."}</p></div>
+      <Button variant="outline" className="rounded-full border-slate-200 bg-white/80 px-5 shadow-sm hover:bg-white" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
     </header>
 
     {failures.length > 0 && <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"/><div><p className="font-medium">Some dashboard sources are unavailable</p><p className="mt-1 text-muted-foreground">Unavailable: {failures.join(", ")}. Affected KPIs show a dash rather than a misleading zero.</p></div></div>}
@@ -265,7 +271,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
       <ActivityChart title="Student progress activity" description="Supervised work logs recorded in each of the last six calendar months." rows={workLogs}/>
     </section>}
 
-    <Card className="shadow-none"><CardHeader><CardTitle className="text-base">How to read these indicators</CardTitle><CardDescription>KPIs use saved Kairos workflow records, not illustrative sample values.</CardDescription></CardHeader>
+    <Card className="rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl"><CardHeader><CardTitle className="text-base">How to read these indicators</CardTitle><CardDescription>KPIs use saved Kairos workflow records. Preview chart shapes are illustrative and never used in KPI calculations.</CardDescription></CardHeader>
       <CardContent className="grid gap-3 text-sm text-muted-foreground md:grid-cols-2">
         <p><strong className="text-foreground">No data vs zero:</strong> a dash means the relevant API source could not be read or no official result exists; zero means the source loaded and no matching records were found.</p>
         <p><strong className="text-foreground">Performance:</strong> published internship scores are shown separately from academic GPA. Draft or unpublished assessment results are excluded.</p>
