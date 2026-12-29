@@ -550,7 +550,7 @@ export default function JobsHubPage() {
   }
 
   if (isSavedPage) {
-    return <main className="mx-auto max-w-5xl space-y-5 py-2 animate-fade-up" style={{"--stagger": 1} as React.CSSProperties}>
+    return <main className="mx-auto max-w-5xl space-y-5 py-2 animate-fade-up" style={{"--stagger": 1} as CSSProperties}>
       <div><Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Back to opportunities</Link><h1 className="mt-3 text-3xl font-semibold tracking-tight">Saved jobs</h1><p className="mt-2 text-sm text-muted-foreground">Your saved Kairos opportunities, available across sessions.</p></div>
       {applicationError && <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive">{applicationError}<Button variant="link" size="sm" onClick={() => { setApplicationError(""); setSavedLoading(true); apiRequest<{items: Opportunity[]}>("/students/saved-jobs").then(data => { setSavedJobs(data.items || []); setSavedIds(new Set((data.items || []).map(item => item.id))); }).catch(err => setApplicationError(errorMessage(err))).finally(() => setSavedLoading(false)); }}>Retry</Button></div>}
       {savedLoading ? <div aria-label="Loading saved jobs" className="space-y-3">{[1,2,3].map(n => <div key={n} className="h-32 animate-pulse rounded-xl border border-border bg-muted/50" />)}</div>
@@ -560,7 +560,7 @@ export default function JobsHubPage() {
   }
 
   if (isCampusPage) {
-    return <main className="mx-auto max-w-6xl space-y-6 py-2 animate-fade-up" style={{"--stagger": 1} as React.CSSProperties}>
+    return <main className="mx-auto max-w-6xl space-y-6 py-2 animate-fade-up" style={{"--stagger": 1} as CSSProperties}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-slate-100"><ArrowLeft className="size-4" /> Back to opportunities</Link>
@@ -600,7 +600,7 @@ export default function JobsHubPage() {
   }
 
   return <main className="mx-auto max-w-[1440px] space-y-5 py-1">
-    <section className="apple-glass animate-fade-up space-y-1 rounded-[26px] p-6" style={{"--stagger": 1} as React.CSSProperties}>
+    <section className="apple-glass animate-fade-up space-y-1 rounded-[26px] p-6" style={{"--stagger": 1} as CSSProperties}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100 sm:text-[28px]">Find your next opportunity</h1>
       <p className="text-sm leading-6 text-muted-foreground">Explore internships, graduate roles, and jobs that fit your goals.</p>
       <form onSubmit={runSearch} className="mt-4 grid gap-2 rounded-[20px] border border-white/80 bg-white/75 p-2 shadow-sm backdrop-blur-2xl sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
@@ -640,7 +640,7 @@ export default function JobsHubPage() {
       <div className="flex flex-wrap gap-2"><a className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90" href={providerStatus?.website_url || "https://hiringcafe.com/"} target="_blank" rel="noopener noreferrer">Search HiringCafe directly <ExternalLink className="size-4" /></a><Button variant="outline" onClick={() => setSource("all")}>Return to all opportunities</Button><a className="inline-flex min-h-9 items-center rounded-md px-3 text-sm underline underline-offset-4" href={providerStatus?.documentation_url || "https://hiringcafe.com/documentation/hiringcafe-chatgpt-app"} target="_blank" rel="noopener noreferrer">Integration documentation</a></div>
       <p className="text-xs text-muted-foreground">Native Kairos jobs, saved jobs, and application tracking continue to work independently.</p>
     </CardContent></Card> : <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
-      <section className="apple-glass animate-fade-up min-w-0 space-y-4 rounded-[26px] p-6" style={{"--stagger": 6} as React.CSSProperties}>
+      <section className="apple-glass animate-fade-up min-w-0 space-y-4 rounded-[26px] p-6" style={{"--stagger": 6} as CSSProperties}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">Open opportunities</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
 
         <div className="border-y border-white/60 bg-transparent py-3">
@@ -666,7 +666,7 @@ export default function JobsHubPage() {
         </div>
       </section>
 
-      <aside className="hidden min-w-0 xl:block animate-fade-up" style={{"--stagger": 7} as React.CSSProperties}>
+      <aside className="hidden min-w-0 xl:block animate-fade-up" style={{"--stagger": 7} as CSSProperties}>
         <div className="sticky top-4 space-y-3">
           {selected && !error ? <DetailPanel job={selected} account={account} appliedIds={appliedIds} saved={savedIds.has(selected.id)} onApply={apply} onToggleSave={toggleSavedJob} applying={applying} />
             : deepLinkError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{deepLinkError}</div>
@@ -740,5 +740,5 @@ export function JobDetailRoute() {
     }
   };
 
-  return <main className="mx-auto max-w-4xl space-y-4 py-2 animate-fade-up" style={{"--stagger": 1} as React.CSSProperties}><Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-slate-100"><ArrowLeft className="size-4" /> Back to opportunities</Link>{loading ? <div className="h-96 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" /> : error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error}<div className="mt-3"><Button variant="outline" onClick={() => window.location.assign("/jobs")}>Return to search</Button></div></div> : job ? <><h1 className="sr-only">{job.title}</h1>{actionError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</div>}<DetailPanel job={job} account={account} appliedIds={appliedIds} saved={isSaved} onApply={apply} onToggleSave={toggleSaved} applying={applying} /></> : null}</main>;
+  return <main className="mx-auto max-w-4xl space-y-4 py-2 animate-fade-up" style={{"--stagger": 1} as CSSProperties}><Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-slate-100"><ArrowLeft className="size-4" /> Back to opportunities</Link>{loading ? <div className="h-96 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" /> : error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error}<div className="mt-3"><Button variant="outline" onClick={() => window.location.assign("/jobs")}>Return to search</Button></div></div> : job ? <><h1 className="sr-only">{job.title}</h1>{actionError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</div>}<DetailPanel job={job} account={account} appliedIds={appliedIds} saved={isSaved} onApply={apply} onToggleSave={toggleSaved} applying={applying} /></> : null}</main>;
 }
