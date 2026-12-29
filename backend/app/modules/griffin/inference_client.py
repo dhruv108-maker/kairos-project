@@ -5,7 +5,6 @@ from typing import Any, AsyncIterator
 from urllib.parse import quote
 
 import httpx
-from pydantic import SecretStr
 
 
 class GriffinInferenceError(RuntimeError):
@@ -16,7 +15,6 @@ class GriffinInferenceClient:
     def __init__(
         self,
         base_url: str,
-        api_key: SecretStr | None = None,
         *,
         connect_timeout: float = 5.0,
         read_timeout: float = 120.0,
@@ -25,13 +23,12 @@ class GriffinInferenceClient:
         if not base_url.strip():
             raise ValueError("Griffin URL is required")
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key.get_secret_value() if api_key else None
         self.timeout = httpx.Timeout(read_timeout, connect=connect_timeout)
         self.transport = transport
 
     def _headers(
         self, *, user_id: str | None = None,
-        accept: str = "application/json", include_api_key: bool = True,
+        accept: str = "application/json",
     ) -> dict[str, str]:
         headers = {"Accept": accept}
         if user_id:
@@ -44,7 +41,6 @@ class GriffinInferenceClient:
         path: str,
         *,
         user_id: str | None = None,
-        include_api_key: bool = True,
         **kwargs: Any,
     ) -> Any:
         try:
@@ -52,7 +48,7 @@ class GriffinInferenceClient:
                 base_url=self.base_url,
                 timeout=self.timeout,
                 transport=self.transport,
-                headers=self._headers(user_id=user_id, include_api_key=include_api_key),
+                headers=self._headers(user_id=user_id),
             ) as client:
                 response = await client.request(method, path, **kwargs)
                 response.raise_for_status()
@@ -80,10 +76,10 @@ class GriffinInferenceClient:
             raise GriffinInferenceError("Griffin returned invalid JSON") from exc
 
     async def health(self) -> dict[str, Any]:
-        return await self._request("GET", "/health", include_api_key=False)
+        return await self._request("GET", "/health")
 
     async def readiness(self) -> dict[str, Any]:
-        return await self._request("GET", "/ready", include_api_key=False)
+        return await self._request("GET", "/ready")
 
     async def models(self) -> dict[str, Any]:
         return await self._request("GET", "/v1/models")
@@ -149,7 +145,13 @@ class GriffinInferenceClient:
                 response = await client.post("/api/v1/reports/upload", data=data, files=multipart)
                 response.raise_for_status()
                 payload = response.json()
-                return payload if isinstance(payload, list) else [payload]
+                if isinstance(payload, list):
+                    return payload
+                if isinstance(payload, dict) and isinstance(payload.get("items"), list):
+                    return payload["items"]
+                if isinstance(payload, dict) and isinstance(payload.get("id"), str):
+                    return [payload]
+                raise GriffinInferenceError("Griffin returned an unsupported report-upload response")
         except httpx.TimeoutException as exc:
             raise GriffinInferenceError("Griffin report upload timed out") from exc
         except httpx.HTTPStatusError as exc:
