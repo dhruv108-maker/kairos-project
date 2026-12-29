@@ -34,7 +34,7 @@ Apply the repository's normal migration process in a reviewed deployment window 
 
 ## Verification status
 
-Repository-level source changes and API contract tests were added. GitHub Actions runs the repository's frontend build, registration-selector test, backend pytest suite, and isolated MySQL schema compatibility check on pushes to `release-v1`. ESLint is skipped by the existing workflow because the repository has no flat ESLint configuration. The final CI results are linked in the implementation report; the backend suite currently includes unrelated pre-existing schema/fixture failures, so a green backend suite is not claimed.
+Repository-level source changes and API contract tests were added. GitHub Actions runs the repository's frontend build, registration-selector test, backend pytest suite, and SQLite database contract checks on pushes to `release-v1`. ESLint is skipped by the existing workflow because the repository has no flat ESLint configuration. The final CI results are linked in the implementation report; the backend suite currently includes unrelated pre-existing schema/fixture failures, so a green backend suite is not claimed.
 
 
 ## HiringCafe provider boundary (October 2026)

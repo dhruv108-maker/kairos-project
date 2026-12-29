@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy.dialects.mysql import insert as mysql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.api.dependencies import CurrentAccount, DbSession
 from app.models.user_preferences import UserPreferences
@@ -70,7 +70,7 @@ async def _get_or_create(db, account_id: str) -> UserPreferences:
     if record is not None:
         return record
     # Insert-or-ignore is safe when simultaneous first requests initialize the row.
-    statement = mysql_insert(UserPreferences).values(account_id=account_id, notification_preferences={}).on_duplicate_key_update(account_id=account_id)
+    statement = sqlite_insert(UserPreferences).values(account_id=account_id, notification_preferences={}).on_conflict_do_nothing(index_elements=["account_id"])
     await db.execute(statement)
     await db.commit()
     record = await db.get(UserPreferences, account_id)

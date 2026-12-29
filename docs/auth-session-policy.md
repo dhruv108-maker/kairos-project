@@ -16,15 +16,19 @@ Kairos uses short-lived signed JWT access tokens in the `Authorization: Bearer` 
 - Password reset continues to increment `token_version`; deactivated, unverified, revoked, expired, or version-mismatched accounts/sessions cannot refresh.
 - Email verification (`accounts.is_verified`), Aadhaar identity verification (`accounts.identity_verified`), RBAC, and role resolution are not changed by refresh.
 
-## Database setup (manual MySQL SQL)
+## Database setup (SQLite)
 
-The ORM model is `backend/app/models/auth_session.py`. Production needs the table before the new login route can create sessions. As requested, no Alembic migration is supplied for this change. Review and execute `docs/sql/20261026_auth_sessions.sql` manually in the intended database after backup and schema verification. Do not run it automatically against production. Existing sessions in the new table are not backfilled; users must sign in once after deployment to create a refresh session.
+The ORM model is `backend/app/models/auth_session.py`. The table is included in
+the canonical SQLite metadata. Initialize a new database with
+`cd backend && PYTHONPATH=. python -m scripts.bootstrap_sqlite`; no manual SQL
+or production database credentials are required. The bootstrap does not create
+application or demo records.
 
 ## Deployment checks
 
 1. Confirm `FRONTEND_URL` exactly matches the browser's frontend origin.
 2. Use HTTPS and set `ENVIRONMENT=production` in production so the refresh cookie receives the Secure flag.
-3. Execute and validate the manual SQL before deploying the backend.
+3. Initialize the persistent SQLite file and verify `PRAGMA integrity_check` and `PRAGMA foreign_key_check`.
 4. Deploy backend and frontend together; refresh requests use `credentials: include`.
 5. Verify login returns a refresh cookie with HttpOnly, Secure in production, SameSite=Lax, and a seven-day Max-Age; verify refresh rotates the cookie without changing the absolute expiry; verify logout and account deactivation prevent refresh.
 

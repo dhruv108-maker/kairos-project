@@ -253,3 +253,9 @@ __marimo__/
 .env
 .env.*
 !.env.example
+
+# Runtime SQLite databases and sidecar files
+backend/data/*.sqlite3
+backend/data/*.sqlite3-wal
+backend/data/*.sqlite3-shm
+backend/data/*.db

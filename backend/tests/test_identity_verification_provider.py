@@ -119,9 +119,7 @@ def test_settings_load_lowercase_verifico_api_from_root_env_file(tmp_path):
     env_file = tmp_path / ".env"
     env_file.write_text(
         "verifico_api=ocr_live_test_only\n"
-        "DB_HOST=localhost\n"
-        "DB_USER=test-user\n"
-        "DB_PASSWORD=test-password\n"
+"
         "JWT_SECRET_KEY=test-secret-that-is-long-enough\n",
         encoding="utf-8",
     )

@@ -3,7 +3,7 @@ from app.models.auth_session import AuthSession
 from app.models.identity_verification import IdentityVerification
 from app.models.identity_details import IdentityDetails
 from app.models.academic import School, Department, Programme, AcademicYear, Cohort, Account, Role, AccountRole, Student, StudentProfile, FacultyProfile
-from app.models.storage import StorageFile
+from app.models.storage import StorageFile, ProfilePicture
 from app.models.internship import InternshipProvider, InternshipOpportunity, InternshipApplication, InternshipPlacement, InternshipWorkLog, InternshipWorkLogReview, RecruitmentStageEvent, RecruitmentNote
 from app.models.evaluation import ReportRequirement, ReportSubmission, ReportVersion, GriffinEvaluation, GriffinEvaluationAttempt, GriffinResultSnapshot, EvaluationWorkflow, EvaluationStageResult, FinalEvaluationOutcome
 from app.models.organizations import Team, TeamMembership, AssessmentCampaign, FacultyAssessmentAssignment
@@ -25,7 +25,7 @@ from app.models.griffin_workspace import GriffinWorkspaceRecord
 __all__ = [
     "Base", "AuthSession", "GriffinWorkspaceRecord", "IdentityVerification", "IdentityDetails", "School", "Department", "Programme", "AcademicYear", "Cohort",
     "Account", "Role", "AccountRole", "Student", "StudentProfile", "FacultyProfile",
-    "StorageFile", "InternshipProvider", "InternshipOpportunity",
+    "StorageFile", "ProfilePicture", "InternshipProvider", "InternshipOpportunity",
     "InternshipApplication", "InternshipPlacement", "InternshipWorkLog", "InternshipWorkLogReview", "RecruitmentStageEvent", "RecruitmentNote", "ReportRequirement", "ReportSubmission",
     "ReportVersion", "GriffinEvaluation", "GriffinEvaluationAttempt",
     "GriffinResultSnapshot", "EvaluationWorkflow", "EvaluationStageResult",

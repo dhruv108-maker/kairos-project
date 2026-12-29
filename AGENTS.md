@@ -1,6 +1,6 @@
 # AGENTS.md - Kairos Engineering Reference
 
-This file describes the repository as it exists on the `release-v1` development line. Verify source code before relying on this guide; update it when architecture or commands change.
+This file describes the repository architecture. Verify source code before relying on this guide; update it when architecture or commands change.
 
 ## Product and architecture
 
@@ -8,7 +8,7 @@ Kairos is a full-stack institutional workflow platform. The repository contains:
 
 - **Frontend:** React 19, TypeScript, Vite 8, React Router, Tailwind CSS v4, Base UI/shadcn-style primitives, SWR and Recharts.
 - **Backend:** FastAPI, Pydantic Settings, SQLAlchemy 2 async sessions and Alembic migrations.
-- **Database:** MySQL for deployed environments; SQLite/aiosqlite is used by backend tests.
+- **Database:** SQLite only, using aiosqlite for async API sessions and Alembic for schema versioning.
 - **Storage and integrations:** Kairos-owned storage and backend service integrations. Secrets must remain server-side.
 
 The frontend is not the system of record. It calls Kairos API routes under the configured `API_V1_PREFIX` (default `/api/v1`). Vite proxies `/api` to the backend in development. MSW is available for explicitly selected frontend mock scenarios, but the repository also contains a real FastAPI backend.
@@ -69,15 +69,18 @@ pytest
 
 Backend settings are loaded from the repository-root `.env` and then `.env.local`; real process environment variables take precedence. Keep both local files untracked and use `.env.example` only as a placeholder reference.
 
-Database migrations:
+SQLite database bootstrap and migrations:
 
 ```bash
 cd backend
-alembic upgrade head
+PYTHONPATH=. python -m scripts.bootstrap_sqlite
 alembic current
 ```
 
-Inspect migration history and current heads before creating a migration. Do not assume the deployed database matches local metadata.
+The bootstrap creates the current ORM schema for a new empty SQLite file, stamps
+the current Alembic head, and applies subsequent revisions on later runs. It
+inserts no demo records. See `docs/SQLITE_DATABASE_ARCHITECTURE.md` before
+changing database lifecycle or deployment storage.
 
 ## Frontend development
 

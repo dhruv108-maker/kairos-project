@@ -41,8 +41,8 @@ class FacultyStudentMentorship(Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default="active"
     )
-    assigned_by_account_id: Mapped[int | None] = mapped_column(
-        MYSQL_BIGINT(unsigned=True),
+    assigned_by_account_id: Mapped[str | None] = mapped_column(
+        String(36),
         ForeignKey("accounts.id", ondelete="RESTRICT"),
         nullable=True,
     )

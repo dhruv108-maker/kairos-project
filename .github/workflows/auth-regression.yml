@@ -2,9 +2,9 @@ name: Kairos verification
 
 on:
   push:
-    branches: [release-v1, release-branch, release-v2]
+    branches: [karios-demo]
   pull_request:
-    branches: [release-v1, release-branch]
+    branches: [karios-demo]
   workflow_dispatch:
 
 permissions:
@@ -14,31 +14,12 @@ jobs:
   backend-tests:
     name: Backend tests
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: root-password
-          MYSQL_DATABASE: kairos
-          MYSQL_USER: ci
-          MYSQL_PASSWORD: ci-password
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-password"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
     defaults:
       run:
         working-directory: backend
     env:
       PYTHONPATH: .
-      DB_HOST: 127.0.0.1
-      DB_PORT: 3306
-      DB_USER: ci
-      DB_PASSWORD: ci-password
-      DB_NAME: kairos
+      SQLITE_DATABASE_PATH: backend/data/ci-kairos.sqlite3
       JWT_SECRET_KEY: ci-only-secret-key-not-for-production
       FRONTEND_URL: http://localhost:5173
     steps:
@@ -71,34 +52,3 @@ jobs:
         run: npm run test:aadhaar-banner
       - name: ESLint
         run: npm run lint
-
-  mysql-schema-compatibility:
-    name: Isolated MySQL schema compatibility
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: root-password
-          MYSQL_DATABASE: kairos_schema_check
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-password"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install PyMySQL
-      - name: Load schema-only DDL from the checked-in reference
-        env:
-          MYSQL_HOST: 127.0.0.1
-          MYSQL_PORT: 3306
-          MYSQL_USER: root
-          MYSQL_PASSWORD: root-password
-          MYSQL_DATABASE: kairos_schema_check
-        run: python scripts/check_mysql_schema_compatibility.py

@@ -33,9 +33,14 @@ def upgrade() -> None:
     if "token_hash" not in columns:
         return
 
-    # MySQL and TiDB represent UNIQUE constraints as indexes. Query the
-    # authoritative metadata so this works regardless of SQLAlchemy inspector
-    # classification and also handles installations with a renamed legacy key.
+    if bind.dialect.name == "sqlite":
+        with op.batch_alter_table("auth_sessions", recreate="always") as batch:
+            batch.drop_column("token_hash")
+        return
+
+    if bind.dialect.name != "mysql":
+        raise RuntimeError(f"Unsupported database dialect: {bind.dialect.name}")
+
     indexes = bind.execute(
         sa.text(
             """
@@ -51,17 +56,9 @@ def upgrade() -> None:
     ).scalars().all()
 
     for index_name in indexes:
-        # Index names come from information_schema, not user input. Escape
-        # backticks defensively before composing the MySQL DDL identifier.
         safe_name = str(index_name).replace("`", "``")
-        op.execute(
-            sa.text(
-                f"ALTER TABLE auth_sessions DROP INDEX `{safe_name}`"
-            )
-        )
+        op.execute(sa.text(f"ALTER TABLE auth_sessions DROP INDEX `{safe_name}`"))
 
-    # Do not drop or rewrite refresh_token_hash; it is the live session lookup
-    # key used by the current ORM and refresh/logout endpoints.
     op.execute(sa.text("ALTER TABLE auth_sessions DROP COLUMN token_hash"))
 
 

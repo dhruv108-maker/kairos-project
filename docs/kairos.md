@@ -26,7 +26,7 @@ The documented product areas include:
 - An external Griffin evaluation integration boundary.
 - Optional identity verification, currently unavailable for live Aadhaar verification through the documented provider.
 
-Kairos is built around a canonical account identity with role/profile records and domain-specific academic and career data. The frontend is documented as React + Vite + Shadcn UI + Tailwind CSS. The backend is FastAPI with SQLAlchemy 2.x and Alembic, and the intended primary database is MySQL 8-compatible or TiDB-compatible. Resend is the documented transactional email provider. Griffin is an external service boundary and must remain isolated from Kairos's database.
+Kairos is built around a canonical account identity with role/profile records and domain-specific academic and career data. The frontend is documented as React + Vite + Shadcn UI + Tailwind CSS. The backend is FastAPI with SQLAlchemy 2.x and Alembic, and the only supported runtime database is SQLite, accessed through SQLAlchemy and Alembic. Resend is the documented transactional email provider. Griffin is an external service boundary and must remain isolated from Kairos's database.
 
 ## 2. Important interpretation of this document
 
@@ -52,7 +52,7 @@ The supplied documents explicitly warn that the checked-in DDL, newer ORM/model 
 1. Inspect the actual model and migration files.
 2. Inspect the deployed schema and `alembic_version` only through authorized, reviewed access.
 3. Confirm migration ancestry and the expected starting schema.
-4. Test upgrades against an isolated MySQL-compatible database.
+4. Test clean SQLite bootstrap and subsequent Alembic upgrades against disposable SQLite files.
 5. Preserve existing records and relationships.
 6. Never claim production migration or runtime verification without evidence.
 
@@ -758,7 +758,7 @@ The adapter intentionally fails closed with `503` until an authorized, documente
 
 - Frontend: React, Vite, Shadcn UI, Tailwind CSS.
 - Backend: FastAPI, Python 3.11+ in the architecture specification, SQLAlchemy 2.x, Alembic.
-- Database: MySQL 8-compatible, TiDB Cloud, or compatible AWS RDS MySQL deployment.
+- Database: SQLite file on persistent local storage. See `docs/SQLITE_DATABASE_ARCHITECTURE.md`.
 - Email: Resend.
 - Storage: configured local/VPS storage for report and file metadata.
 - External evaluation: Griffin, with isolated storage and API boundary.
@@ -1012,7 +1012,7 @@ Initiation currently fails closed while no supported live identity-verification 
 
 The following limitations are stated in the supplied source documents and must remain visible to implementers:
 
-1. **Schema drift:** some ORM fields or newer module schemas may not match the checked-in DDL or deployed database. A reported login traceback references `accounts.full_name`, which may be missing in the actual MySQL table. Inspect the real schema before choosing between a safe migration and a code/model correction.
+1. **Schema drift:** some ORM fields or newer module schemas may not match the checked-in DDL or deployed database. A reported login traceback references `accounts.full_name`, which may be missing in the actual SQLite table. Inspect the real schema before choosing between a safe migration and a code/model correction.
 2. **Migration ancestry:** some source snapshots contain only part of the migration chain. Reconcile Alembic ancestry and deployed revision before applying migrations.
 3. **Institution isolation:** not all legacy routes have been retrofitted with institution-scoped authorization; some older academic rows have nullable institution keys.
 4. **Faculty teaching assignments:** a dedicated teaching-assignment model was not present in the documented academic-administration stage.
@@ -1093,7 +1093,7 @@ Before a release is called complete, verify the relevant flows in a test environ
 
 ### Operations
 - [ ] Alembic ancestry matches the target database.
-- [ ] Migrations pass in an isolated MySQL-compatible database.
+- [ ] SQLite bootstrap, migration upgrades, and integrity checks pass against a disposable database.
 - [ ] Frontend build, linting, and backend tests pass.
 - [ ] CI status is inspected for the actual commit.
 - [ ] Production deployment and provider delivery are separately verified before claiming they work.

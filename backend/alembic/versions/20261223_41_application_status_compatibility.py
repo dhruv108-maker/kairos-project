@@ -35,6 +35,10 @@ def upgrade() -> None:
     bind = op.get_bind()
     if bind.dialect.name == "mysql":
         op.execute(_mysql_enum(APPLICATION_STATUS_ENUM, "APPLIED"))
+    elif bind.dialect.name == "sqlite":
+        return
+    else:
+        raise RuntimeError(f"Unsupported database dialect: {bind.dialect.name}")
 
 
 def downgrade() -> None:

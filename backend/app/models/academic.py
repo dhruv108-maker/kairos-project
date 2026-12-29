@@ -80,10 +80,7 @@ class Account(TimestampMixin, Base):
     __tablename__ = "accounts"
     # Production accounts use BIGINT UNSIGNED AUTO_INCREMENT. SQLite keeps
     # UUID-like string keys for isolated route tests via the dialect variant.
-    id: Mapped[int | str] = mapped_column(
-        MYSQL_BIGINT(unsigned=True).with_variant(String(36), "sqlite"),
-        primary_key=True, autoincrement=True,
-    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -150,7 +147,7 @@ class Student(Base):
         primary_key=True, autoincrement=True,
     )
     account_id: Mapped[int] = mapped_column(
-        MYSQL_BIGINT(unsigned=True), ForeignKey("accounts.id", ondelete="RESTRICT"), unique=True, nullable=False
+        String(36), ForeignKey("accounts.id", ondelete="RESTRICT"), unique=True, nullable=False
     )
     student_number: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     legal_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -231,7 +228,7 @@ class FacultyProfile(Base):
         autoincrement=True,
     )
     account_id: Mapped[int] = mapped_column(
-        MYSQL_BIGINT(unsigned=True).with_variant(Integer, "sqlite"),
+        String(36),
         ForeignKey("accounts.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     employee_number: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True)

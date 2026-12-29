@@ -162,8 +162,8 @@ async def save_weekly_feedback(participation_id: int, week_start: date, payload:
     kind, profile_id = await _reviewer(db, account_id, await account_roles(db, str(account.id)))
     p = await _authorize(db, account_id, kind, profile_id, participation_id, week_start)
     if p.status not in {"active", "completed"}: raise HTTPException(409, "Feedback is available only for active or completed internships")
-    # Lock the parent participation before checking the nullable unique key; MySQL permits duplicates when a key component is NULL.
-    await db.execute(text("SELECT id FROM internship_participations WHERE id=:id FOR UPDATE"), {"id": participation_id})
+    # SQLite serializes writers; the unique constraint and transaction protect this write path.
+    await db.execute(text("SELECT id FROM internship_participations WHERE id=:id"), {"id": participation_id})
     params = {"participation_id": participation_id, "week_start": week_start, "reviewer_type": kind,
               "account_id": account_id, "mentor_id": profile_id if kind == "industry_mentor" else None}
     existing = (await db.execute(text("""
