@@ -1,4 +1,4 @@
-import { apiRequest, getAccessToken } from "./kairos-client";
+import { apiRequest, getAccessToken, refreshSession } from "./kairos-client";
 
 export interface GriffinChatMessage {
   role: "system" | "user" | "assistant";
@@ -86,24 +86,10 @@ export interface GriffinCurriculumPreview {
   }>;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
-
 async function griffinFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  const token = getAccessToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init, headers, credentials: "include", cache: "no-store",
-  });
-  if (!response.ok) {
-    let message = `Griffin request failed (${response.status})`;
-    try {
-      const payload = await response.json();
-      if (typeof payload.detail === "string") message = payload.detail;
-    } catch { /* keep status message */ }
-    throw new Error(message);
-  }
-  return response.json() as Promise<T>;
+  // Use Kairos' shared authenticated request pipeline so Griffin requests get
+  // the same proactive refresh and 401 retry behaviour as every other API call.
+  return apiRequest<T>(path, init);
 }
 
 export const griffinApi = {
@@ -156,13 +142,28 @@ export const griffinApi = {
     signal?: AbortSignal,
   ) => {
     try {
+      const requestUrl = `/api/v1/griffin/core/evaluations/${encodeURIComponent(jobId)}/stream`;
       const headers = new Headers({ Accept: "text/event-stream" });
-      const token = getAccessToken();
+      let token = getAccessToken();
+      if (!token) {
+        const renewed = await refreshSession();
+        token = renewed?.access_token ?? getAccessToken();
+      }
       if (token) headers.set("Authorization", `Bearer ${token}`);
-      const response = await fetch(
-        `${API_BASE}/griffin/core/evaluations/${encodeURIComponent(jobId)}/stream`,
-        { headers, credentials: "include", cache: "no-store", signal },
-      );
+      let response = await fetch(requestUrl, {
+        headers, credentials: "include", cache: "no-store", signal,
+      });
+      // EventSource-style streaming bypasses apiRequest, so it must perform its
+      // own refresh-and-retry when the access token has expired or been revoked.
+      if (response.status === 401) {
+        const renewed = await refreshSession();
+        if (renewed?.access_token) {
+          headers.set("Authorization", `Bearer ${renewed.access_token}`);
+          response = await fetch(requestUrl, {
+            headers, credentials: "include", cache: "no-store", signal,
+          });
+        }
+      }
       if (!response.ok) {
         let detail = `Griffin progress stream failed (${response.status})`;
         try {
