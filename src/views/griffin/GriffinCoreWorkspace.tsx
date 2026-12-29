@@ -53,8 +53,19 @@ function readObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 function asNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
+}
+function formatPercent(value: unknown): string {
+  const number = asNumber(value);
+  if (number === null) return "Not provided";
+  return `${(number <= 1 ? number * 100 : number).toFixed(1)}%`;
+}
+function displayText(value: unknown): string {
+  if (Array.isArray(value)) return value.filter(Boolean).map(String).join(", ") || "Not provided";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  return "Not provided";
 }
 
 export default function GriffinCoreWorkspace() {
@@ -291,15 +302,6 @@ export default function GriffinCoreWorkspace() {
   };
 
   const resultRows = results?.results ?? [];
-  const summary = resultRows.length ? readObject(resultRows[0].griffin_result) : {};
-  const overall = readObject(summary.overall_summary);
-  const averageMetric = (key: "coverage_pct" | "confidence_score") => {
-    const values = resultRows.map((row) => asNumber(row[key])).filter((value): value is number => value !== null);
-    return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;
-  };
-  const coverage = resultRows.length > 1 ? averageMetric("coverage_pct") : asNumber(overall.overall_coverage_pct ?? resultRows[0]?.coverage_pct);
-  const confidence = resultRows.length > 1 ? averageMetric("confidence_score") : asNumber(overall.overall_confidence ?? resultRows[0]?.confidence_score);
-
   return (
     <div className="kairos-workspace mx-auto w-full max-w-7xl space-y-5 ios-fade-up">
       <header className="space-y-1 animate-fade-up" style={{"--stagger": 1} as CSSProperties}>
@@ -448,52 +450,145 @@ export default function GriffinCoreWorkspace() {
 
       {tab === "results" && (
         <div className="space-y-5">
-          {resultRows.length > 0 ? (
-            <>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Card><CardContent className="pt-5"><p className="text-[13px] text-slate-700">Overall curriculum coverage</p><p className="mt-1 text-3xl font-semibold tabular-nums">{coverage === null ? "N/A" : `${coverage.toFixed(1)}%`}</p></CardContent></Card>
-                <Card><CardContent className="pt-5"><p className="text-[13px] text-slate-700">Model confidence</p><p className="mt-1 text-3xl font-semibold tabular-nums">{confidence === null ? "N/A" : `${(confidence <= 1 ? confidence * 100 : confidence).toFixed(1)}%`}</p></CardContent></Card>
-                <Card><CardContent className="pt-5"><p className="text-[13px] text-slate-700">Reports evaluated</p><p className="mt-1 text-3xl font-semibold tabular-nums">{resultRows.length}</p></CardContent></Card>
-              </div>
-              {resultRows.map((result, resultIndex) => {
-                const payload = readObject(result.griffin_result);
-                const unitMapping = Array.isArray(payload.curriculum_mapping) ? payload.curriculum_mapping as GriffinUnitMapping[] : [];
-                const topicMapping = Array.isArray(payload.topic_mapping) ? payload.topic_mapping as GriffinTopicMapping[] : [];
-                const evidenceAnalysis = readObject(payload.evidence_analysis);
-                const depth = readObject(payload.depth_and_significance);
-                const coverageAnalysis = readObject(payload.coverage_analysis);
-                const covered = Array.isArray(coverageAnalysis.covered_topics) ? coverageAnalysis.covered_topics as string[] : [];
-                const partial = Array.isArray(coverageAnalysis.partially_covered_topics) ? coverageAnalysis.partially_covered_topics as string[] : [];
-                const missing = Array.isArray(coverageAnalysis.uncovered_topics) ? coverageAnalysis.uncovered_topics as string[] : [];
-                const strongestEvidence = Array.isArray(evidenceAnalysis.strongest_evidence) ? evidenceAnalysis.strongest_evidence as GriffinEvidenceItem[] : [];
-                const weakestEvidence = Array.isArray(evidenceAnalysis.weakest_evidence) ? evidenceAnalysis.weakest_evidence as GriffinEvidenceItem[] : [];
-                const filteredTopics = topicMapping.filter((topic) => {
-                  const query = topicQuery.trim().toLowerCase();
-                  return !query || [topic.topic_name, topic.unit_id, ...(topic.supporting_headings || [])]
-                    .some((value) => String(value ?? "").toLowerCase().includes(query));
-                });
-                const evidenceGroups = [
-                  { heading: "Strongest evidence", items: strongestEvidence },
-                  { heading: "Evidence requiring review", items: weakestEvidence },
-                ];
-                return <Card key={result.id} className="animate-fade-up" style={{"--stagger": 8 + resultIndex} as CSSProperties}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{result.report_name || "Student report"}</CardTitle><CardDescription>{result.student_name || "Student candidate"} · {result.overall_verdict || "Griffin evaluation"}</CardDescription></div><Badge variant="outline">{asNumber(result.coverage_pct) === null ? "Coverage unavailable" : `${Number(result.coverage_pct).toFixed(1)}% coverage`}</Badge></div></CardHeader><CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Covered topics</p><p className="text-xl font-semibold">{covered.length || "N/A"}</p></div><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Partial coverage</p><p className="text-xl font-semibold">{partial.length || "N/A"}</p></div><div className="rounded-[14px] border border-white/55 bg-white/20 p-3"><p className="text-[13px] text-slate-700">Uncovered topics</p><p className="text-xl font-semibold">{missing.length || "N/A"}</p></div></div>
-                  {Object.keys(depth).length > 0 && <div className="grid gap-3 sm:grid-cols-4">
-                    {[
-                      ["Breadth", depth.breadth_score],
-                      ["Depth", depth.depth_score],
-                      ["Evidence richness", depth.evidence_richness_pct],
-                      ["Curriculum completeness", depth.curriculum_completeness_pct],
-                    ].map(([label, value]) => <div key={String(label)} className="rounded-[14px] border border-white/60 bg-white/20 p-3"><p className="text-[13px] text-slate-700">{String(label)}</p><p className="mt-1 text-lg font-semibold tabular-nums">{asNumber(value) === null ? "N/A" : `${Number(value).toFixed(1)}${String(label).includes("richness") || String(label).includes("completeness") ? "%" : ""}`}</p></div>)}
-                  </div>}
-                  {unitMapping.length > 0 && <details className="rounded-[14px] border border-white/60 bg-white/20 p-3" open><summary className="cursor-pointer text-sm font-medium">Unit-level curriculum alignment ({unitMapping.length})</summary><div className="mt-3 space-y-4">{unitMapping.map((unit) => <div key={unit.unit_id} className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{unit.unit_name || unit.unit_id}</span><span className="text-xs tabular-nums text-slate-700">{asNumber(unit.coverage_percentage) === null ? "N/A" : `${Number(unit.coverage_percentage).toFixed(1)}%`}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, Number(unit.coverage_percentage) || 0))}%` }} /></div><div className="flex flex-wrap gap-2 text-[13px] text-slate-700"><span>{unit.evidence_count ?? 0} evidence items</span><span>·</span><span>{unit.average_confidence == null ? "Confidence N/A" : `Confidence ${Number(unit.average_confidence).toFixed(2)}`}</span></div>{Array.isArray(unit.topics_missing) && unit.topics_missing.length > 0 && <p className="text-xs text-amber-700">Gaps: {unit.topics_missing.join(", ")}</p>}</div>)}</div></details>}
-                  {topicMapping.length > 0 && <details className="rounded-[14px] border border-white/60 bg-white/20 p-3" open><summary className="cursor-pointer text-sm font-medium">Topic evidence mapping ({topicMapping.length})</summary><div className="mt-3 space-y-3"><Input value={topicQuery} onChange={(event) => setTopicQuery(event.target.value)} placeholder="Filter topics, units or report headings…" /><div className="max-h-[520px] space-y-2 overflow-auto">{filteredTopics.map((topic) => <div key={topic.topic_id} className="rounded-[14px] border border-white/55 bg-white/20 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{topic.topic_name || topic.topic_id}</p><Badge variant={topic.matched ? "secondary" : "outline"}>{topic.matched ? "Evidence matched" : "No match"}</Badge></div><div className="mt-1 flex flex-wrap gap-2 text-[13px] text-slate-700"><span>Unit: {topic.unit_id}</span><span>·</span><span>{topic.evidence_count ?? 0} evidence items</span><span>·</span><span>Confidence {topic.confidence == null ? "N/A" : Number(topic.confidence).toFixed(2)}</span><span>·</span><span>Pages {(topic.supporting_pages || []).join(", ") || "None"}</span></div>{Array.isArray(topic.supporting_headings) && topic.supporting_headings.length > 0 && <p className="mt-2 text-[13px] text-slate-700">Headings: {topic.supporting_headings.join(" · ")}</p>}</div>)}</div></div></details>}
-                  {(strongestEvidence.length > 0 || weakestEvidence.length > 0) && <details className="rounded-[14px] border border-white/60 bg-white/20 p-3"><summary className="cursor-pointer text-sm font-medium">Evidence quality review ({strongestEvidence.length + weakestEvidence.length} highlighted items)</summary><div className="mt-3 grid gap-4 md:grid-cols-2">{evidenceGroups.map(({ heading, items }) => <div key={heading} className="space-y-2"><p className="text-xs font-semibold">{heading}</p>{items.map((item) => <div key={item.evidence_id} className="rounded-[14px] border border-white/55 bg-white/20 p-3 text-xs"><p className="font-medium">{item.heading || item.evidence_id}</p><p className="mt-1 text-slate-700">Page {item.page_number ?? "N/A"} · Similarity {item.similarity_score == null ? "N/A" : Number(item.similarity_score).toFixed(2)} · Validation {item.validation_score == null ? "N/A" : Number(item.validation_score).toFixed(2)}</p></div>)}</div>)}</div></details>}
-                  <details className="rounded-[14px] border border-white/60 bg-white/20 p-3"><summary className="cursor-pointer text-sm font-medium">Full evidence and reasoning payload</summary><pre className="mt-3 max-h-[520px] overflow-auto whitespace-pre-wrap break-words text-[13px] text-slate-700">{JSON.stringify(payload, null, 2)}</pre></details>
-                </CardContent></Card>;
-              })}
-            </>
-          ) : <Card><CardContent className="py-12 text-center"><Activity className="mx-auto mb-3 size-7 text-slate-700" /><p className="font-medium">{phase === "processing" ? "Evaluation in progress" : "No evaluation results yet"}</p><p className="mt-1 text-[14px] text-slate-700">{phase === "processing" ? step : "Complete the curriculum and report upload steps, then run Griffin to populate evidence results."}</p>{phase !== "processing" && <Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Go to evaluation setup</Button>}</CardContent></Card>}
+          {phase === "processing" && (
+            <Card>
+              <CardContent className="space-y-3 pt-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-medium"><LoaderCircle className="size-4 animate-spin" />{step}</div>
+                  <span className="font-mono text-xs tabular-nums">{Math.round(progress)}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
+                {jobId && <p className="text-xs text-muted-foreground">Job {jobId}</p>}
+              </CardContent>
+            </Card>
+          )}
+          {resultRows.length > 0 ? resultRows.map((result, resultIndex) => {
+            const payload = readObject(result.griffin_result);
+            const report = readObject(payload.report);
+            const metadata = readObject(report.metadata);
+            const parser = readObject(payload.parser);
+            const detection = readObject(parser.format_detection);
+            const selection = readObject(parser.parser_selection);
+            const evidence = Array.isArray(payload.results) ? payload.results.map(readObject) : [];
+            const matched = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0);
+            const alignmentScores = evidence.map((item) => {
+              const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+              const primary = readObject(item.primary_match);
+              return asNumber(primary.alignment_score ?? matches[0]?.alignment_score);
+            }).filter((value): value is number => value !== null);
+            const meanAlignment = alignmentScores.length
+              ? alignmentScores.reduce((total, value) => total + value, 0) / alignmentScores.length
+              : null;
+            const reportTitle = displayText(metadata.title) !== "Not provided"
+              ? displayText(metadata.title)
+              : result.report_name || "Student report";
+            return (
+              <Card key={String(result.id ?? resultIndex)} className="animate-fade-up">
+                <CardHeader>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <CardTitle>{reportTitle}</CardTitle>
+                      <CardDescription>{displayText(metadata.authors) !== "Not provided" ? displayText(metadata.authors) : result.student_name || "Student identity not extracted"} · {result.report_name || "Uploaded report"}</CardDescription>
+                    </div>
+                    <Badge variant="outline">{evidence.length} evidence spans</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-[14px] border border-white/55 bg-white/20 p-4">
+                      <p className="text-[13px] text-slate-700">Evidence spans</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">{evidence.length}</p>
+                      <p className="mt-1 text-xs text-slate-600">Returned by Griffin</p>
+                    </div>
+                    <div className="rounded-[14px] border border-white/55 bg-white/20 p-4">
+                      <p className="text-[13px] text-slate-700">Evidence with curriculum matches</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">{matched.length}</p>
+                      <p className="mt-1 text-xs text-slate-600">Of {evidence.length} evidence spans</p>
+                    </div>
+                    <div className="rounded-[14px] border border-white/55 bg-white/20 p-4">
+                      <p className="text-[13px] text-slate-700">Mean top-match alignment</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">{meanAlignment === null ? "N/A" : formatPercent(meanAlignment)}</p>
+                      <p className="mt-1 text-xs text-slate-600">Calculated from returned primary matches, not a coverage score</p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Pipeline</p><p className="mt-1 text-sm font-semibold">{displayText(payload.pipeline)}</p></div>
+                    <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Detected format</p><p className="mt-1 text-sm font-semibold">{displayText(detection.detected_format)}</p><p className="text-xs text-slate-600">Confidence {formatPercent(detection.confidence)}</p></div>
+                    <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Selected parser</p><p className="mt-1 text-sm font-semibold break-words">{displayText(selection.selected_parser || parser.parser)}</p></div>
+                    <div className="rounded-xl border border-white/55 bg-white/20 p-3"><p className="text-xs text-slate-600">Report text</p><p className="mt-1 text-sm font-semibold">{asNumber(report.sentence_count) ?? 0} sentences · {asNumber(report.token_count) ?? 0} tokens</p></div>
+                  </div>
+
+                  <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><h3 className="text-sm font-semibold">Evidence and curriculum alignment</h3><p className="text-xs text-slate-600">Each row is an evidence passage returned by Griffin. Expand it to inspect ranked curriculum matches.</p></div>
+                      <Badge variant="secondary">{matched.length} matched · {evidence.length - matched.length} unmatched</Badge>
+                    </div>
+                    {evidence.length ? (
+                      <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
+                        {evidence.map((item, evidenceIndex) => {
+                          const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+                          const primary = Object.keys(readObject(item.primary_match)).length
+                            ? readObject(item.primary_match)
+                            : matches[0] ?? {};
+                          const score = asNumber(primary.alignment_score);
+                          const source = displayText(item.evidence ?? item.sentence ?? item.input);
+                          const location = [item.chapter_title || item.chapter, item.section_title || item.section, item.page_number || item.page ? `Page ${item.page_number || item.page}` : null].filter(Boolean).join(" · ");
+                          return (
+                            <details key={String(item.id ?? evidenceIndex)} className="rounded-[14px] border border-white/65 bg-white/25 p-3">
+                              <summary className="cursor-pointer list-none">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">Evidence {String(item.id ?? evidenceIndex + 1)} · {location || "Source location unavailable"}</p>
+                                    <p className="mt-1 line-clamp-3 text-[13px] leading-5 text-slate-900">{source}</p>
+                                    <p className="mt-2 text-xs text-slate-700">{matches.length ? `${matches.length} curriculum candidates` : "No curriculum candidates returned"}</p>
+                                  </div>
+                                  <div className="shrink-0 text-right">
+                                    <p className="text-lg font-semibold tabular-nums">{score === null ? "N/A" : formatPercent(score)}</p>
+                                    <p className="text-[11px] text-slate-600">Top alignment</p>
+                                  </div>
+                                </div>
+                              </summary>
+                              <div className="mt-3 space-y-3 border-t border-slate-900/10 pt-3">
+                                <blockquote className="rounded-lg border-l-2 border-slate-500 bg-white/40 px-3 py-2 text-[13px] leading-6 text-slate-800">{source}</blockquote>
+                                {asNumber(item.significance) !== null && <p className="text-xs text-slate-700">Significance indicator: {formatPercent(item.significance)}</p>}
+                                {matches.length > 0 ? (
+                                  <div className="overflow-x-auto rounded-lg border border-slate-200/80 bg-white/45">
+                                    <table className="w-full min-w-[620px] text-left text-xs">
+                                      <thead className="bg-slate-100/80 text-slate-600"><tr><th className="px-3 py-2">Rank</th><th className="px-3 py-2">Subject / unit / topic</th><th className="px-3 py-2 text-right">Topic</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2 text-right">Subject</th><th className="px-3 py-2 text-right">Alignment</th></tr></thead>
+                                      <tbody className="divide-y divide-slate-200/80">{matches.map((match, matchIndex) => (
+                                        <tr key={String(match.record_id ?? matchIndex)}>
+                                          <td className="px-3 py-2 tabular-nums">{matchIndex + 1}</td>
+                                          <td className="px-3 py-2"><p className="font-semibold text-slate-900">{displayText(match.topic)}</p><p className="mt-0.5 text-slate-600">{displayText(match.subject)} · {displayText(match.unit_name || match.unit)}</p><p className="text-[10px] text-slate-500">{displayText(match.subject_code)} {match.semester ? `· Semester ${String(match.semester)}` : ""}</p></td>
+                                          <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.topic_score)}</td>
+                                          <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.unit_score)}</td>
+                                          <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.subject_score)}</td>
+                                          <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatPercent(match.alignment_score)}</td>
+                                        </tr>
+                                      ))}</tbody>
+                                    </table>
+                                  </div>
+                                ) : <p className="text-xs text-slate-600">Griffin did not return a curriculum match for this evidence passage.</p>}
+                              </div>
+                            </details>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-600">The evaluation completed, but the Griffin response contained no evidence rows.</div>
+                    )}
+                  </section>
+
+                  <details className="rounded-[14px] border border-white/65 bg-white/20 p-3">
+                    <summary className="cursor-pointer text-sm font-medium">Raw Griffin response</summary>
+                    <pre className="mt-3 max-h-[520px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950/[0.04] p-3 text-[11px] leading-5 text-slate-700">{JSON.stringify(payload, null, 2)}</pre>
+                  </details>
+                </CardContent>
+              </Card>
+            );
+          }) : (
+            <Card><CardContent className="py-12 text-center"><Activity className="mx-auto mb-3 size-7 text-slate-700" /><p className="font-medium">{phase === "processing" ? "Evaluation in progress" : phase === "error" ? "Evaluation could not be completed" : "No evaluation results yet"}</p><p className="mt-1 text-[14px] text-slate-700">{phase === "processing" ? step : phase === "error" ? notice || "Review the processing timeline and retry." : "Complete the curriculum and report upload steps, then run Griffin to populate evidence results."}</p>{phase !== "processing" && <Button className="mt-4" variant="outline" onClick={() => setTab("setup")}>Go to evaluation setup</Button>}</CardContent></Card>
+          )}
           {events.length > 0 && <Card><CardHeader><CardTitle>Processing timeline</CardTitle><CardDescription>Recent events received from Griffin.</CardDescription></CardHeader><CardContent className="space-y-2">{events.map((event, index) => <div key={`${index}-${event.step ?? event.current_step ?? "event"}`} className="flex items-start gap-3 border-b border-border pb-2 last:border-0"><Clock3 className="mt-0.5 size-4 text-slate-700" /><div><p className="text-sm font-medium">{String(event.current_step || event.step || event.status || "Pipeline event")}</p><p className="text-[13px] text-slate-700">{String(event.detail || "")}</p></div></div>)}</CardContent></Card>}
         </div>
       )}
