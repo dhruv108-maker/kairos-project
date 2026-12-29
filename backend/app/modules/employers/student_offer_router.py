@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
@@ -6,12 +7,15 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 
 from app.api.dependencies import CurrentAccount, DbSession
-from app.models.academic import StudentProfile, Department, School
+from app.models.academic import Account, StudentProfile, Department, School
 from app.models.employers import RecruitmentOffer
+from app.models.institutions import InstitutionMembership
 from app.models.internship import InternshipApplication, InternshipPlacement, RecruitmentStageEvent
 from app.modules.audit.service import AuditService
+from app.services.email import send_workflow_notification
 
 router = APIRouter(tags=["student-recruitment"])
+logger = logging.getLogger(__name__)
 
 
 class OfferResponse(BaseModel):
@@ -87,6 +91,27 @@ async def respond_to_offer(application_id: str, offer_id: str, payload: OfferRes
         {"application_id": application.id, "response": payload.response})
     await db.commit()
     await db.refresh(offer)
+    if payload.response == "ACCEPTED" and placement is not None:
+        admin_emails = (await db.scalars(
+            select(Account.email).join(
+                InstitutionMembership, InstitutionMembership.account_id == Account.id
+            ).where(
+                InstitutionMembership.institution_id == placement.institution_id,
+                InstitutionMembership.role == "INSTITUTION_ADMIN",
+                InstitutionMembership.status == "ACTIVE",
+                Account.is_active.is_(True),
+                Account.email.is_not(None),
+            )
+        )).all()
+        for admin_email in admin_emails:
+            try:
+                await send_workflow_notification(
+                    email=admin_email,
+                    subject="Kairos placement awaiting institution confirmation",
+                    message=f"{student.full_name} accepted an offer. Placement {placement.id} is awaiting an institution administrator to confirm dates and assign a faculty supervisor.",
+                )
+            except Exception as exc:
+                logger.warning("Placement confirmation email could not be sent; placement_id=%s error_type=%s", placement.id, type(exc).__name__)
     return {
         "offer_id": offer.id, "status": offer.status, "responded_at": offer.responded_at,
         "application_stage": application.recruitment_stage,
