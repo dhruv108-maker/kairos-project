@@ -18,6 +18,18 @@ export interface GriffinChatResponse {
   choices?: Array<{ index?: number; message?: GriffinChatMessage; finish_reason?: string | null }>;
   [key: string]: unknown;
 }
+export interface GriffinSavedWorkspace {
+  id: string;
+  workspace_id: string;
+  title: string;
+  status: string;
+  curriculum?: Record<string, unknown> | null;
+  reports?: Array<Record<string, unknown>> | null;
+  job_id?: string | null;
+  results?: GriffinResultsResponse | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
 export interface GriffinWorkspaceResponse {
   id: string;
   title?: string;
@@ -103,6 +115,8 @@ export const griffinApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  listSavedWorkspaces: () => griffinFetch<{ items: GriffinSavedWorkspace[] }>("/griffin/core/workspaces"),
+  getSavedWorkspace: (id: string) => griffinFetch<GriffinSavedWorkspace>(`/griffin/core/workspaces/${encodeURIComponent(id)}`),
   createWorkspace: (title: string) => {
     const form = new FormData();
     form.append("title", title);
