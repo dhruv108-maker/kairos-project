@@ -23,11 +23,21 @@ ssl_context = (
     else None
 )
 
+connect_args = {
+    "connect_timeout": settings.DB_CONNECT_TIMEOUT_SECONDS,
+    "read_timeout": settings.DB_READ_TIMEOUT_SECONDS,
+    "write_timeout": settings.DB_WRITE_TIMEOUT_SECONDS,
+}
+if ssl_context is not None:
+    connect_args["ssl"] = ssl_context
+
 engine = create_async_engine(
     DATABASE_URL,
-    connect_args={"ssl": ssl_context} if ssl_context is not None else {},
+    connect_args=connect_args,
     echo=settings.SQL_ECHO,
     pool_pre_ping=True,
+    pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
+    pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
     pool_size=settings.DB_POOL_SIZE,
     max_overflow=settings.DB_MAX_OVERFLOW,
 )
