@@ -486,7 +486,7 @@ export default function GriffinCoreWorkspace() {
                 ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage === null ? "Not provided" : row.percentage.toFixed(1) + "%"]),
               ];
               try {
-                await navigator.clipboard.writeText(rows.map((row) => row.map((cell) => cell.replace(/[\\r\\n\\t]+/g, " ")).join("\t")).join("\n"));
+                await navigator.clipboard.writeText(rows.map((row) => row.join("\t")).join("\n"));
                 setAlignmentCopied(true);
                 window.setTimeout(() => setAlignmentCopied(false), 2200);
               } catch {
