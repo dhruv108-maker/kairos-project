@@ -1,6 +1,6 @@
 import { apiRequest, getAccessToken, refreshSession } from "./kairos-client";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\\/+$/, "");
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
 export interface GriffinChatMessage {
   role: "system" | "user" | "assistant";
