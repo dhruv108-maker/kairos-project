@@ -5,7 +5,7 @@
 Kairos provides the authenticated workspace and document workflow. Griffin remains the document parser, evidence extractor, curriculum aligner and evaluation engine.
 
 1. Create a Griffin evaluation workspace.
-2. Upload one curriculum PDF. Griffin parses the source into units and topics.
+2. Upload one curriculum PDF. Griffin stores the curriculum PDF. Workspace-specific curriculum parsing and indexing are not currently implemented.
 3. Upload between 1 and 30 student report PDFs.
 4. Start a batch evaluation for the uploaded report IDs.
 5. Read the authoritative job status and progress stream.
@@ -59,14 +59,14 @@ GRIFFIN_MODEL_ID=griffin-gstm2-mini-500m
 GRIFFIN_API_KEY=<server-side-provider-key>
 ```
 
-`GRIFFIN_EVALUATION_BASE_URL` may equal `GRIFFIN_BASE_URL` only when that host actually serves the academic routes listed above. A generic inference-only service exposing `/health`, `/ready` and `/v1/chat/completions` is not sufficient. Kairos returns an explicit upstream-unavailable error rather than pretending a curriculum evaluation succeeded.
+`GRIFFIN_EVALUATION_BASE_URL` is required for Griffin Core and must explicitly point to the host serving the academic routes listed above. It may equal `GRIFFIN_BASE_URL` only when that host also serves those routes. Kairos no longer silently falls back to the generic inference URL, which previously could send evaluation requests to a host that returned 404. Kairos returns an explicit upstream-unavailable error rather than pretending a curriculum evaluation succeeded.
 
 ## Document constraints
 
 - Curriculum: one PDF, maximum 25 MiB.
 - Reports: 1 to 30 PDFs, maximum 25 MiB each and 100 MiB combined.
 - PDF extension, MIME type and file signature are checked before forwarding.
-- Griffin performs document parsing and evaluation. Kairos does not infer page counts, topics, scores or evidence from filenames.
+- Griffin performs report parsing and evidence alignment using its configured curriculum index. The uploaded curriculum PDF is stored but is not yet parsed or indexed per workspace. Kairos does not infer page counts, topics, scores or evidence from filenames.
 - Evaluation results are only shown after Griffin returns a completed job and result payload.
 
 ## Role-aware submission rules
