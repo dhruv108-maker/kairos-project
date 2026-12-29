@@ -200,10 +200,10 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
       const latestScore = results?.length ? Number(results[0].total_score) : null;
       return [
         { label: "Profile completeness", value: percentLabel(dashboard?.portfolio?.completeness?.percentage), detail: "Verified profile fields completed", href: "/student/profile", icon: GraduationCap, tone: "good" },
-        { label: "Applications tracked", value: countLabel(applications?.length ?? (applications === null ? null : 0)), detail: "Portal and manually tracked applications", href: "/applications", icon: BriefcaseBusiness },
-        { label: "Active applications", value: countLabel(activeApps), detail: "Planned, applied, assessment or interview stage", href: "/applications", icon: Activity },
-        { label: "Interviews", value: countLabel(interviews), detail: "Applications currently at interview stage", href: "/applications", icon: CalendarClock },
-        { label: "Offers received", value: countLabel(offers), detail: "Offers recorded in your application tracker", href: "/applications", icon: Award, tone: "good" },
+        { label: "Applications tracked", value: countLabel(applications?.length ?? (applications === null ? null : 0)), detail: "Portal and manually tracked applications", href: "/student/applications", icon: BriefcaseBusiness },
+        { label: "Active applications", value: countLabel(activeApps), detail: "Planned, applied, assessment or interview stage", href: "/student/applications", icon: Activity },
+        { label: "Interviews", value: countLabel(interviews), detail: "Applications currently at interview stage", href: "/student/applications", icon: CalendarClock },
+        { label: "Offers received", value: countLabel(offers), detail: "Offers recorded in your application tracker", href: "/student/applications", icon: Award, tone: "good" },
         { label: "Confirmed placements", value: countLabel(dashboard?.internships?.placements), detail: "Institution-confirmed internship placements", href: "/internships/during", icon: CheckCircle2, tone: "good" },
         { label: "Reports submitted", value: countLabel(reports?.length ?? (reports === null ? null : 0)), detail: "Report submissions across your placements", href: "/internships/during", icon: FileText },
         { label: "Reports needing action", value: countLabel(pending), detail: "Awaiting review or returned for revision", href: "/internships/during", icon: ClipboardCheck, tone: pending ? "attention" : "good" },
