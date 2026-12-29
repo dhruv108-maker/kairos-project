@@ -384,7 +384,7 @@ async def evaluation_results(
         if record:
             record.status = response["status"]
             record.results = response
-            if record.linkage_status == "LINKED" and record.placement_id and record.student_profile_id:
+            if response["status"] == "COMPLETED" and record.linkage_status == "LINKED" and record.placement_id and record.student_profile_id:
                 report_data = report
                 score = report_data.get("overall_score", report_data.get("alignment_score", report_data.get("score")))
                 try:
@@ -411,6 +411,7 @@ async def evaluation_results(
                     )
                     db.add(assessment)
                 else:
+                    assessment.griffin_job_id = job_id
                     assessment.overall_score = score_value
                     assessment.feedback = str(feedback_value)[:12000] if feedback_value else None
                     assessment.competency_tags = tags
