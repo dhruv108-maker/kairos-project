@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     SQL_ECHO: bool = False
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
+    DB_POOL_RECYCLE_SECONDS: int = 1800
+    DB_POOL_TIMEOUT_SECONDS: int = 30
+    DB_CONNECT_TIMEOUT_SECONDS: int = 10
+    DB_READ_TIMEOUT_SECONDS: int = 30
+    DB_WRITE_TIMEOUT_SECONDS: int = 30
 
     VPS_STORAGE_PATH: Path = Path("./var/kairos/storage")
     FRONTEND_URL: str = "http://localhost:5173"
