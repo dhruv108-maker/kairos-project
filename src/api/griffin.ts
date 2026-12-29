@@ -64,8 +64,8 @@ export interface GriffinResultsResponse {
     report_id: string;
     report_name: string;
     student_name?: string | null;
-    coverage_pct: number;
-    confidence_score: number;
+    coverage_pct?: number | null;
+    confidence_score?: number | null;
     overall_verdict: string;
     griffin_result: Record<string, unknown> | null;
     [key: string]: unknown;
