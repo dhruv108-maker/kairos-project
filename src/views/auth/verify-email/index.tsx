@@ -1,21 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CheckCircle2, MailCheck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import AuthFrame from "@/components/auth/AuthFrame";
 import { apiRequest } from "@/api/kairos-client";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
-  const [isResending, setIsResending] = useState(false);
   const [verified, setVerified] = useState(false);
 
   const verify = async () => {
@@ -34,24 +30,6 @@ const VerifyEmail = () => {
       setError(err instanceof Error ? err.message : "This verification link is invalid or expired. Request a new one below.");
     } finally {
       setIsVerifying(false);
-    }
-  };
-
-  const resend = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    setIsResending(true);
-    try {
-      const result = await apiRequest<{ message: string }>("/auth/verification/resend", {
-        method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
-      });
-      setMessage(result.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to request another verification email.");
-    } finally {
-      setIsResending(false);
     }
   };
 
@@ -82,21 +60,6 @@ const VerifyEmail = () => {
         </Button>
       )}
 
-      {!verified && (
-        <div className="mt-7 border-t pt-6">
-          <h2 className="text-sm font-medium">Need a new verification link?</h2>
-          <p className="mt-1 text-sm leading-5 text-muted-foreground">Enter the address you registered with. For privacy, the response won’t reveal whether an account exists.</p>
-          <form className="mt-4 space-y-3" onSubmit={resend}>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email address</Label>
-              <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@institution.edu" required maxLength={255} />
-            </div>
-            <Button type="submit" variant="outline" className="w-full" disabled={isResending}>
-              {isResending ? "Requesting link…" : "Resend verification email"}
-            </Button>
-          </form>
-        </div>
-      )}
 
       {verified && <Button className="mt-2 w-full" onClick={() => { window.location.href = "/auth/auth2/login"; }}>Continue to sign in</Button>}
     </AuthFrame>
