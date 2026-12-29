@@ -159,6 +159,9 @@ async def create_workspace(
     roles = {role.upper() for role in await account_roles(db, account.id)}
     if "STUDENT" in roles and placement_id is None:
         raise HTTPException(status_code=422, detail="Student report evaluations must be linked to an active confirmed placement")
+    roles = {role.upper() for role in await account_roles(db, account.id)}
+    if "STUDENT" in roles and placement_id is None:
+        raise HTTPException(status_code=422, detail="Student report evaluations must be linked to an active confirmed placement")
     if placement_id:
         placement, student = await _linked_placement_for_actor(placement_id, account, db)
     try:
