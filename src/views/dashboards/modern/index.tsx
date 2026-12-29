@@ -46,10 +46,10 @@ function InsightCallout({ children, to }: React.PropsWithChildren<{ to: string }
   </div>;
 }
 
-function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, loading }: {
-  metric: string; value: string; status: string; statusTone: "green" | "red"; note: string; to: string; icon: typeof Activity; loading: boolean;
+function MetricCard({ metric, value, status, statusTone, note, to, icon: Icon, loading, stagger = 2 }: {
+  metric: string; value: string; status: string; statusTone: "green" | "red"; note: string; to: string; icon: typeof Activity; loading: boolean; stagger?: number;
 }) {
-  return <SurfaceCard className="flex min-h-[205px] flex-col justify-between gap-4 rounded-[20px] p-5">
+  return <SurfaceCard className="animate-fade-up flex min-h-[205px] flex-col justify-between gap-4 rounded-[20px] p-5" style={{"--stagger": stagger} as React.CSSProperties}>
     <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Icon className="size-4 text-[#007AFF]" />{metric}</span>
       <TrendingUp className="size-4 text-emerald-700" />
@@ -114,7 +114,7 @@ function ProfileBreakdownChart({ completion }: { completion: number }) {
   ];
 
   return (
-    <ChartContainer config={profileConfig} className="h-[240px] w-full">
+    <div className="animate-fade-up" style={{"--stagger": 7} as React.CSSProperties}><ChartContainer config={profileConfig} className="h-[240px] w-full">
       <BarChart data={profileData} layout="vertical" margin={{ top: 4, right: 18, bottom: 4, left: 4 }}>
         <CartesianGrid horizontal={false} stroke="rgba(15,23,42,0.08)" />
         <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} tickFormatter={(value: number) => `${value}%`} />
@@ -133,9 +133,9 @@ function ProfileBreakdownChart({ completion }: { completion: number }) {
             />
           }
         />
-        <Bar dataKey="completion" fill="var(--color-completion)" radius={[0, 7, 7, 0]} barSize={18} />
+        <Bar dataKey="completion" fill="var(--color-completion)" radius={[0, 7, 7, 0]} barSize={18} isAnimationActive={true} animationBegin={450} animationDuration={700} animationEasing="ease-out" />
       </BarChart>
-    </ChartContainer>
+    </ChartContainer></div>
   );
 }
 
@@ -200,27 +200,27 @@ const ModernDashboard = () => {
 
   return (
     <main className="mx-auto w-full max-w-[1600px] space-y-5 pb-8 text-slate-950">
-      <section className="liquid-glass flex flex-col justify-between gap-3 rounded-[24px] px-6 py-5 sm:flex-row sm:items-end">
+      <section className="liquid-glass animate-fade-up flex flex-col justify-between gap-3 rounded-[24px] px-6 py-5 sm:flex-row sm:items-end" style={{"--stagger": 1} as React.CSSProperties}>
         <div><SectionLabel>KAIROS / STUDENT WORKSPACE</SectionLabel><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{title}</h1><p className="mt-1 text-sm font-normal text-slate-700">{intro}</p><p className="mt-1 text-sm text-slate-700">Welcome back, <span className="font-semibold text-slate-950">{firstName}</span>.</p></div>
         <div className="flex items-center gap-2"><span className="rounded-full border border-white/40 bg-white/20 px-3 py-2 text-xs font-medium text-slate-800">Signed in as {role === "unknown" ? "member" : role}</span>{role === "student" && <Link to="/student/profile" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition-all hover:bg-slate-800 active:scale-[0.98]">Verify Aadhaar <ArrowRight className="size-4" /></Link>}</div>
       </section>
 
       {error && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-rose-200/60 bg-rose-50/30 p-4 text-sm text-rose-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><div><p className="font-semibold">Overview data could not be loaded</p><p className="mt-1">{error}</p><Button variant="outline" size="sm" className="mt-3 border-white/50 bg-white/25" onClick={() => window.location.reload()}>Try again</Button></div></div>}
 
-      {metrics.length > 0 && <section aria-labelledby="overview-metrics-title">
+      {metrics.length > 0 && <section aria-labelledby="overview-metrics-title" className="animate-fade-up" style={{"--stagger": 2} as React.CSSProperties}>
         <div className="mb-3 flex items-center justify-between"><div><SectionLabel>AT A GLANCE</SectionLabel><h2 id="overview-metrics-title" className="mt-1 text-xl font-semibold text-slate-950">Your current snapshot</h2></div><span className="text-xs text-slate-700">Live account overview</span></div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {role === "student" ? <>
-            <MetricCard metric="Applications" value={isLoading ? "—" : fmt(applicationCount)} status={applicationCount ? "+1 Active" : "Active"} statusTone="green" note={`${applicationCount || 0} application${applicationCount === 1 ? "" : "s"} currently under review`} to="/internships/during" icon={BriefcaseBusiness} loading={isLoading} />
-            <MetricCard metric="Aadhaar Status" value="Pending" status="Action" statusTone="red" note="Verify Aadhaar to unlock applications" to="/student/profile" icon={ShieldCheck} loading={false} />
-            <MetricCard metric="Placements" value={isLoading ? "—" : fmt(placementCount)} status="Ready" statusTone="green" note="Browse verified roles in Jobs Hub" to="/jobs" icon={GraduationCap} loading={isLoading} />
-            <MetricCard metric="Reports" value={isLoading ? "—" : fmt(reportTotal)} status={pendingReports ? `${pendingReports} Pending` : "100%"} statusTone="green" note={requirements.length ? `${requirements.length} report requirements tracked` : "All report requirements caught up"} to="/student/profile" icon={FileText} loading={isLoading} />
-          </> : metrics.map(metric => <MetricCard key={metric.label} metric={metric.label} value={String(metric.value)} status="Updated" statusTone="green" note={metric.note} to="/student/profile" icon={metric.icon} loading={isLoading} />)}
+            <MetricCard metric="Applications" value={isLoading ? "—" : fmt(applicationCount)} status={applicationCount ? "+1 Active" : "Active"} statusTone="green" note={`${applicationCount || 0} application${applicationCount === 1 ? "" : "s"} currently under review`} to="/internships/during" icon={BriefcaseBusiness} loading={isLoading} stagger={2} />
+            <MetricCard metric="Aadhaar Status" value="Pending" status="Action" statusTone="red" note="Verify Aadhaar to unlock applications" to="/student/profile" icon={ShieldCheck} loading={false} stagger={3} />
+            <MetricCard metric="Placements" value={isLoading ? "—" : fmt(placementCount)} status="Ready" statusTone="green" note="Browse verified roles in Jobs Hub" to="/jobs" icon={GraduationCap} loading={isLoading} stagger={4} />
+            <MetricCard metric="Reports" value={isLoading ? "—" : fmt(reportTotal)} status={pendingReports ? `${pendingReports} Pending` : "100%"} statusTone="green" note={requirements.length ? `${requirements.length} report requirements tracked` : "All report requirements caught up"} to="/student/profile" icon={FileText} loading={isLoading} stagger={5} />
+          </> : metrics.map(metric => <MetricCard key={metric.label} metric={metric.label} value={String(metric.value)} status="Updated" statusTone="green" note={metric.note} to="/student/profile" icon={metric.icon} loading={isLoading} stagger={2} />)}
         </div>
       </section>}
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <SurfaceCard className="p-6 xl:col-span-7">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12 animate-fade-up" style={{"--stagger": 6} as React.CSSProperties}>
+        <SurfaceCard className="animate-fade-up p-6 xl:col-span-7" style={{"--stagger": 6} as React.CSSProperties}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><SectionLabel>APPLICATION & READINESS TRAJECTORY</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Application & Readiness Trajectory</h2><p className="mt-1 text-xs text-slate-700">Semester trend, July to December</p></div>
             <div role="group" aria-label="Trajectory date range" className="inline-flex rounded-full border border-white/75 bg-white/55 p-1 shadow-sm backdrop-blur-xl">
@@ -228,7 +228,7 @@ const ModernDashboard = () => {
             </div>
           </div>
           <div className="mt-4">
-            <ChartContainer config={trajectoryConfig} className="h-[240px] w-full">
+            <div className="animate-fade-up" style={{"--stagger": 6} as React.CSSProperties}><ChartContainer config={trajectoryConfig} className="h-[240px] w-full">
               <AreaChart data={trajectoryByRange[trajectoryRange]} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="readinessFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#007AFF" stopOpacity={0.30} /><stop offset="95%" stopColor="#007AFF" stopOpacity={0.02} /></linearGradient>
@@ -240,15 +240,15 @@ const ModernDashboard = () => {
                 <YAxis yAxisId="applications" orientation="right" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#334155", fontSize: 11 }} />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" className="border-white/80 bg-white/90 text-slate-800 shadow-lg backdrop-blur-xl" />} />
                 <ChartLegend content={<ChartLegendContent className="text-slate-700 [&_*]:text-slate-700" />} />
-                <Area yAxisId="readiness" type="natural" dataKey="readiness" stroke="var(--color-readiness)" strokeWidth={2.8} fill="url(#readinessFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} />
-                <Area yAxisId="applications" type="natural" dataKey="applications" stroke="var(--color-applications)" strokeWidth={2.8} fill="url(#applicationsFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} />
+                <Area yAxisId="readiness" type="natural" dataKey="readiness" stroke="var(--color-readiness)" strokeWidth={2.8} fill="url(#readinessFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} isAnimationActive={true} animationBegin={450} animationDuration={700} animationEasing="ease-out" />
+                <Area yAxisId="applications" type="natural" dataKey="applications" stroke="var(--color-applications)" strokeWidth={2.8} fill="url(#applicationsFill)" activeDot={{ r: 5, strokeWidth: 2, fill: "#fff" }} isAnimationActive={true} animationBegin={450} animationDuration={700} animationEasing="ease-out" />
               </AreaChart>
-            </ChartContainer>
+            </ChartContainer></div>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700"><span>Readiness (%) and application activity</span><span className="font-semibold text-slate-950">{typeof completion === "number" ? `${safeCompletion}% current profile readiness` : "Readiness pending data"}</span></div>
           <p className="mt-2 text-[11px] leading-5 text-slate-700">Historical month-by-month application and readiness values are illustrative until a time-series endpoint is connected; the current profile percentage above is sourced from your account API.</p>
         </SurfaceCard>
-        <SurfaceCard className="flex flex-col justify-between gap-5 p-6 xl:col-span-5">
+        <SurfaceCard className="animate-fade-up flex flex-col justify-between gap-5 p-6 xl:col-span-5" style={{"--stagger": 7} as React.CSSProperties}>
           <div><SectionLabel>GRIFFIN AI INSIGHTS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Your next best moves</h2></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-[14px] border border-white/55 border-l-2 border-l-[#FF3B30] bg-white/20 p-3"><p className="text-xs font-semibold text-slate-950">⚠️ Action Needed</p><p className="mt-1 text-xs leading-5 text-slate-700">Complete identity verification to unlock more application actions.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-rose-800">Verify Aadhaar <ArrowRight className="ml-1 size-3.5" /></Link></div>
@@ -261,7 +261,7 @@ const ModernDashboard = () => {
         </SurfaceCard>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-3">
+      <section className="grid gap-4 xl:grid-cols-3 animate-fade-up" style={{"--stagger": 8} as React.CSSProperties}>
         <SurfaceCard className="p-5">
           <SectionLabel>PROFILE BREAKDOWN</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Profile completion</h2>
           <div className="mt-4"><ProfileBreakdownChart completion={safeCompletion} /></div>
@@ -280,7 +280,7 @@ const ModernDashboard = () => {
         </SurfaceCard>
       </section>
 
-      {role === "student" && <section className="grid gap-4 lg:grid-cols-2">
+      {role === "student" && <section className="grid gap-4 lg:grid-cols-2 animate-fade-up" style={{"--stagger": 9} as React.CSSProperties}>
         <SurfaceCard className="p-5"><SectionLabel>REPORT REQUIREMENTS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Keep your submissions current</h2>
           {requirementsError && <p role="alert" className="mt-3 text-xs text-rose-600">{requirementsError}</p>}
           {requirements.length ? <div className="mt-3 divide-y divide-white/40">{requirements.slice(0,4).map(({requirement,submission_status}) => <div key={requirement.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{requirement.title}</p><p className="text-xs text-slate-700">Due {dateLabel(requirement.due_date)}</p></div><span className="rounded-full bg-white/20 px-2.5 py-1 text-xs text-slate-700">{statusLabel(submission_status)}</span></div>)}</div> : <p className="mt-3 text-sm text-slate-700">No report requirement items are currently available.</p>}
