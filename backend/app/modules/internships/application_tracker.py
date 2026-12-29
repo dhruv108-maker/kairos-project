@@ -161,16 +161,16 @@ async def mentor_student_applications(account: CurrentAccount, db: DbSession) ->
     if not student_ids:
         return {"items": [], "total": 0}
     profiles = (await db.execute(
-        select(StudentProfile).where(StudentProfile.id.in_(student_ids))
+        select(StudentProfile).where(StudentProfile.student_id.in_(student_ids))
     )).scalars().all()
     for profile in profiles:
         await db.refresh(profile, attribute_names=["account"])
     profile_map = {profile.id: {"id": profile.id, "name": profile.account.full_name, "enrollment_number": profile.enrollment_number} for profile in profiles}
     manual = (await db.execute(
-        select(StudentApplicationTracker).where(StudentApplicationTracker.student_profile_id.in_(student_ids))
+        select(StudentApplicationTracker).where(StudentApplicationTracker.student_profile_id.in_([profile.id for profile in profiles]))
         .order_by(StudentApplicationTracker.application_date.desc(), StudentApplicationTracker.created_at.desc())
     )).scalars().all()
-    portal = await _portal_rows(db, student_ids)
+    portal = await _portal_rows(db, [profile.id for profile in profiles])
     items = [_portal(app, opportunity, provider, student) for app, opportunity, provider, student in portal]
     items += [{**_tracked(row), "student": profile_map[row.student_profile_id]} for row in manual]
     return {"items": items, "students": list(profile_map.values()), "total": len(items)}
@@ -182,9 +182,11 @@ async def mentor_share_opportunity(payload: TrackerRecordInput, student_profile_
     faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
     if faculty is None:
         raise HTTPException(status_code=404, detail="Faculty profile not found")
-    assigned = await db.scalar(select(FacultyStudentMentorship.id).where(
+    assigned = await db.scalar(select(FacultyStudentMentorship.id).join(
+        StudentProfile, StudentProfile.student_id == FacultyStudentMentorship.student_id,
+    ).where(
         FacultyStudentMentorship.faculty_id == faculty.id,
-        FacultyStudentMentorship.student_id == student_profile_id,
+        StudentProfile.id == student_profile_id,
         FacultyStudentMentorship.status == "active",
     ))
     if assigned is None:
