@@ -502,6 +502,8 @@ export default function GriffinCoreWorkspace() {
                       <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
                         {evidence.map((item, evidenceIndex) => {
                           const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
+                          const probabilities = Array.isArray(item.prob_results) ? item.prob_results.map(readObject) : [];
+                          const metrics = readObject(item.metrics);
                           const primary = Object.keys(readObject(item.primary_match)).length
                             ? readObject(item.primary_match)
                             : matches[0] ?? {};
@@ -525,11 +527,25 @@ export default function GriffinCoreWorkspace() {
                               </summary>
                               <div className="mt-3 space-y-3 border-t border-slate-900/10 pt-3">
                                 <blockquote className="rounded-lg border-l-2 border-slate-500 bg-white/40 px-3 py-2 text-[13px] leading-6 text-slate-800">{source}</blockquote>
-                                {asNumber(item.significance) !== null && <p className="text-xs text-slate-700">Significance indicator: {formatPercent(item.significance)}</p>}
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
+                                  {item.status && <Badge variant="outline">{displayText(item.status)} match</Badge>}
+                                  {asNumber(item.significance) !== null && <span>Significance indicator: {formatPercent(item.significance)}</span>}
+                                </div>
+                                {Object.keys(metrics).length > 0 && (
+                                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                    {[
+                                      ["Top score", metrics.top_score],
+                                      ["Second score", metrics.second_score],
+                                      ["Margin", metrics.margin],
+                                      ["Entropy", metrics.entropy],
+                                      ["Normalised entropy", metrics.normalized_entropy],
+                                    ].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-slate-200/80 bg-white/45 p-2"><p className="text-[10px] text-slate-600">{String(label)}</p><p className="mt-1 text-xs font-semibold tabular-nums text-slate-900">{asNumber(value) === null ? "N/A" : Number(value).toFixed(3)}</p></div>)}
+                                  </div>
+                                )}
                                 {matches.length > 0 ? (
                                   <div className="overflow-x-auto rounded-lg border border-slate-200/80 bg-white/45">
                                     <table className="w-full min-w-[620px] text-left text-xs">
-                                      <thead className="bg-slate-100/80 text-slate-600"><tr><th className="px-3 py-2">Rank</th><th className="px-3 py-2">Subject / unit / topic</th><th className="px-3 py-2 text-right">Topic</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2 text-right">Subject</th><th className="px-3 py-2 text-right">Alignment</th></tr></thead>
+                                      <thead className="bg-slate-100/80 text-slate-600"><tr><th className="px-3 py-2">Rank</th><th className="px-3 py-2">Subject / unit / topic</th><th className="px-3 py-2 text-right">Topic</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2 text-right">Subject</th><th className="px-3 py-2 text-right">Alignment</th><th className="px-3 py-2 text-right">Probability</th></tr></thead>
                                       <tbody className="divide-y divide-slate-200/80">{matches.map((match, matchIndex) => (
                                         <tr key={String(match.record_id ?? matchIndex)}>
                                           <td className="px-3 py-2 tabular-nums">{matchIndex + 1}</td>
@@ -538,6 +554,13 @@ export default function GriffinCoreWorkspace() {
                                           <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.unit_score)}</td>
                                           <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.subject_score)}</td>
                                           <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatPercent(match.alignment_score)}</td>
+                                          <td className="px-3 py-2 text-right tabular-nums">{(() => {
+                                            const probability = probabilities.find((candidate) =>
+                                              (candidate.record_id != null && String(candidate.record_id) === String(match.record_id)) ||
+                                              (candidate.topic === match.topic && candidate.subject === match.subject)
+                                            );
+                                            return probability ? formatPercent(probability.probability_percent ?? probability.probability) : "N/A";
+                                          })()}</td>
                                         </tr>
                                       ))}</tbody>
                                     </table>
