@@ -23,10 +23,10 @@ ssl_context = (
     else None
 )
 
+# aiomysql supports connect_timeout, but not read_timeout/write_timeout.
+# Passing unsupported arguments prevents SQLAlchemy from opening any connection.
 connect_args = {
     "connect_timeout": settings.DB_CONNECT_TIMEOUT_SECONDS,
-    "read_timeout": settings.DB_READ_TIMEOUT_SECONDS,
-    "write_timeout": settings.DB_WRITE_TIMEOUT_SECONDS,
 }
 if ssl_context is not None:
     connect_args["ssl"] = ssl_context
