@@ -40,7 +40,7 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
     seen = []
 
     async def handler(request):
-        seen.append((request.method, request.url.path, request.headers.get("x-user-id"), request.headers.get("authorization")))
+        seen.append((request.method, request.url.path, request.headers.get("x-user-id"), request.headers.get("x-api-key"), request.headers.get("authorization")))
         if request.url.path == "/api/v1/workspaces":
             return httpx.Response(201, json={"id": "ws-1", "title": "BSc Data Science"})
         if request.url.path == "/api/v1/curriculum/upload":
@@ -67,7 +67,6 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
         SecretStr("test-secret"),
         transport=httpx.MockTransport(handler),
     )
-    token = "kairos-user-access-token"
     workspace = await client.create_workspace("BSc Data Science", user_id="kairos-account-123")
     curriculum = await client.upload_curriculum(
         workspace["id"], "BSc Data Science", "curriculum.pdf", b"%PDF-curriculum",
@@ -89,9 +88,10 @@ async def test_academic_workspace_curriculum_reports_and_evaluation_contract():
     assert status["progress_percentage"] == 25
     assert logs["events"] == []
     assert results["results"] == []
-    assert all(user_id == "kairos-account-123" for _, _, user_id, _ in seen)
-    assert all(auth is None for _, _, _, auth in seen)
-    assert [path for _, path, _, _ in seen] == [
+    assert all(user_id == "kairos-account-123" for _, _, user_id, _, _ in seen)
+    assert all(api_key == "test-secret" for _, _, _, api_key, _ in seen)
+    assert all(auth is None for _, _, _, _, auth in seen)
+    assert [path for _, path, _, _, _ in seen] == [
         "/api/v1/workspaces",
         "/api/v1/curriculum/upload",
         "/api/v1/reports/upload",
