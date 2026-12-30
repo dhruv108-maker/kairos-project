@@ -1,44 +1,64 @@
-"""Authorization contract regression tests for faculty dashboard and audit routes."""
-
-from app.api.faculty_dashboard import router as faculty_dashboard_router
+"""Faculty dashboard authorization and immutable report contract tests."""
+from app.models.mentorship import FacultyStudentMentorship
+from app.models.evaluation import ReportVersion
+from app.models.internship import InternshipWeeklyFeedback
+from app.api.faculty_dashboard import router
 from app.api.faculty import router as faculty_profile_router
 from app.modules.audit.router import router as audit_router
 
 
-def _route_methods(router):
-    return {(route.path, method) for route in router.routes for method in route.methods}
-
-
-def test_faculty_dashboard_supervision_routes_are_registered():
-    paths = {route.path for route in faculty_dashboard_router.routes}
+def test_faculty_dashboard_routes_are_registered():
+    paths={route.path for route in router.routes}
     assert "/faculty/dashboard" in paths
     assert "/faculty/mentees" in paths
     assert "/faculty/mentees/{student_id}/workspace" in paths
     assert "/faculty/participations/{participation_id}/weekly-feedback" in paths
 
 
-def test_faculty_supervision_endpoints_require_faculty_mentor_role():
+def test_primary_mentorship_has_sqlite_partial_unique_index():
+    indexes={item.name:item for item in FacultyStudentMentorship.__table__.indexes}
+    index=indexes["uq_active_primary_mentor"]
+    assert index.unique
+    assert "is_active = 1" in str(index.dialect_options["sqlite"]["where"])
+    assert "is_primary = 1" in str(index.dialect_options["sqlite"]["where"])
+
+
+def test_weekly_feedback_model_supports_three_independent_reviewers():
+    assert InternshipWeeklyFeedback.__table__.c.reviewer_type.type.length >= 20
+    assert {"participation_id","week_number","reviewer_type","reviewer_account_id"} <= set(InternshipWeeklyFeedback.__table__.c.keys())
+
+
+def test_report_versions_are_versioned_and_not_exposed_with_mutation_routes():
+    assert ReportVersion.__table__.c.version_number is not None
+    assert ReportVersion.__table__.c.submission_id is not None
+    methods={method for route in router.routes for method in route.methods}
+    assert "DELETE" not in methods
+    assert "PUT" not in methods
+
+
+def test_supervision_endpoints_enforce_a_global_role_boundary():
     expected = {
         "/faculty/dashboard",
         "/faculty/mentees",
         "/faculty/mentees/{student_id}/workspace",
         "/faculty/participations/{participation_id}/weekly-feedback",
     }
-    for route in faculty_dashboard_router.routes:
-        if route.path in expected:
-            source = route.endpoint.__code__.co_names
-            assert "require_role" in source
-    assert expected <= {path for path, _ in _route_methods(faculty_dashboard_router)}
+    routes = {route.path: route for route in router.routes}
+    assert expected <= routes.keys()
+    for path in expected:
+        assert "require_faculty_supervision_role" in routes[path].endpoint.__code__.co_names
 
 
-def test_faculty_profile_endpoints_require_faculty_role():
-    for route in faculty_profile_router.routes:
-        if route.path in {"/faculty/me", "/faculty/me/affiliations", "/faculty/me/placements"}:
-            assert "require_role" in route.endpoint.__code__.co_names
+def test_faculty_profile_routes_keep_their_role_boundary():
+    faculty_paths = {"/faculty/me", "/faculty/me/affiliations", "/faculty/me/placements"}
+    routes = {route.path: route for route in faculty_profile_router.routes}
+    assert faculty_paths <= routes.keys()
+    for path in faculty_paths:
+        assert "require_role" in routes[path].endpoint.__code__.co_names
 
 
-def test_audit_event_listing_requires_institute_admin_role():
+def test_audit_listing_enforces_institute_admin_permission():
     audit_route = next(route for route in audit_router.routes if route.path.endswith("/audit-events"))
-    names = audit_route.endpoint.__code__.co_names
-    assert "require_tenant_permission" in names
-    assert "INSTITUTE_ADMIN" in names
+    code = audit_route.endpoint.__code__
+    assert "require_tenant_permission" in code.co_names
+    assert "INSTITUTE_ADMIN" in code.co_consts
