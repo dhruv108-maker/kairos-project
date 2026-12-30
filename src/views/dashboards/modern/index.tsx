@@ -143,8 +143,8 @@ function ProfileBreakdownChart({ completion }: { completion: number }) {
 const ModernDashboard = () => {
   const { account } = useAuth();
   const role = roleOf(account?.roles ?? []);
-  if (role === "student" || role === "faculty") {
-    return <RoleKpiDashboard role={role} />;
+  if (role === "student" || role === "faculty" || role === "authority" || role === "platform") {
+    return <RoleKpiDashboard role={role === "student" ? "student" : role === "faculty" ? "faculty" : "admin"} />;
   }
   return <LegacyModernDashboard account={account} role={role} />;
 };
