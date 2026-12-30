@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTheme } from "@/context/shadcntheme/ThemeContext";
+import { useAuth } from "@/context/auth/AuthContext";
+import { apiRequest } from "@/api/kairos-client";
 
 export type WorkspaceTheme = "light" | "dark" | "system";
 export type WorkspaceWallpaper = "botanical-mist" | "alpine-dawn-dusk" | "minimal-studio-mesh";
@@ -92,6 +94,7 @@ const WorkspaceAppearanceContext = createContext<WorkspaceAppearanceContextValue
 
 export function WorkspaceAppearanceProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useTheme();
+  const { account } = useAuth();
   const [appearance, setAppearanceState] = useState<WorkspaceAppearance>(readWorkspaceAppearance);
 
   const replaceAppearance = useCallback((next: WorkspaceAppearance) => {
@@ -113,6 +116,19 @@ export function WorkspaceAppearanceProvider({ children }: { children: React.Reac
   }, [setTheme]);
 
   const resetAppearance = useCallback(() => replaceAppearance(DEFAULT_WORKSPACE_APPEARANCE), [replaceAppearance]);
+
+  useEffect(() => {
+    if (!account) return;
+    let active = true;
+    apiRequest<{ preferences: Partial<WorkspaceAppearance> }>("/settings/me")
+      .then(result => {
+        if (active && result.preferences) replaceAppearance({ ...readWorkspaceAppearance(), ...result.preferences });
+      })
+      .catch(() => {
+        // Local appearance remains available when the account preferences service is offline.
+      });
+    return () => { active = false; };
+  }, [account?.id, replaceAppearance]);
 
   useEffect(() => {
     applyWorkspaceAppearance(appearance);
