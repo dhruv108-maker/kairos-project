@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import CurrentAccount, DbSession, require_tenant_role, require_tenant_permission, TenantContextDep
-from app.models.academic import Account, Department, FacultyProfile, School
+from app.models.academic import Account, Department, FacultyProfile, School, StudentProfile
 from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
 from app.models.academic import Student
@@ -107,7 +107,7 @@ async def assign_primary_mentor(
     faculty_membership = await db.scalar(select(InstitutionMembership).where(
         InstitutionMembership.institution_id == tenant.institution_id,
         InstitutionMembership.account_id == faculty_profile.account_id,
-        InstitutionMembership.role == "FACULTY",
+        InstitutionMembership.role.in_({"FACULTY", "FACULTY_MENTOR"}),
         InstitutionMembership.status == "ACTIVE",
     ))
     if student_account is None or faculty_membership is None:
@@ -179,7 +179,7 @@ async def mentorship_history(
     if "STUDENT" in roles:
         if str(student.account_id) != str(account.id):
             raise HTTPException(status_code=404, detail="Student not found")
-    elif "FACULTY" in roles:
+    elif roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
         faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
         assigned = await db.scalar(select(FacultyStudentMentorship.id).where(
             FacultyStudentMentorship.institution_id == tenant.institution_id,
