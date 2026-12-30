@@ -174,3 +174,52 @@
   background: transparent !important;
   opacity: 0 !important;
 }
+
+
+/* Stable two-column workspace: pinned sidebar, naturally scrolling main page. */
+.kairos-sidebar-layout {
+  min-height: 100vh;
+  overflow: visible !important;
+}
+.kairos-sidebar-layout > .relative.z-10 {
+  min-height: 100vh;
+  align-items: flex-start;
+}
+.kairos-desktop-sidebar {
+  position: sticky;
+  top: 1.25rem;
+  display: none;
+  width: 16rem;
+  height: calc(100vh - 2.5rem);
+  min-height: 0;
+  max-height: calc(100vh - 2.5rem);
+  flex: 0 0 16rem;
+  align-self: flex-start;
+  overflow: hidden;
+  z-index: 30;
+}
+@media (min-width: 768px) {
+  .kairos-desktop-sidebar { display: block; }
+}
+.kairos-desktop-sidebar > aside {
+  height: 100%;
+  min-height: 0;
+}
+.kairos-desktop-sidebar nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.kairos-main-scroll {
+  min-height: calc(100vh - 2.5rem);
+  height: auto;
+  overflow: visible !important;
+  overscroll-behavior-y: auto;
+}
+html, body, #root {
+  min-height: 100%;
+  height: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+}
