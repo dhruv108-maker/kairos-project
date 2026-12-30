@@ -28,10 +28,12 @@ def upgrade() -> None:
     _add("accounts", sa.Column("timezone", sa.String(64), nullable=True))
     _add("student_profiles", sa.Column("skills", sa.JSON(), nullable=True))
     _add("faculty", sa.Column("office_hours", sa.String(500), nullable=True))
+    _add("faculty", sa.Column("specialization", sa.String(255), nullable=True))
 
 
 def downgrade() -> None:
     for table, column in (
+        ("faculty", "specialization"),
         ("faculty", "office_hours"),
         ("student_profiles", "skills"),
         ("accounts", "timezone"),
