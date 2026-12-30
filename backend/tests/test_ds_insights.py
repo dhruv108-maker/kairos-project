@@ -98,7 +98,7 @@ async def ds_env():
             status="APPLIED", recruitment_stage="SUBMITTED",
         )
         placement = InternshipPlacement(
-            id="ds-placement", application_id="ds-application", student_id=9201,
+            id="ds-placement", application_id="ds-application", student_id=profile_a_id,
             faculty_supervisor_id=9301, institution_id="ds-inst-a",
             start_date=date(2026, 10, 1), end_date=date(2027, 3, 31), status="ACTIVE",
         )
@@ -106,7 +106,7 @@ async def ds_env():
         await db.flush()
         participation = InternshipParticipation(
             institution_id="ds-inst-a", application_id="ds-application",
-            placement_id="ds-placement", student_id=9201, provider_id="ds-provider",
+            placement_id="ds-placement", student_id=profile_a_id, provider_id="ds-provider",
             title="Research Internship", starts_on=date(2026, 10, 1),
             ends_on=date(2027, 3, 31), status="active",
         )
