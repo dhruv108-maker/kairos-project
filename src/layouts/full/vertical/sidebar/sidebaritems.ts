@@ -31,6 +31,7 @@ export interface MenuItem {
 }
 
 const studentRoles: KairosRole[] = ["STUDENT"];
+const nonStudentRoles: KairosRole[] = ["FACULTY", "FACULTY_MENTOR", "INDUSTRY_MENTOR", "INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN", "EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN"];
 const facultyRoles: KairosRole[] = ["FACULTY", "FACULTY_MENTOR"];
 const adminRoles: KairosRole[] = ["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"];
 const internshipRoles: KairosRole[] = [...studentRoles, ...facultyRoles, "INDUSTRY_MENTOR", ...adminRoles];
@@ -77,11 +78,11 @@ const sidebarItems: MenuItem[] = [
     { id: "account-profile", name: "Profile & Resume", icon: UserRound, url: "/student/profile", roles: studentRoles },
     { id: "account-general-profile", name: "My Profile", icon: UserRound, url: "/pages/user-profile", roles: [...facultyRoles, ...adminRoles, "INDUSTRY_MENTOR", "EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN"] },
     { id: "settings", name: "Settings", icon: Settings, url: "/settings", roles: everyoneRoles },
-    { id: "aadhaar-verification", name: "Aadhaar Verification", icon: ShieldCheck, url: "/student/profile", roles: studentRoles },
+    
   ] },
   { heading: "Workspace Tools", items: [
-    { id: "notes", name: "Notes", icon: BookOpen, url: "/apps/notes", roles: everyoneRoles },
-    { id: "support-tickets", name: "Support Tickets", icon: Ticket, url: "/apps/tickets", roles: everyoneRoles },
+    { id: "notes", name: "Notes", icon: BookOpen, url: "/apps/notes", roles: nonStudentRoles },
+    { id: "support-tickets", name: "Support Tickets", icon: Ticket, url: "/apps/tickets", roles: nonStudentRoles },
     { id: "blog", name: "Blog", icon: FileText, roles: [...studentRoles, ...facultyRoles, ...adminRoles], items: [
       { id: "blog-posts", name: "Browse Posts", icon: BookOpen, url: "/apps/blog/post", roles: everyoneRoles },
       { id: "blog-manage", name: "Manage Posts", icon: Settings2, url: "/apps/blog/manage-blog", roles: [...facultyRoles, ...adminRoles] },
