@@ -136,6 +136,8 @@ async def assign_primary_mentor(
     for row in current:
         row.is_active = False
         row.ended_at = now
+        row.ends_on = now
+        row.status = "inactive"
     assignment = FacultyStudentMentorship(
         institution_id=tenant.institution_id,
         faculty_id=faculty_profile.id,
@@ -143,6 +145,8 @@ async def assign_primary_mentor(
         is_primary=True,
         is_active=True,
         assigned_at=now,
+        starts_on=now,
+        status="active",
         assigned_by_account_id=account.id,
         notes=payload.notes,
     )
