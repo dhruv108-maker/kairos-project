@@ -142,7 +142,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [feedback,setFeedback]=useState<Row[]|null>(null);
   const [mentees,setMentees]=useState<Row[]|null>(null);
   const [externalAppCount,setExternalAppCount]=useState<number|null>(null);
-  const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);\n  const [studentInsights,setStudentInsights]=useState<StudentDS|null>(null);\n  const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
+  const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
+  const [studentInsights,setStudentInsights]=useState<StudentDS|null>(null);
+  const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
@@ -179,7 +181,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<{items:Row[]}>("/academic-results/me"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<ExternalAppSummary>("/student/external-applications"),
-          optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),\n          optional<StudentDS>("/analytics/student/ds-insights")
+          optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),
+          optional<StudentDS>("/analytics/student/ds-insights")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
