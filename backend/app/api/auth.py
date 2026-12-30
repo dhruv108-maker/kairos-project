@@ -894,10 +894,19 @@ async def _issue_access_token(account: Account) -> str:
 @router.post("/login", response_model=AuthResponse)
 async def login(payload: LoginRequest, db: DbSession, response: Response = None) -> AuthResponse:
     account = await IdentityService(db).get_account_by_email(payload.email)
-    if (
-        account is None or not verify_password(payload.password, account.password_hash)
-        or not account.is_active or not account.is_verified
-    ):
+    if account is None:
+        logger.warning("AUTH_LOGIN_REJECTED reason=account_not_found")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    password_valid = verify_password(payload.password, account.password_hash)
+    if not password_valid:
+        logger.warning("AUTH_LOGIN_REJECTED reason=password_mismatch")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if not account.is_active:
+        logger.warning("AUTH_LOGIN_REJECTED reason=account_inactive")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if not account.is_verified:
+        logger.warning("AUTH_LOGIN_REJECTED reason=email_unverified")
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
