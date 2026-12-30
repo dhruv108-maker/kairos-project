@@ -67,7 +67,7 @@ export default function InstitutionDashboard() {
       setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Institution data could not be loaded.");
       setPendingPlacements([]); setSupervisors([]);
     } finally { setLoading(false); }
-  }, [institutionId, refresh]);
+  }, [institutionId]);
 
   useEffect(() => { void load(); }, [load]);
 
