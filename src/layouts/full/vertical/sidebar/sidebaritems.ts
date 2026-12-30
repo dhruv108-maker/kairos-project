@@ -1,6 +1,6 @@
 import {
   Activity, BookOpen, Bookmark, BrainCircuit, BriefcaseBusiness, ClipboardList, FileText, House,
-  LayoutDashboard, NotebookTabs, Settings, Settings2, ShieldCheck, Ticket, UserRound, Users, GraduationCap,
+  LayoutDashboard, Settings, Settings2, ShieldCheck, Ticket, UserRound, Users, GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 
