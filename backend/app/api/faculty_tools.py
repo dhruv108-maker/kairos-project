@@ -1,5 +1,5 @@
 """Tenant-isolated faculty mentoring, evaluation, and student repository endpoints."""
-from datetime import datetime
+from datetime import date, datetime
 from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -45,7 +45,7 @@ class SessionIn(BaseModel):
     agenda_topics: str = Field(min_length=1, max_length=10000)
     discussion_summary: str = Field(min_length=1, max_length=20000)
     action_items: list[dict] = Field(default_factory=list)
-    next_checkin_date: datetime.date | None = None
+    next_checkin_date: date | None = None
     participation_id: int | None = None
 
 class EvaluationIn(BaseModel):
