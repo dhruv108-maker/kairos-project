@@ -3,15 +3,14 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { spawnSync } from "node:child_process";
 import ts from "typescript";
 
 const source = await readFile(resolve("src/__tests__/settingsAppearance.test.tsx"), "utf8");
 const context = await readFile(resolve("src/context/WorkspaceAppearanceContext.tsx"), "utf8");
 const bootstrap = await readFile(resolve("index.html"), "utf8");
-assert.match(context, /localStorage\\.setItem\\(STORAGE_KEY, JSON\\.stringify\\(safe\\)\\)/);
-assert.match(context, /localStorage\\.setItem\\(STORAGE_KEY, JSON\\.stringify\\(next\\)\\)/);
-assert.match(bootstrap, /kairos\\.workspace-appearance\\.v1/);
+assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(safe\)\)/);
+assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(next\)\)/);
+assert.match(bootstrap, /kairos\.workspace-appearance\.v1/);
 
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
