@@ -16,6 +16,8 @@ import { LiquidGlassCard, LiquidGlassHighlight } from "@/components/ui/LiquidGla
 type Role = "student" | "faculty" | "admin";
 type Row = {
   id: string | number;
+  participation_id?: number;
+  participation_title?: string;
   status?: string;
   created_at?: string | null;
   work_date?: string | null;
@@ -29,6 +31,9 @@ type Row = {
   pending_weekly_feedback_count?: number;
   name?: string;
 };
+type FeedbackParticipation = { id: number; student_id: number; title: string; starts_on?: string | null; ends_on?: string | null; status?: string };
+type FeedbackParticipationList = { items: FeedbackParticipation[]; reviewer_type: string };
+type FacultyDashboardPayload = { kpis?: Summary; mentees?: Row[]; needs_faculty_action?: Array<{student_id:number;student_name:string;count:number}> };
 type Summary = {
   portfolio?: { completeness?: { percentage?: number } };
   internships?: { applications?: number; placements?: number };
@@ -138,35 +143,44 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const load=useCallback(async()=>{
     if(!account){setBusy(false);return;}
     setRefreshing(true);setBusy(true);setError("");
-    const optional=async<T,>(url:string)=>{try{return await apiRequest<{items:T[]}>(url);}catch{return null;}};
+    const optional=async<T,>(url:string):Promise<T|null>=>{try{return await apiRequest<T>(url);}catch{return null;}};
+    const feedbackRows=async(participationList:FeedbackParticipationList|null):Promise<Row[]|null>=>{
+      if(!participationList)return null;
+      const records=await Promise.all(participationList.items.map(async participation=>{
+        const detail=await optional<{items:Row[]}>(`/internship-feedback/participations/${participation.id}`);
+        return detail?.items.map(item=>({...item,participation_id:participation.id,participation_title:participation.title,student_id:participation.student_id}))??null;
+      }));
+      return records.some(record=>record===null)?null:records.flatMap(record=>record??[]);
+    };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,f]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
-          optional<Row>("/modules/applications/tracker/me"),
-          optional<Row>("/reports/me"),
-          optional<Row>("/modules/internships/work-logs/me"),
-          optional<Row>("/modules/internships/placements/me"),
-          optional<Row>("/academic-results/me"),
-          optional<Row>("/internship-feedback/participations")
+          optional<{items:Row[]}>("/modules/applications/tracker/me"),
+          optional<{items:Row[]}>("/reports/me"),
+          optional<{items:Row[]}>("/modules/internships/work-logs/me"),
+          optional<{items:Row[]}>("/modules/internships/placements/me"),
+          optional<{items:Row[]}>("/academic-results/me"),
+          optional<FeedbackParticipationList>("/internship-feedback/participations")
         ]);
+        const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
-        setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(f?.items??null);setMentees(null);
+        setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackData]=await Promise.all([
-          optional<Row>("/faculty/dashboard"),
-          optional<Row>("/reports/faculty/me"),
-          optional<Row>("/modules/internships/work-logs/supervised"),
-          optional<Row>("/internship-feedback/participations")
+        const [dashboard,reportData,logData,feedbackList]=await Promise.all([
+          optional<FacultyDashboardPayload>("/faculty/dashboard"),
+          optional<{items:Row[]}>("/reports/faculty/me"),
+          optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
+          optional<FeedbackParticipationList>("/internship-feedback/participations")
         ]);
-        const payload=dashboard as unknown as {kpis?:Summary;mentees?:Row[]}|null;
-        setSummary(payload?.kpis??null);setMentees(payload?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(feedbackData?.items??null);setApplications(null);setPlacements(null);setResults(null);
+        const weeklyFeedback=await feedbackRows(feedbackList);
+        setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);
       } else {
         const [overview,placementData,reportData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
-          optional<Row>("/modules/internships/placements/pending-confirmation"),
-          optional<Row>("/reports")
+          optional<{items:Row[]}>("/modules/internships/placements/pending-confirmation"),
+          optional<{items:Row[]}>("/reports")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
         setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);
