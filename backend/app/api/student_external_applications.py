@@ -274,7 +274,7 @@ async def create_external_application(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     now = datetime.utcnow()
     row = StudentExternalApplication(
         id=str(uuid4()),
@@ -315,7 +315,7 @@ async def update_external_application(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     row = await _owned_application(db, application_id, tenant.institution_id, student_id)
     updates = payload.model_dump(exclude_unset=True)
     old_status = row.status
@@ -339,7 +339,7 @@ async def delete_external_application(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     row = await _owned_application(db, application_id, tenant.institution_id, student_id)
     await db.delete(row)
     await db.commit()
@@ -352,7 +352,7 @@ async def upcoming_reminders(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     now = datetime.utcnow()
     limit = now + timedelta(days=14)
     rows = (await db.scalars(select(StudentApplicationReminder).where(
@@ -381,7 +381,7 @@ async def create_application_reminder(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     await _owned_application(db, application_id, tenant.institution_id, student_id)
     now = datetime.utcnow()
     reminder = StudentApplicationReminder(
@@ -408,7 +408,7 @@ async def update_application_reminder(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     reminder = await db.scalar(select(StudentApplicationReminder).where(
         StudentApplicationReminder.id == reminder_id,
         StudentApplicationReminder.institution_id == tenant.institution_id,
@@ -445,7 +445,7 @@ async def delete_application_reminder(
     db: DbSession,
     tenant: TenantContextDep,
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     reminder = await db.scalar(select(StudentApplicationReminder).where(
         StudentApplicationReminder.id == reminder_id,
         StudentApplicationReminder.institution_id == tenant.institution_id,
