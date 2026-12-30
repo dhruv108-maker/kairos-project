@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:registration-selector": "node scripts/check-registration-cohort-selector.mjs",
     "test:aadhaar-banner": "node --test scripts/aadhaar-verification-banner.test.mjs",
-    "test:rbac-dashboards": "node --test scripts/rbac-and-dashboards.test.mjs"
+    "test:rbac-dashboards": "node --test scripts/rbac-and-dashboards.test.mjs",
+    "test:settings-appearance": "node scripts/run-settings-appearance-tests.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
