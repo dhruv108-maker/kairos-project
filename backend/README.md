@@ -19,14 +19,22 @@ while the virtual environment is at the repository root.
    overrides in `.env.local`. The backend loads `.env.local` after `.env`,
    so values in `.env.local` take precedence. Both files are ignored by Git.
 
-3. Install backend dependencies if needed:
+3. Install backend dependencies if needed (the virtual environment is at the repository root, not inside `backend/`):
 
    ```bash
+   cd <kairos-repository-root>
    source .venv/bin/activate
    pip install -r backend/requirements.txt
    ```
 
-4. Start the API from the repository root:
+4. Run the backend tests from the backend directory. `pytest.ini` adds the backend directory to Python's import path, so imports such as `from app.main import app` resolve correctly:
+
+   ```bash
+   cd backend
+   ../.venv/bin/python -m pytest -q
+   ```
+
+5. Start the API from the repository root:
 
    ```bash
    source .venv/bin/activate
@@ -40,7 +48,7 @@ while the virtual environment is at the repository root.
    ../.venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 9001
    ```
 
-5. Verify the service:
+6. Verify the service:
 
    - Health: http://127.0.0.1:9001/health
    - OpenAPI: http://127.0.0.1:9001/docs
