@@ -6,6 +6,7 @@ import App from "./App";
 import Spinner from "./views/spinner/Spinner";
 import { ThemeProvider } from "./context/shadcntheme/ThemeContext";
 import { AuthProvider } from "./context/auth/AuthContext";
+import { WorkspaceAppearanceProvider } from "./context/WorkspaceAppearanceContext";
 
 async function startApp() {
   // Keep demo mocks opt-in so they never intercept real Kairos API requests by default.
@@ -17,9 +18,11 @@ async function startApp() {
   createRoot(document.getElementById("root")!).render(
     <AuthProvider>
       <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
-        <Suspense fallback={<Spinner />}>
-          <App />
-        </Suspense>
+        <WorkspaceAppearanceProvider>
+          <Suspense fallback={<Spinner />}>
+            <App />
+          </Suspense>
+        </WorkspaceAppearanceProvider>
       </ThemeProvider>
     </AuthProvider>,
   );
