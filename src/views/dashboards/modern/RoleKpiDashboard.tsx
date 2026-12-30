@@ -303,7 +303,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   ];
 
   const [previewTrend,setPreviewTrend]=useState(false);
-  const [focusDone,setFocusDone]=useState<Record<string,boolean>>({});
   const [clock,setClock]=useState(()=>new Date());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(new Date()),60000);return()=>window.clearInterval(timer);},[]);
   const greeting=clock.getHours()<12?"Good morning":clock.getHours()<17?"Good afternoon":"Good evening";
