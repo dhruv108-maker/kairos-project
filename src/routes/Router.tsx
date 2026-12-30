@@ -31,6 +31,7 @@ const ModernDashboard = Loadable(lazy(() => import('../pages/Overview')));
 const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));
 const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));
 const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
+const ExternalApplicationsPage = Loadable(lazy(() => import('../views/student/ExternalApplicationsPage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
 const PerformanceOverviewPage = Loadable(lazy(() => import('../views/institution/PerformanceOverviewPage')));
@@ -110,6 +111,7 @@ const Router = [
       { path: '/settings', element: <SettingsPage /> },
       { path: '/griffin', element: <RequireGriffinRole allowed={["ADMIN", "PLATFORM_ADMIN"]}><GriffinWorkspace /></RequireGriffinRole> },
       { path: '/griffin/core', element: <RequireGriffinRole allowed={["STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><GriffinCoreWorkspace /></RequireGriffinRole> },
+      { path: '/student/external-applications', element: <RoleGuardBoundary allowed={["STUDENT"]}><ExternalApplicationsPage /></RoleGuardBoundary> },
       { path: '/student/profile', element: <RoleGuardBoundary allowed={["STUDENT"]}><StudentProfilePage /></RoleGuardBoundary> },
       { path: '/aadhaar-verification', element: <Navigate to="/student/profile#identity" replace /> },
       { path: '/academic-data', element: <Navigate to="/pages/tables" replace /> },
