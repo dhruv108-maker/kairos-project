@@ -39,15 +39,18 @@ export default function WeeklyFeedbackWorkspace() {
   const [transitionBusy, setTransitionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selected = participations.find((p) => String(p.id) === participationId);
+  const selectedId = selected?.id;
+  const selectedStartsOn = selected?.starts_on;
+  const selectedEndsOn = selected?.ends_on;
   const weeks = useMemo(() => {
-    if (!selected) return [];
-    const start = monday(selected.starts_on);
-    const last = selected.ends_on && selected.ends_on < iso(now) ? selected.ends_on : iso(now);
+    if (!selectedStartsOn) return [];
+    const start = monday(selectedStartsOn);
+    const last = selectedEndsOn && selectedEndsOn < iso(now) ? selectedEndsOn : iso(now);
     const end = monday(last);
     const result: string[] = [];
     for (const d = new Date(`${start}T12:00:00`); iso(d) <= end; d.setDate(d.getDate() + 7)) result.push(iso(d));
     return result;
-  }, [selected?.id, selected?.starts_on, selected?.ends_on]);
+  }, [selectedId, selectedStartsOn, selectedEndsOn]);
   const own = items.find((item) => item.reviewer_type === reviewerType);
   const editable = !own || own.status === "draft" || own.status === "returned";
 
