@@ -10,7 +10,7 @@ from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
 from app.models.faculty_tools import FacultyMentoringSession, FacultyStudentEvaluation, StudentRepositoryItem
 from app.models.storage import StorageFile
-from app.models.internship import InternshipParticipation
+from app.models.internship import InternshipParticipation, InternshipWeeklyFeedback
 from app.modules.audit.service import AuditService
 
 router = APIRouter(tags=["faculty-mentoring-evaluation-repository"])
@@ -87,13 +87,32 @@ async def complete_profile(student_id: int, account: CurrentAccount, db: DbSessi
     history = (await db.scalars(select(FacultyStudentMentorship).where(
         FacultyStudentMentorship.institution_id == tenant.institution_id, FacultyStudentMentorship.student_id == student_id
     ).order_by(FacultyStudentMentorship.assigned_at.desc()))).all()
+    participations = (await db.scalars(select(InternshipParticipation).where(
+        InternshipParticipation.institution_id == tenant.institution_id, InternshipParticipation.student_id == profile.id
+    ).order_by(InternshipParticipation.starts_on.desc()))).all()
+    participation_ids = [row.id for row in participations]
+    feedback_rows = (await db.scalars(select(InternshipWeeklyFeedback).where(
+        InternshipWeeklyFeedback.institution_id == tenant.institution_id,
+        InternshipWeeklyFeedback.participation_id.in_(participation_ids)
+    ).order_by(InternshipWeeklyFeedback.week_number.asc()))).all() if participation_ids else []
+    timeline = {}
+    for feedback in feedback_rows:
+        point = timeline.setdefault(feedback.week_number, {"week_label": "Week " + str(feedback.week_number), "logged_hours": None,
+            "student_self_rating": None, "faculty_rating": None, "industry_rating": None, "griffin_score": None, "faculty_eval_score": None})
+        field = {"student_self": "student_self_rating", "faculty_mentor": "faculty_rating", "industry_mentor": "industry_rating"}.get(feedback.reviewer_type)
+        if field and feedback.overall_rating is not None:
+            point[field] = float(feedback.overall_rating) * 20
+    for evaluation in evaluations:
+        point = timeline.setdefault(evaluation.evaluated_at.isocalendar().week, {"week_label": "Week " + str(evaluation.evaluated_at.isocalendar().week),
+            "logged_hours": None, "student_self_rating": None, "faculty_rating": None, "industry_rating": None, "griffin_score": None, "faculty_eval_score": None})
+        point["faculty_eval_score"] = evaluation.overall_weighted_score
     return {"identity": {"student_id": student.id, "full_name": owner.full_name, "avatar_url": profile.profile_photo_url,
         "student_number": student.student_number, "email": owner.email, "phone": owner.phone_number, "skills": profile.skills or [],
         "linkedin_url": profile.linkedin_url, "github_url": profile.github_url, "portfolio_url": profile.portfolio_url,
         "aadhaar_verified": bool(owner.identity_verified), "department_id": profile.department_id, "programme_id": profile.programme_id,
         "cohort_id": profile.cohort_id}, "mentorship_history": [{"faculty_id": x.faculty_id, "assigned_at": x.assigned_at.isoformat(),
         "ended_at": x.ended_at.isoformat() if x.ended_at else None, "is_active": x.is_active} for x in history],
-        "performance": [], "internships": [], "mentoring_sessions": [{"id": x.id, "session_date": x.session_date.isoformat(),
+        "performance": [timeline[key] for key in sorted(timeline)], "internships": [{"participation_id": row.id, "title": row.title, "status": row.status, "starts_on": row.starts_on.isoformat(), "ends_on": row.ends_on.isoformat()} for row in participations], "mentoring_sessions": [{"id": x.id, "session_date": x.session_date.isoformat(),
         "mode": x.mode, "duration_minutes": x.duration_minutes, "agenda_topics": x.agenda_topics,
         "discussion_summary": x.discussion_summary, "action_items": x.action_items_json,
         "next_checkin_date": x.next_checkin_date.isoformat() if x.next_checkin_date else None} for x in sessions],
