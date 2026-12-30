@@ -21,6 +21,7 @@ from app.models.curriculum import LearningOutcome, CurriculumMappingVersion, Cur
 from app.models.assessment import AssessmentRubric, AssessmentRubricCriterion, BlindAssessmentAssignment, BlindAssessmentScore, BlindAssessmentScoreRevision
 from app.models.academic_result import InternshipGradingPolicy, OfficialInternshipResult, OfficialInternshipResultHistory
 from app.models.griffin_workspace import GriffinWorkspaceRecord
+from app.models.external_applications import StudentExternalApplication, StudentApplicationReminder
 
 __all__ = [
     "Base", "AuthSession", "GriffinWorkspaceRecord", "IdentityVerification", "IdentityDetails", "School", "Department", "Programme", "AcademicYear", "Cohort",
@@ -35,4 +36,5 @@ __all__ = [
     "EmployerOrganization", "EmployerMembership", "EmployerInvitation", "RecruitmentInterview", "RecruitmentOffer",
     "RecruitmentDrive", "RecruitmentDriveProgrammeTarget", "RecruitmentDriveCohortTarget",
     "RecruitmentDriveGraduationYearTarget", "RecruitmentDriveParticipation", "RecruitmentDriveOpportunity", "UserPreferences", "SavedJob",
+    "StudentExternalApplication", "StudentApplicationReminder",
 ]
