@@ -102,7 +102,14 @@ async def ds_env():
             faculty_supervisor_id=9301, institution_id="ds-inst-a",
             start_date=date(2026, 10, 1), end_date=date(2027, 3, 31), status="ACTIVE",
         )
-        db.add_all([provider, opportunity, application, placement])
+        db.add(provider)
+        await db.flush()
+        db.add(opportunity)
+        await db.flush()
+        assert await db.get(StudentProfile, profile_a_id) is not None
+        db.add(application)
+        await db.flush()
+        db.add(placement)
         await db.flush()
         participation = InternshipParticipation(
             institution_id="ds-inst-a", application_id="ds-application",
