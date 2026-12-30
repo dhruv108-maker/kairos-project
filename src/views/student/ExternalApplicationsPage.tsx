@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiRequest, ApiError } from "@/api/kairos-client";
-import { CalendarClock, Check, Clock3, ExternalLink, Plus, Search, Send, Trash2 } from "lucide-react";
+import { CalendarClock, Check, Clock3, ExternalLink, Plus, Search, Send } from "lucide-react";
 
 type Category = "foreign_institute" | "external_internship" | "research_lab" | "scholarship" | "other";
 type Status = "drafting" | "applied" | "follow_up_sent" | "interview" | "offer" | "rejected" | "withdrawn";
@@ -81,7 +81,7 @@ export default function ExternalApplicationsPage(){
  };
  const dueToday=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).toDateString()===new Date().toDateString());
  const overdue=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()<Date.now());
- const next=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()>=Date.now());
+ const next=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()>=Date.now()&&new Date(x.remind_at).getTime()<=Date.now()+7*86400000);
  const reminderRow=(item:Reminder)=> <article key={item.id} className="rounded-2xl border border-white/80 bg-white/55 p-3">
   <div className="flex items-start gap-2"><button type="button" aria-label={item.is_completed?"Reopen reminder":"Complete reminder"} onClick={()=>void mutate(endpoint+"/reminders/"+item.id,"PATCH",{is_completed:!item.is_completed})} className={"mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border "+(item.is_completed?"border-emerald-500 bg-emerald-500 text-white":"border-slate-300 bg-white")}><Check className="size-3"/></button>
    <div className="min-w-0 flex-1"><p className={"text-sm font-semibold "+(item.is_completed?"text-slate-400 line-through":"text-slate-800")}>{item.title}</p><p className="mt-1 text-[11px] text-slate-500">{new Date(item.remind_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</p>
