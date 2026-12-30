@@ -102,3 +102,42 @@ jobs:
           MYSQL_PASSWORD: root-password
           MYSQL_DATABASE: kairos_schema_check
         run: python scripts/check_mysql_schema_compatibility.py
+
+  sqlite-migrations:
+    name: SQLite migrations from an empty database
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PYTHONPATH: .
+      DATABASE_URL: sqlite+aiosqlite:///./data/kairos.sqlite3
+      ALEMBIC_DATABASE_URL: sqlite+pysqlite:///./data/kairos.sqlite3
+      JWT_SECRET_KEY: ci-only-secret-key-not-for-production
+      FRONTEND_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt
+      - name: Upgrade an empty SQLite database to Alembic head
+        run: |
+          rm -f data/kairos.sqlite3
+          alembic upgrade head
+          alembic current
+      - name: Verify SQLite foreign-key enforcement
+        run: |
+          python - <<'PY'
+          import asyncio
+          from app.core.database import engine
+
+          async def main():
+              async with engine.connect() as connection:
+                  result = await connection.exec_driver_sql("PRAGMA foreign_keys")
+                  assert result.scalar_one() == 1
+              await engine.dispose()
+
+          asyncio.run(main())
+          PY
