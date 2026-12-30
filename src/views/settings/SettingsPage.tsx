@@ -14,7 +14,6 @@ import {
   type WorkspaceAppearance,
   type WorkspaceAccent,
   type WorkspaceFontSize,
-  type WorkspaceGlassFrost,
   type WorkspaceTheme,
   type WorkspaceWallpaper,
 } from "@/context/WorkspaceAppearanceContext";
