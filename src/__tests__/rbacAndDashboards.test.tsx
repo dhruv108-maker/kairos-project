@@ -32,6 +32,9 @@ test("three-plane liquid glass tokens and reusable dashboard primitives are pres
 
 test("student action queue does not link to faculty dashboard", async () => {
   const dashboard = await read("../views/dashboards/modern/RoleKpiDashboard.tsx");
-  assert.doesNotMatch(dashboard, /to:\s*["']\/faculty\//);
+  const studentQueueStart = dashboard.indexOf("const queue:QueueItem[]=isStudent?");
+  const facultyQueueStart = dashboard.indexOf("]:isFaculty?", studentQueueStart);
+  assert.ok(studentQueueStart >= 0 && facultyQueueStart > studentQueueStart);
+  assert.doesNotMatch(dashboard.slice(studentQueueStart, facultyQueueStart), /\/faculty\//);
   assert.match(dashboard, /to:isFaculty\?"\/internships\/feedback":isStudent\?"\/internships\/feedback"/);
 });
