@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db_session
 from app.core.security import TokenError, decode_token
 from app.models.academic import Account
+from app.models.institutions import InstitutionMembership
 from app.modules.identity.service import IdentityService
+from app.modules.shared.tenant_context import TenantContext, resolve_tenant_context
 
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
@@ -35,8 +37,6 @@ async def get_current_account(
     except TokenError:
         raise unauthorized from None
 
-    # Remote MySQL/TiDB connections can drop during a query. Roll back and
-    # retry once instead of misreporting a transient database outage as a 401.
     account = None
     for attempt in range(2):
         try:
@@ -69,6 +69,39 @@ async def account_roles(db: AsyncSession, account_id: str) -> list[str]:
 
 
 async def require_role(db: AsyncSession, account: Account, role_name: str) -> None:
-    roles = await account_roles(db, account.id)
-    if role_name not in roles:
+    roles = await account_roles(db, str(account.id))
+    if role_name.upper() not in {role.upper() for role in roles}:
         raise HTTPException(status_code=403, detail="Insufficient role")
+
+
+async def get_tenant_context(
+    account: CurrentAccount,
+    db: DbSession,
+    institution_id: Annotated[str | None, Header(alias="X-Institution-ID")] = None,
+) -> TenantContext:
+    """Resolve the request tenant from a header and verify active membership."""
+    if institution_id is None or not institution_id.strip():
+        raise HTTPException(status_code=400, detail="X-Institution-ID header is required")
+    return await resolve_tenant_context(
+        db,
+        account_id=str(account.id),
+        institution_id=institution_id,
+    )
+
+
+TenantContextDep = Annotated[TenantContext, Depends(get_tenant_context)]
+
+
+async def require_tenant_role(
+    db: AsyncSession,
+    account: Account,
+    institution_id: str,
+    allowed_roles: set[str] | frozenset[str],
+) -> TenantContext:
+    """Authorize one of the supplied roles within the requested institution."""
+    return await resolve_tenant_context(
+        db,
+        account_id=str(account.id),
+        institution_id=institution_id,
+        allowed_roles=allowed_roles,
+    )
