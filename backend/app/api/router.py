@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.auth import router as auth_router
 from app.api.profile_picture import router as profile_picture_router
 from app.api.faculty import router as faculty_router
+from app.api.faculty_management import router as faculty_management_router
 from app.api.internships import router as internships_router
 from app.api.students import router as students_router
 from app.api.user_preferences import router as user_preferences_router
@@ -41,6 +42,7 @@ api_router.include_router(internship_feedback_router)
 api_router.include_router(analytics_router)
 api_router.include_router(students_router)
 api_router.include_router(faculty_router)
+api_router.include_router(faculty_management_router)
 api_router.include_router(institutions_router)
 api_router.include_router(institution_invitation_router)
 api_router.include_router(institution_invitation_accept_router)
