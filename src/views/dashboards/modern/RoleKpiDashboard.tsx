@@ -89,16 +89,18 @@ function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{na
 
 function KpiCard({metric}:{metric:Metric}) {
   const Icon=metric.icon;
-  return <Link to={metric.href} className={surface+" group relative flex min-h-[144px] flex-col justify-between p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
-    <div className="flex items-start justify-between gap-2">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{metric.label}</span>
-      <LiquidGlassHighlight className="liquid-glass-icon-chip rounded-xl p-2 text-slate-700"><Icon className="size-4"/></LiquidGlassHighlight>
+  const isProfile=metric.label==="PROFILE READINESS";
+  return <Link to={metric.href} className={surface+" group relative flex min-h-[154px] min-w-0 flex-col justify-between overflow-visible px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
+    <div className="flex min-w-0 items-start justify-between gap-3">
+      <span className="min-w-0 pr-1 text-[10px] font-bold uppercase leading-4 tracking-[0.08em] text-slate-500">{metric.label}</span>
+      <LiquidGlassHighlight className="liquid-glass-icon-chip shrink-0 rounded-xl p-2 text-slate-700"><Icon className="size-4"/></LiquidGlassHighlight>
     </div>
-    <div><p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">{metric.value}</p><p className="mt-1 truncate text-[11px] text-slate-500">{metric.note}</p></div>
+    <div className="min-w-0 pr-7"><p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">{metric.value}</p><p className="mt-1 whitespace-normal break-words text-[11px] leading-[1.45] text-slate-600">{metric.note}</p>
+      {isProfile&&<span className="mt-2 inline-flex items-center rounded-full border border-amber-200/80 bg-amber-50/70 px-2 py-1 text-[10px] font-semibold text-amber-800">Verify Aadhaar →</span>}
+    </div>
     <span className="liquid-glass-highlight absolute bottom-3 right-3 flex size-7 items-center justify-center rounded-full text-slate-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-900"><ArrowUpRight className="size-3.5"/></span>
   </Link>;
 }
-
 function MetricLegend({color,label,enabled,onClick}:{color:string;label:string;enabled:boolean;onClick:()=>void}) {
   return <button type="button" aria-pressed={enabled} onClick={onClick} className={"inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition "+(enabled?"liquid-glass-highlight text-slate-800":"border-transparent bg-slate-100/35 text-slate-500")}>
     <span className="size-2 rounded-full" style={{background:enabled?color:"#94a3b8"}}/>{label}
