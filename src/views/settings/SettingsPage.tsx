@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, Eye, EyeOff, Laptop, Moon, Palette, RotateCcw, ShieldCheck, Sun, UserRound, BellRing, LockKeyhole } from "lucide-react";
+import { Check, CircleAlert, Eye, EyeOff, Moon, Palette, RotateCcw, ShieldCheck, Sun, UserRound, BellRing, LockKeyhole } from "lucide-react";
 import { apiRequest } from "@/api/kairos-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ type SettingsPayload = {
   institution_membership: null | { institution_id: string; institution_name: string; role: string; status: string };
   preferences: WorkspaceAppearance & { notifications: Record<string, boolean> };
 };
-type ProfileForm = { full_name: string; phone: string; timezone: string; bio: string; linkedin_url: string; github_url: string; portfolio_url: string; skills: string; designation: string; office_hours: string };
+type ProfileForm = { full_name: string; phone: string; timezone: string; bio: string; linkedin_url: string; github_url: string; portfolio_url: string; skills: string; designation: string; specialization: string; office_hours: string };
 type TabKey = "appearance" | "profile" | "notifications" | "security";
 
 const accentOptions: Array<{ value: WorkspaceAccent; label: string; color: string }> = [
@@ -68,7 +68,7 @@ export default function SettingsPage() {
   const [notifications, setNotifications] = useState<Record<string, boolean>>({});
   const [profile, setProfile] = useState<ProfileForm>({
     full_name: account?.full_name ?? "", phone: "", timezone: "Asia/Kolkata", bio: "",
-    linkedin_url: "", github_url: "", portfolio_url: "", skills: "", designation: "", office_hours: "",
+    linkedin_url: "", github_url: "", portfolio_url: "", skills: "", designation: "", specialization: "", office_hours: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -137,7 +137,7 @@ export default function SettingsPage() {
       bio: profile.bio, linkedin_url: profile.linkedin_url || null, github_url: profile.github_url || null,
       portfolio_url: profile.portfolio_url || null, skills: profile.skills.split(",").map(item => item.trim()).filter(Boolean),
     });
-    if (isFaculty) Object.assign(body, { designation: profile.designation, office_hours: profile.office_hours });
+    if (isFaculty) Object.assign(body, { designation: profile.designation, specialization: profile.specialization, office_hours: profile.office_hours });
     try {
       await apiRequest("/settings/me/profile", { method: "PATCH", body: JSON.stringify(body) });
       setNotice("Personal profile updated.");
@@ -215,7 +215,7 @@ export default function SettingsPage() {
           {isStudent&&<Field label="Student number" hint="Verified academic identifier. Contact your institution to correct it."><Input value={server?.student?.student_number??""} disabled readOnly/></Field>}
         </div>
         {isStudent&&<><Field label="Bio"><Textarea rows={4} value={profile.bio} onChange={event=>setProfile({...profile,bio:event.target.value})}/></Field><div className="grid gap-4 sm:grid-cols-2"><Field label="LinkedIn URL"><Input value={profile.linkedin_url} onChange={event=>setProfile({...profile,linkedin_url:event.target.value})}/></Field><Field label="GitHub URL"><Input value={profile.github_url} onChange={event=>setProfile({...profile,github_url:event.target.value})}/></Field><Field label="Portfolio URL"><Input value={profile.portfolio_url} onChange={event=>setProfile({...profile,portfolio_url:event.target.value})}/></Field><Field label="Skills (comma separated)"><Input value={profile.skills} onChange={event=>setProfile({...profile,skills:event.target.value})}/></Field></div></>}
-        {isFaculty&&<div className="grid gap-4 sm:grid-cols-2"><Field label="Designation"><Input value={profile.designation} onChange={event=>setProfile({...profile,designation:event.target.value})}/></Field><Field label="Office hours"><Input value={profile.office_hours} onChange={event=>setProfile({...profile,office_hours:event.target.value})} placeholder="Mon–Thu, 2:00–4:00 PM"/></Field></div>}
+        {isFaculty&&<div className="grid gap-4 sm:grid-cols-2"><Field label="Designation"><Input value={profile.designation} onChange={event=>setProfile({...profile,designation:event.target.value})}/></Field><Field label="Specialization"><Input value={profile.specialization} onChange={event=>setProfile({...profile,specialization:event.target.value})}/></Field><Field label="Office hours"><Input value={profile.office_hours} onChange={event=>setProfile({...profile,office_hours:event.target.value})} placeholder="Mon–Thu, 2:00–4:00 PM"/></Field></div>}
         <div className="flex justify-end"><Button onClick={()=>void saveProfile()} disabled={profileSaving}>{profileSaving?"Saving…":"Save Profile"}</Button></div></article>
         <aside className="liquid-glass-card h-fit space-y-4 p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Verified identity</p><h2 className="mt-1 text-lg font-semibold">Account status</h2></div><div className="space-y-3 text-sm"><div className="flex items-center justify-between gap-2"><span>Email</span><Badge variant={server?.account.email_verified?"secondary":"outline"}>{server?.account.email_verified?"Verified":"Pending"}</Badge></div><div className="flex items-center justify-between gap-2"><span>Aadhaar</span><Badge variant={server?.account.identity_verified?"secondary":"outline"}>{server?.account.identity_verified?"Verified":"Not verified"}</Badge></div><div className="border-t border-white/60 pt-3"><p className="text-xs text-muted-foreground">Active institute</p><p className="mt-1 font-semibold">{server?.institution_membership?.institution_name??"No active membership"}</p><p className="text-xs text-muted-foreground">{server?.institution_membership?.role??"No institution role"}</p></div></div></aside>
       </section>}
