@@ -133,7 +133,8 @@ test("student external applications are student-only and mentor view is read-onl
   ]);
   assert.match(router, /path: '\/student\/external-applications'.*allowed=\{\["STUDENT"\]\}/);
   assert.match(sidebar, /External Applications",to:"\/student\/external-applications".*allowedRoles:student/);
-  assert.match(page, /endpoint="\/student\/external-applications"/);\n  assert.match(page, /endpoint\+"\/reminders\/upcoming"/);
+  assert.match(page, /endpoint="\/student\/external-applications"/);
+  assert.match(page, /endpoint\+"\/reminders\/upcoming"/);
   assert.match(page, /snooze_days:days/);
   assert.match(page, /is_completed:!item\.is_completed/);
   assert.match(facultyPage, /Read-Only Mentor View/);
