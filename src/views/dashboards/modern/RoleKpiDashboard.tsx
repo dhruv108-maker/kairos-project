@@ -95,14 +95,12 @@ function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{na
 
 function KpiCard({metric}:{metric:Metric}) {
   const Icon=metric.icon;
-  const isProfile=metric.label==="PROFILE READINESS";
   return <Link to={metric.href} className={surface+" group relative flex min-h-[154px] min-w-0 flex-col justify-between overflow-visible px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
     <div className="flex min-w-0 items-start justify-between gap-3">
       <span className="min-w-0 pr-1 text-[10px] font-bold uppercase leading-4 tracking-[0.08em] text-slate-500">{metric.label}</span>
       <LiquidGlassHighlight className="liquid-glass-icon-chip shrink-0 rounded-xl p-2 text-slate-700"><Icon className="size-4"/></LiquidGlassHighlight>
     </div>
     <div className="min-w-0 pr-7"><p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">{metric.value}</p><p className="mt-1 whitespace-normal break-words text-[11px] leading-[1.45] text-slate-600">{metric.note}</p>
-      {isProfile&&<span className="mt-2 inline-flex items-center rounded-full border border-amber-200/80 bg-amber-50/70 px-2 py-1 text-[10px] font-semibold text-amber-800">Verify Aadhaar →</span>}
     </div>
     <span className="liquid-glass-highlight absolute bottom-3 right-3 flex size-7 items-center justify-center rounded-full text-slate-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-900"><ArrowUpRight className="size-3.5"/></span>
   </Link>;
@@ -306,14 +304,11 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   ];
 
   const [previewTrend,setPreviewTrend]=useState(false);
-  const [aadhaarDismissed,setAadhaarDismissed]=useState(false);
   const [focusDone,setFocusDone]=useState<Record<string,boolean>>({});
   const [clock,setClock]=useState(()=>new Date());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(new Date()),60000);return()=>window.clearInterval(timer);},[]);
   const greeting=clock.getHours()<12?"Good morning":clock.getHours()<17?"Good afternoon":"Good evening";
   const greetingMark=clock.getHours()<12?" ☀":"";
-  const identity=account as (KairosAccount & {aadhaar_verified?:boolean;is_aadhaar_verified?:boolean})|null;
-  const aadhaarNeedsAction=isStudent&&!Boolean(identity?.aadhaar_verified??identity?.is_aadhaar_verified);
   const [previewPipeline,setPreviewPipeline]=useState(false);
   const hasTrend=trend.some(point=>point.primary>0||point.secondary>0);
   const hasPipeline=pipeline.some(point=>point.count>0);
@@ -351,7 +346,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
       {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map((metric,index)=><KpiCard key={metric.label} metric={metric} accent={["#059669","#D97706","#2563EB","#E11D48","#8B5CF6"][index%5]}/>)}</section>}
-      {aadhaarNeedsAction&&!aadhaarDismissed&&<LiquidGlassHighlight role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"><div className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/80 text-amber-800"><ShieldCheck className="size-4"/></span><div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Complete your identity verification</p><p className="text-xs text-slate-600">Verify Aadhaar to complete your student profile.</p></div></div><div className="flex items-center gap-2"><Link to="/student/profile" className="rounded-full border border-white bg-white/75 px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm">Verify Aadhaar →</Link><button type="button" aria-label="Dismiss Aadhaar reminder" onClick={()=>setAadhaarDismissed(true)} className="flex size-8 items-center justify-center rounded-full text-slate-500 hover:bg-white/70">×</button></div></LiquidGlassHighlight>}
+
       {visible.trends && (
         <LiquidGlassCard as="section" className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
