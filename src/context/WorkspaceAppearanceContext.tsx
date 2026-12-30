@@ -48,7 +48,7 @@ export function readWorkspaceAppearance(): WorkspaceAppearance {
     return {
       theme: theme === "dark" || theme === "system" ? theme : "light",
       wallpaper: value.wallpaper === "alpine-dawn-dusk" || value.wallpaper === "minimal-studio-mesh" ? value.wallpaper : "botanical-mist",
-      font_size: font && ["compact", "default", "comfortable", "large"].includes(font) ? (legacyFont[font] ?? font as WorkspaceFontSize) : "default",
+      font_size: font && (legacyFont[font] || ["compact", "default", "comfortable", "large"].includes(font)) ? (legacyFont[font] ?? font as WorkspaceFontSize) : "default",
       ui_zoom: typeof value.ui_zoom === "number" ? Math.min(120, Math.max(85, value.ui_zoom)) : 100,
       accent_color: accent && ["emerald", "cobalt", "amber", "violet", "coral"].includes(accent) ? accent as WorkspaceAccent : legacyAccent[accent ?? ""] ?? "emerald",
       glass_frost: value.glass_frost === "airy-clear" || value.glass_frost === "high-contrast" ? value.glass_frost : "balanced-milky",
