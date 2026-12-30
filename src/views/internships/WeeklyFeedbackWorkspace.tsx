@@ -39,7 +39,6 @@ export default function WeeklyFeedbackWorkspace() {
   const [transitionBusy, setTransitionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selected = participations.find((p) => String(p.id) === participationId);
-  const selectedId = selected?.id;
   const selectedStartsOn = selected?.starts_on;
   const selectedEndsOn = selected?.ends_on;
   const weeks = useMemo(() => {
