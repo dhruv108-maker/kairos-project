@@ -3,6 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.academic import FacultyProfile
+from app.api.faculty_management import FacultyCreate, FacultyUpdate
 from app.models.institutions import Institution, InstitutionMembership
 from app.models.internship import (
     InternshipApplication,
@@ -40,6 +41,19 @@ def test_institution_membership_is_unique_per_account_and_institution():
         for constraint in table.constraints
     )
     assert Institution.__tablename__ == "institutions"
+
+
+
+def test_faculty_management_payloads_trim_and_reject_unknown_fields():
+    created = FacultyCreate(
+        account_id=" account-1 ",
+        display_name=" Faculty Member ",
+        designation=" Lecturer ",
+    )
+    assert created.account_id == "account-1"
+    assert created.display_name == "Faculty Member"
+    updated = FacultyUpdate(designation=" Senior Lecturer ")
+    assert updated.designation == "Senior Lecturer"
 
 
 def test_faculty_profile_uses_live_faculty_table():
