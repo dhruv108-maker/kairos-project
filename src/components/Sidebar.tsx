@@ -85,13 +85,13 @@ export function DesktopSidebar(){return <div className="kairos-desktop-sidebar h
 export function MobileSidebar(){const[open,setOpen]=useState(false);return <><button type="button" onClick={()=>setOpen(true)} aria-label="Open navigation" className="fixed left-3 top-3 z-40 flex size-9 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 shadow-sm backdrop-blur-2xl md:hidden"><Menu className="size-4"/></button>{open&&<div className="fixed inset-0 z-50 md:hidden"><button type="button" aria-label="Close navigation overlay" onClick={()=>setOpen(false)} className="absolute inset-0 bg-slate-950/45"/><div className="absolute inset-y-3 left-3"><SidebarBody mobile onNavigate={()=>setOpen(false)}/></div></div>}</>;}
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
-  return <div className={"relative isolate min-h-screen w-full overflow-hidden text-slate-900 "+className}>
+  return <div className={"kairos-sidebar-layout relative isolate min-h-screen w-full text-slate-900 "+className}>
     <img aria-hidden="true" alt="" draggable={false} src="https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
     <div aria-hidden="true" className="kairos-landscape-scrim pointer-events-none fixed inset-0 z-0"/>
-    <div className="relative z-10 flex min-h-screen gap-4 p-3 md:p-5">
+    <div className="relative z-10 flex min-h-screen items-start gap-4 p-3 md:gap-5 md:p-5">
       <DesktopSidebar/>
       <MobileSidebar/>
-      <div className="min-w-0 flex-1 ">{children}</div>
+      <main className="kairos-main-scroll min-h-screen min-w-0 flex-1">{children}</main>
     </div>
   </div>;
 }
