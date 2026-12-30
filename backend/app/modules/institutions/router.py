@@ -11,9 +11,9 @@ from app.modules.institutions.schemas import (
     InstitutionStatusUpdate, MembershipUpsert, ProgrammeCreate, ProgrammeUpdate, SchoolCreate, SchoolUpdate,
 )
 from app.modules.institutions.service import InstitutionAccessError, InstitutionService
-from app.models.institutions import Institution
+from app.models.institutions import Institution, InstitutionMembership
 from app.models.institution_domains import InstitutionDomain
-from app.models.academic import AcademicYear, Cohort, Department, Programme, School
+from app.models.academic import AcademicYear, AccountRole, Cohort, Department, Programme, Role, School
 
 router = APIRouter(prefix="/institutions", tags=["institutions", "academic administration"])
 
