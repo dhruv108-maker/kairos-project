@@ -202,7 +202,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
     catch { return false; }
   })();
   return (
-    <div className="overflow-y-auto rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
+    <div className="rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
       <header className="flex items-start gap-3">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
@@ -680,8 +680,8 @@ export default function JobsHubPage() {
         </div>
       </section>
 
-      <aside className="hidden min-w-0 xl:block animate-fade-up" style={{"--stagger": 7} as CSSProperties}>
-        <div className="sticky top-4 space-y-3">
+      <aside className="hidden min-w-0 xl:col-span-5 xl:block animate-fade-up" style={{"--stagger": 7} as CSSProperties}>
+        <div className="sticky top-4 max-h-[calc(100vh-2rem)] space-y-3 overflow-y-auto overscroll-contain pr-1">
           {selected && !error ? <DetailPanel job={selected} account={account} appliedIds={appliedIds} saved={savedIds.has(selected.id)} onApply={apply} onToggleSave={toggleSavedJob} applying={applying} />
             : deepLinkError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{deepLinkError}</div>
             : <div className="apple-glass flex min-h-64 flex-col items-center justify-center rounded-[26px] p-8 text-center"><BriefcaseBusiness className="size-8 text-slate-300 dark:text-slate-600" /><p className="mt-3 font-medium text-slate-800 dark:text-slate-200">Select an opportunity</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Role details and application options will appear here.</p></div>}
