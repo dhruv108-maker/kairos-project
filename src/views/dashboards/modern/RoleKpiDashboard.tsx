@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, Award, BriefcaseBusiness, CalendarClock,
   CheckCircle2, ClipboardCheck, FileClock, FileText, GraduationCap,
-  MessageSquareText, Users, RefreshCw, AlertCircle, Target,
+  MessageSquareText, Users, RefreshCw, AlertCircle, Target, Search, WifiOff, X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -133,17 +133,27 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
   </Card>;
 }
 
+function SquircleCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`kairos-squircle ${className}`}>{children}</div>;
+}
+
 function KpiCard({ metric, loading }: { metric: StudentMetric; loading: boolean }) {
   const Icon = metric.icon;
-  const tone = metric.tone === "attention" ? "text-amber-700 bg-amber-500/10" : metric.tone === "good" ? "text-emerald-700 bg-emerald-500/10" : "text-primary bg-primary/10";
-  return <Card className="group rounded-xl border border-white/55 bg-white/42 shadow-[0_3px_14px_rgba(15,23,42,0.035)] backdrop-blur-lg transition-all duration-200 hover:border-sky-200/80 hover:bg-white/60 hover:shadow-[0_8px_24px_rgba(15,23,42,0.07)]">
-    <CardContent className="flex min-h-[142px] flex-col justify-between gap-3 p-4">
-      <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-lg p-2 ${tone}`}><Icon className="h-4 w-4"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500/70" aria-hidden="true"/></div>
-      <div><p className="text-[1.8rem] font-semibold tracking-[-0.04em] text-slate-950 tabular-nums">{loading ? <Skeleton className="h-8 w-20"/> : metric.value}</p><p className="mt-1 min-h-8 text-xs leading-4 text-muted-foreground">{metric.detail}</p></div>
-      <Link to={metric.href} className="text-xs font-semibold text-slate-700 hover:text-sky-700">Explore <span aria-hidden="true">↗</span></Link>
-    </CardContent>
-  </Card>;
+  const tone = metric.tone === "attention" ? "bg-amber-100 text-amber-800" : metric.tone === "good" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800";
+  return <Link to={metric.href} className="group block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700">
+    <SquircleCard className="flex h-full min-h-[190px] flex-col border border-white/65 bg-white/75 p-5 shadow-[0_12px_32px_rgba(15,23,42,0.10)] ring-1 ring-inset ring-white/85 backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:bg-white/90">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] ${tone}`}><Icon className="h-[18px] w-[18px]"/></span><p className="truncate text-sm font-semibold text-slate-800">{metric.label}</p></div>
+        <span className="shrink-0 rounded-[10px] bg-slate-900/[0.05] px-2 py-1 text-[10px] font-semibold text-slate-600">{metric.tone === "good" ? "On track" : metric.tone === "attention" ? "Action" : "Overview"}</span>
+      </div>
+      <div className="mt-5"><p className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{loading ? <Skeleton className="h-9 w-20 rounded-[10px]"/> : metric.value}</p><p className="mt-1 text-xs leading-5 text-slate-600">{metric.detail}</p></div>
+      <div className="mt-auto border-t border-slate-900/10 pt-4">
+        {metric.label.toLowerCase().includes("profile") ? <><div className="mb-2 flex justify-between text-[10px] font-semibold text-slate-600"><span>Profile strength</span><span>{metric.value}</span></div><div className="grid grid-cols-10 gap-1">{Array.from({length:10}).map((_,n)=><span key={n} className={`h-1.5 rounded-full ${Number.parseInt(metric.value,10) >= (n+1)*10 ? "bg-sky-600" : "bg-slate-300/80"}`}/>)}</div></> : metric.label.toLowerCase().includes("active applications") ? <div className="flex gap-1.5">{["Applied","Assessment","Interview","Offer"].map((stage,n)=><span key={stage} className={`h-1.5 flex-1 rounded-full ${n < 2 ? "bg-sky-600" : "bg-slate-300/80"}`}/>)}</div> : <p className="text-[11px] font-medium text-slate-600">{metric.detail}</p>}
+      </div>
+    </SquircleCard>
+  </Link>;
 }
+
 
 export default function RoleKpiDashboard({ role }: { role: Role }) {
   const { account } = useAuth();
@@ -249,35 +259,40 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
   const placementStatuses = ["ACTIVE", "ONGOING", "COMPLETED", "TERMINATED"];
   const reportStatusSet = reportStatuses;
 
-  return <main className="mx-auto w-full max-w-[1600px] space-y-5 bg-transparent px-3 py-5 pb-10 text-slate-950 sm:px-6 sm:py-7">
-    <header className="relative flex flex-col justify-between gap-4 border-b border-white/50 px-1 pb-5 sm:flex-row sm:items-end">
-      <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS / {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-4xl">{role === "student" ? "Performance overview" : "Faculty overview"}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{role === "student" ? "A clear view of your academic readiness, applications and internship progress." : "A clear view of student supervision, report reviews and internship progress."}</p></div>
-      <Button variant="outline" className="rounded-lg border-white/70 bg-white/55 px-4 shadow-sm backdrop-blur-lg hover:bg-white/80" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
-    </header>
+  const primaryLabels = role === "student" ? ["Profile completeness","Active applications","Interviews","Confirmed placements"] : ["Students supervised","Active placements","Completed placements","Ending within 14 days"];
+  const secondaryLabels = role === "student" ? ["Offers received","Reports needing action","Work logs submitted","Latest published score"] : ["Reports awaiting review","Reports approved","Revisions requested","Active mentorships"];
+  const primary = primaryLabels.map((label) => metrics.find((m) => m.label.toLowerCase() === label.toLowerCase())).filter(Boolean) as StudentMetric[];
+  const secondary = secondaryLabels.map((label) => metrics.find((m) => m.label.toLowerCase() === label.toLowerCase())).filter(Boolean) as StudentMetric[];
+  const [samplePipeline,setSamplePipeline] = useState(false);
+  const [samplePerformance,setSamplePerformance] = useState(false);
+  const [sampleActivity,setSampleActivity] = useState(false);
+  const samplePipelineData = [{status:"Applied",count:18},{status:"Assessment",count:12},{status:"Interview",count:8},{status:"Offer",count:4}];
+  const samplePerformanceData = [{semester:"Sem 1",score:68},{semester:"Sem 2",score:74},{semester:"Sem 3",score:81},{semester:"Sem 4",score:87}];
+  const sampleActivityData = [{label:"Jul",value:8},{label:"Aug",value:14},{label:"Sep",value:18},{label:"Oct",value:23},{label:"Nov",value:29},{label:"Dec",value:34}];
+  const pipelineData = appStatuses.map((status) => ({status:status.replace(/_/g," "),count:applications?.filter((row)=>(row.status||"").toUpperCase()===status).length??0})).filter((row)=>row.count>0);
+  const livePerformance = (results??[]).map((row)=>({semester:`Sem ${row.semester_number??"—"}`,score:Number(row.total_score)})).filter((row)=>Number.isFinite(row.score));
+  const liveActivity = monthSeries(workLogs??[]);
+  return <>
+    <style>{`.kairos-squircle{border-radius:28px}@supports(corner-shape:squircle){.kairos-squircle{corner-shape:squircle;border-radius:28px}}.kairos-squircle-inner{border-radius:14px}@supports(corner-shape:squircle){.kairos-squircle-inner{corner-shape:squircle;border-radius:14px}}.kairos-pill{border-radius:10px}@supports(corner-shape:squircle){.kairos-pill{corner-shape:squircle;border-radius:10px}}`}</style>
+    <main className="relative isolate min-h-screen overflow-hidden bg-transparent px-3 py-5 pb-10 text-slate-950 sm:px-6 sm:py-7">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-slate-900/40 backdrop-blur-2xl"/>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(148,163,184,0.24),transparent_42%),radial-gradient(ellipse_at_88%_78%,rgba(15,23,42,0.24),transparent_48%)]"/>
+      <div className="relative z-10 mx-auto max-w-[1600px] space-y-6">
+        <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div><nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-white/90"><Link to="/">Workspace</Link><span>/</span><span>Overview</span></nav><h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">{role==="student"?"Performance overview":"Faculty overview"}</h1><p className="mt-2 text-sm text-white/90">{role==="student"?"Your academic readiness, applications and internship progress.":"Your student supervision, report reviews and internship progress."}</p></div>
+          <div className="flex shrink-0 items-center gap-3"><div className="hidden h-10 items-center gap-2 rounded-[14px] border border-white/65 bg-white/80 px-3 shadow-sm backdrop-blur-xl sm:flex"><Search size={15}/><input aria-label="Search workspace" placeholder="Search workspace" className="w-36 bg-transparent text-xs text-slate-900 outline-none"/></div><Button variant="outline" className="h-10 shrink-0 rounded-[14px] border-white/65 bg-white/80 px-3 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-xl hover:bg-white" onClick={()=>void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing?"animate-spin":""}`}/>Refresh KPIs</Button><div title={account?.full_name||"Account"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/70 bg-slate-900 text-xs font-bold text-white">{(account?.full_name||"ST").split(/\s+/).slice(0,2).map((p)=>p[0]).join("").toUpperCase()}</div></div>
+        </header>
+        {failures.length>0&&<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-amber-200 bg-amber-50/95 px-4 py-2.5 text-xs text-amber-950"><span className="flex items-center gap-2"><AlertCircle size={15}/>Some dashboard sources are unavailable: {failures.join(", ")}</span><div className="flex gap-3"><button type="button" onClick={()=>void load()} className="font-bold hover:underline">Retry connection</button><button type="button" aria-label="Dismiss" onClick={()=>setFailures([])}><X size={14}/></button></div></div>}
+        <section><div className="mb-3"><h2 className="text-sm font-bold text-white">Performance indicators</h2><p className="mt-1 text-xs text-white/85">Four primary measures at a glance.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{primary.map((metric)=><KpiCard key={metric.label} metric={metric} loading={loading}/>)}</div></section>
+        <section><SquircleCard className="overflow-hidden border border-white/65 bg-white/75 shadow-[0_12px_32px_rgba(15,23,42,0.10)] ring-1 ring-inset ring-white/85 backdrop-blur-xl"><div className="border-b border-slate-900/10 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-700">Activity & academic summary</div><div className="grid grid-cols-2 divide-x divide-y divide-slate-900/10 sm:grid-cols-4 sm:divide-y-0">{secondary.map((metric)=><Link key={metric.label} to={metric.href} className="flex min-w-0 items-center gap-3 px-4 py-3 hover:bg-white/50"><span className="rounded-[14px] bg-slate-900/[0.06] p-2 text-slate-700"><metric.icon size={17}/></span><span className="min-w-0"><span className="block truncate text-[10px] font-semibold uppercase text-slate-600">{metric.label}</span><span className="text-lg font-bold text-slate-900">{metric.value}</span></span>{metric.tone==="attention"&&<Badge className="kairos-pill bg-amber-100 text-amber-900">Action</Badge>}</Link>)}</div></SquircleCard></section>
+        <section><div className="mb-3"><h2 className="text-sm font-bold text-white">Performance analytics</h2><p className="mt-1 text-xs text-white/85">Live records with optional illustrative previews.</p></div><div className="grid gap-4 xl:grid-cols-3">
+          <SquircleCard className="overflow-hidden border border-white/65 bg-white/75 p-4 shadow-[0_12px_32px_rgba(15,23,42,0.10)] ring-1 ring-inset ring-white/85 backdrop-blur-xl"><div className="mb-3 flex justify-between"><div><h3 className="text-sm font-bold text-slate-900">Application pipeline</h3><p className="text-[11px] text-slate-600">Opportunities by stage</p></div><Badge className="kairos-pill bg-amber-100 text-amber-900">{applications===null?"Offline":"Live"}</Badge></div><ChartContainer config={{count:{label:"Applications",color:"var(--chart-1)"}}} className="h-52 w-full"><BarChart data={samplePipeline?samplePipelineData:pipelineData.length?pipelineData:[]}><CartesianGrid vertical={false}/><XAxis dataKey="status" tickLine={false} axisLine={false}/><YAxis allowDecimals={false}/><Bar dataKey="count" fill="var(--color-count)" radius={[5,5,0,0]}/></BarChart></ChartContainer><div className="mt-3 flex justify-end gap-2"><Button size="sm" variant="outline" className="kairos-pill" onClick={()=>void load()}>Retry</Button><Button size="sm" className="kairos-pill" onClick={()=>setSamplePipeline(v=>!v)}>{samplePipeline?"Live data":"Sample Data"}</Button></div></SquircleCard>
+          <SquircleCard className="overflow-hidden border border-white/65 bg-white/75 p-4 shadow-[0_12px_32px_rgba(15,23,42,0.10)] ring-1 ring-inset ring-white/85 backdrop-blur-xl"><div className="mb-3 flex justify-between"><div><h3 className="text-sm font-bold text-slate-900">Published internship performance</h3><p className="text-[11px] text-slate-600">Official results, not GPA/CGPA</p></div><Badge className="kairos-pill bg-amber-100 text-amber-900">{results===null?"Offline":"Live"}</Badge></div><ChartContainer config={{score:{label:"Score",color:"var(--chart-2)"}}} className="h-52 w-full"><AreaChart data={samplePerformance?samplePerformanceData:livePerformance}><CartesianGrid vertical={false}/><XAxis dataKey="semester"/><YAxis domain={[0,100]}/><Area dataKey="score" stroke="var(--color-score)" fill="var(--color-score)" fillOpacity={0.14}/></AreaChart></ChartContainer><div className="mt-3 flex justify-end gap-2"><Button size="sm" variant="outline" className="kairos-pill" onClick={()=>void load()}>Retry</Button><Button size="sm" className="kairos-pill" onClick={()=>setSamplePerformance(v=>!v)}>{samplePerformance?"Live data":"Sample Data"}</Button></div></SquircleCard>
+          <SquircleCard className="overflow-hidden border border-white/65 bg-white/75 p-4 shadow-[0_12px_32px_rgba(15,23,42,0.10)] ring-1 ring-inset ring-white/85 backdrop-blur-xl"><div className="mb-3 flex justify-between"><div><h3 className="text-sm font-bold text-slate-900">Internship activity</h3><p className="text-[11px] text-slate-600">Work logs across six months</p></div><Badge className="kairos-pill bg-amber-100 text-amber-900">{workLogs===null?"Offline":"Live"}</Badge></div><ChartContainer config={{value:{label:"Work logs",color:"var(--chart-3)"}}} className="h-52 w-full"><AreaChart data={sampleActivity?sampleActivityData:liveActivity}><CartesianGrid vertical={false}/><XAxis dataKey="label"/><YAxis allowDecimals={false}/><Area dataKey="value" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.14}/></AreaChart></ChartContainer><div className="mt-3 flex justify-end gap-2"><Button size="sm" variant="outline" className="kairos-pill" onClick={()=>void load()}>Retry</Button><Button size="sm" className="kairos-pill" onClick={()=>setSampleActivity(v=>!v)}>{sampleActivity?"Live data":"Sample Data"}</Button></div></SquircleCard>
+        </div></section>
+        <footer className="border-t border-white/35 pt-4 text-[11px] text-white/90">Dashboard metrics use saved Kairos records. Sample chart values are illustrative and never included in KPI calculations.</footer>
+      </div>
+    </main>
+  </>;
 
-    {failures.length > 0 && <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"/><div><p className="font-medium">Some dashboard sources are unavailable</p><p className="mt-1 text-muted-foreground">Unavailable: {failures.join(", ")}. Affected KPIs show a dash rather than a misleading zero.</p></div></div>}
-
-    <section aria-label="Ten key performance indicators" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {metrics.map((metric) => <KpiCard key={metric.label} metric={metric} loading={loading}/>)}
-    </section>
-
-    {role === "student" ? <section className="grid gap-3 xl:grid-cols-3">
-      <StatusChart title="Application pipeline" description="Your tracked opportunities grouped by current stage." rows={applications} statuses={appStatuses}/>
-      <PerformanceChart results={results}/>
-      <ActivityChart title="Internship activity" description="Work logs created in each of the last six calendar months." rows={workLogs}/>
-    </section> : <section className="grid gap-3 xl:grid-cols-3">
-      <StatusChart title="Supervised placement mix" description="Assigned placements by lifecycle status." rows={placements} statuses={placementStatuses}/>
-      <StatusChart title="Report review pipeline" description="Supervised report submissions by current review status." rows={reports} statuses={reportStatusSet}/>
-      <ActivityChart title="Student progress activity" description="Supervised work logs recorded in each of the last six calendar months." rows={workLogs}/>
-    </section>}
-
-    <Card className="rounded-2xl border border-white/55 bg-white/48 shadow-[0_5px_20px_rgba(15,23,42,0.045)] backdrop-blur-xl"><CardHeader><CardTitle className="text-base">How to read these indicators</CardTitle><CardDescription>KPIs use saved Kairos workflow records. Preview chart shapes are illustrative and never used in KPI calculations.</CardDescription></CardHeader>
-      <CardContent className="grid gap-3 text-sm text-muted-foreground md:grid-cols-2">
-        <p><strong className="text-foreground">No data vs zero:</strong> a dash means the relevant API source could not be read or no official result exists; zero means the source loaded and no matching records were found.</p>
-        <p><strong className="text-foreground">Performance:</strong> published internship scores are shown separately from academic GPA. Draft or unpublished assessment results are excluded.</p>
-        <p><strong className="text-foreground">Student privacy:</strong> faculty indicators are computed only from placements and reports returned by the authenticated faculty-scoped APIs.</p>
-        <p><strong className="text-foreground">Trend charts:</strong> activity charts are built from dated work-log records. No historical trend is invented when there are no records.</p>
-      </CardContent>
-    </Card>
-  </main>;
 }
