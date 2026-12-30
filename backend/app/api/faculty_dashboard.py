@@ -76,3 +76,61 @@ async def feedback(participation_id:int,payload:FeedbackIn,account:CurrentAccoun
  row.feedback_text=payload.feedback_text.strip();row.overall_rating=payload.overall_rating;row.status="submitted";row.submitted_at=now;row.updated_at=now;await db.flush()
  AuditService(db).record(str(account.id),tenant.institution_id,"faculty.weekly_feedback_submitted","internship_weekly_feedback",str(row.id),{"participation_id":participation_id,"student_id":owner,"week_number":payload.week_number});AuditService(db).record(str(account.id),tenant.institution_id,"faculty.mentee_reviewed","internship_participation",str(participation_id),{"student_id":owner,"week_number":payload.week_number});await db.commit();await db.refresh(row)
  return {"id":row.id,"participation_id":row.participation_id,"week_number":row.week_number,"reviewer_type":row.reviewer_type,"feedback_text":row.feedback_text,"status":row.status,"submitted_at":row.submitted_at.isoformat()}
+
+from app.models.external_applications import StudentExternalApplication, StudentApplicationReminder
+
+
+@router.get("/mentees/{student_id}/external-applications")
+async def mentee_external_applications(
+    student_id: int,
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    faculty_profile = await faculty(db, account, tenant)
+    assigned = await db.scalar(select(FacultyStudentMentorship.id).where(
+        FacultyStudentMentorship.institution_id == tenant.institution_id,
+        FacultyStudentMentorship.faculty_id == faculty_profile.id,
+        FacultyStudentMentorship.student_id == student_id,
+        FacultyStudentMentorship.is_active.is_(True),
+    ))
+    if assigned is None:
+        raise HTTPException(status_code=403, detail="Not assigned to this student")
+
+    rows = (await db.scalars(
+        select(StudentExternalApplication).where(
+            StudentExternalApplication.institution_id == tenant.institution_id,
+            StudentExternalApplication.student_id == student_id,
+        ).order_by(StudentExternalApplication.deadline_date.asc().nullslast(),
+                   StudentExternalApplication.updated_at.desc())
+    )).all()
+    application_ids = [row.id for row in rows]
+    reminders = (await db.scalars(select(StudentApplicationReminder).where(
+        StudentApplicationReminder.institution_id == tenant.institution_id,
+        StudentApplicationReminder.student_id == student_id,
+        StudentApplicationReminder.external_application_id.in_(application_ids or ["__none__"]),
+    ).order_by(StudentApplicationReminder.remind_at.asc()))).all()
+    reminders_by_app: dict[str, list[dict]] = {}
+    for reminder in reminders:
+        reminders_by_app.setdefault(reminder.external_application_id, []).append({
+            "id": reminder.id,
+            "title": reminder.title,
+            "reminder_type": reminder.reminder_type,
+            "remind_at": reminder.remind_at.isoformat(),
+            "is_completed": reminder.is_completed,
+            "completed_at": reminder.completed_at.isoformat() if reminder.completed_at else None,
+        })
+    items = []
+    for row in rows:
+        items.append({
+            "id": row.id, "category": row.category, "organization_name": row.organization_name,
+            "country_or_location": row.country_or_location, "program_or_role_title": row.program_or_role_title,
+            "application_url": row.application_url, "contact_person_name": row.contact_person_name,
+            "contact_email": row.contact_email, "status": row.status,
+            "applied_date": row.applied_date.isoformat() if row.applied_date else None,
+            "deadline_date": row.deadline_date.isoformat() if row.deadline_date else None,
+            "notes": row.notes, "created_at": row.created_at.isoformat(),
+            "updated_at": row.updated_at.isoformat(),
+            "reminders": reminders_by_app.get(row.id, []),
+        })
+    return {"student_id": student_id, "items": items, "read_only": True}
