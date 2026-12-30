@@ -69,6 +69,8 @@ jobs:
         run: npm run test:registration-selector
       - name: Aadhaar verification banner state and integration tests
         run: npm run test:aadhaar-banner
+      - name: Dashboard layout and RBAC regression tests
+        run: npm run test:rbac-dashboards
       - name: ESLint
         run: npm run lint
 
