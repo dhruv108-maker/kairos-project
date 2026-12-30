@@ -14,7 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_role
+from app.api.dependencies import account_roles, require_role
 from app.models.academic import Account, FacultyProfile, School, Student, StudentProfile, Department
 from app.models.evaluation import (
     EvaluationStageResult, EvaluationWorkflow, FinalEvaluationOutcome,
@@ -387,8 +387,7 @@ class DSInsightsService:
         }
 
     async def faculty(self, account: Account) -> dict[str, Any]:
-        await require_role(self.db, account, "faculty_mentor")
-        faculty = await self.db.scalar(
+        roles = {role.upper() for role in await account_roles(self.db, str(account.id))}\n        if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):\n            from fastapi import HTTPException\n            raise HTTPException(status_code=403, detail="Faculty mentor role required")\n        faculty = await self.db.scalar(
             select(FacultyProfile)
             .join(InstitutionMembership, InstitutionMembership.account_id == FacultyProfile.account_id)
             .where(
