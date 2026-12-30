@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@/context/shadcntheme/ThemeContext";
 import { useAuth } from "@/context/auth/AuthContext";
 import { apiRequest } from "@/api/kairos-client";
@@ -80,9 +80,11 @@ export function WorkspaceAppearanceProvider({ children }: { children: React.Reac
   const { setTheme } = useTheme();
   const { account } = useAuth();
   const [appearance, setAppearanceState] = useState<WorkspaceAppearance>(readWorkspaceAppearance);
+  const appearanceRef = useRef(appearance);
 
   const replaceAppearance = useCallback((next: WorkspaceAppearance) => {
     const safe = { ...DEFAULT_WORKSPACE_APPEARANCE, ...next, ui_zoom: Math.min(120, Math.max(85, next.ui_zoom)) };
+    appearanceRef.current = safe;
     setAppearanceState(safe);
     applyWorkspaceAppearance(safe);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(safe)); } catch { /* Browser storage can be disabled. */ }
@@ -90,19 +92,19 @@ export function WorkspaceAppearanceProvider({ children }: { children: React.Reac
   }, [setTheme]);
 
   const setAppearance = useCallback((patch: Partial<WorkspaceAppearance>) => {
-    setAppearanceState(current => {
-      const next = { ...current, ...patch };
-      applyWorkspaceAppearance(next);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Browser storage can be disabled. */ }
-      setTheme(next.theme);
-      return next;
-    });
+    const next = { ...appearanceRef.current, ...patch };
+    appearanceRef.current = next;
+    setAppearanceState(next);
+    applyWorkspaceAppearance(next);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Browser storage can be disabled. */ }
+    setTheme(next.theme);
   }, [setTheme]);
 
   const resetAppearance = useCallback(() => replaceAppearance(DEFAULT_WORKSPACE_APPEARANCE), [replaceAppearance]);
 
   useEffect(() => {
-    if (!account) return;
+    const accountId = account?.id;
+    if (!accountId) return;
     let active = true;
     apiRequest<{ preferences: Partial<WorkspaceAppearance> }>("/settings/me")
       .then(result => {
