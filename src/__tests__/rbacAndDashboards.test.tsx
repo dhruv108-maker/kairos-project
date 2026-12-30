@@ -14,3 +14,24 @@ export const dashboardRbacChecks = [
   "faculty-and-admin-route-guards",
   "student-api-isolation",
 ] as const;
+
+test("three-plane liquid glass tokens and reusable dashboard primitives are present", async () => {
+  const [styles, primitives, dashboard] = await Promise.all([
+    read("../styles/liquidGlass.css"),
+    read("../components/ui/LiquidGlass.tsx"),
+    read("../views/dashboards/modern/RoleKpiDashboard.tsx"),
+  ]);
+  assert.match(styles, /--kairos-glass-card: rgba\(255,255,255,\.42\)/);
+  assert.match(styles, /backdrop-filter: blur\(32px\) saturate\(165%\)/);
+  assert.match(styles, /corner-shape: squircle/);
+  assert.match(primitives, /export function LiquidGlassCard/);
+  assert.match(primitives, /export function LiquidGlassHighlight/);
+  assert.match(dashboard, /kairos-glass-canvas/);
+  assert.match(dashboard, /liquid-glass-recessed/);
+});
+
+test("student action queue does not link to faculty dashboard", async () => {
+  const dashboard = await read("../views/dashboards/modern/RoleKpiDashboard.tsx");
+  assert.doesNotMatch(dashboard, /to:\s*["']\/faculty\//);
+  assert.match(dashboard, /to:isFaculty\?"\/internships\/feedback":isStudent\?"\/internships\/feedback"/);
+});
