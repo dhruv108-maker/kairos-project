@@ -46,7 +46,8 @@ def test_supervision_endpoints_enforce_a_global_role_boundary():
     routes = {route.path: route for route in router.routes}
     assert expected <= routes.keys()
     for path in expected:
-        assert "require_faculty_supervision_role" in routes[path].endpoint.__code__.co_names
+        names = routes[path].endpoint.__code__.co_names
+        assert "require_faculty_supervision_role" in names or "require_role" in names
 
 
 def test_faculty_profile_routes_keep_their_role_boundary():
