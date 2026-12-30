@@ -81,7 +81,7 @@ function StatusChart({ title, description, rows, statuses }: {
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
-        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><BarChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-[250px] w-full"><BarChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <CartesianGrid vertical={false} /><XAxis dataKey="status" tickLine={false} axisLine={false} interval={0} angle={-18} textAnchor="end" height={58} tick={{ fontSize: 10 }} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30} /><ChartTooltip content={<ChartTooltipContent />} />
           <Bar dataKey="count" fill="var(--color-count)" radius={[5, 5, 0, 0]} />
@@ -100,7 +100,7 @@ function ActivityChart({ title, description, rows }: { title: string; descriptio
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
-        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-[250px] w-full"><AreaChart accessibilityLayer data={data} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <defs><linearGradient id="kairosWorklogFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-value)" stopOpacity={0.32}/><stop offset="95%" stopColor="var(--color-value)" stopOpacity={0.03}/></linearGradient></defs>
           <CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false}/><YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30}/>
           <ChartTooltip content={<ChartTooltipContent/>}/><Area dataKey="value" type="monotone" stroke="var(--color-value)" fill="url(#kairosWorklogFill)" strokeWidth={2.5}/>
@@ -123,7 +123,7 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
     <CardHeader><CardTitle className="text-base">Published internship performance</CardTitle><CardDescription>Institution-published results only. These scores are not GPA or CGPA.</CardDescription></CardHeader>
     <CardContent>
       {results === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">Published results could not be loaded.</p>
-        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-52 w-full"><AreaChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
+        : <><div className="mb-2 flex justify-end">{preview && <Badge variant="secondary" className="rounded-full bg-sky-50 text-sky-700">Illustrative preview</Badge>}</div><ChartContainer config={config} className="h-[250px] w-full"><AreaChart accessibilityLayer data={chartData} margin={{ left: 0, right: 10, top: 8, bottom: 0 }}>
           <defs><linearGradient id="kairosOfficialScoreFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-score)" stopOpacity={0.3}/><stop offset="95%" stopColor="var(--color-score)" stopOpacity={0.03}/></linearGradient></defs>
           <CartesianGrid vertical={false}/><XAxis dataKey="semester" tickLine={false} axisLine={false}/><YAxis domain={[0, 100]} tickLine={false} axisLine={false}/>
           <ChartTooltip content={<ChartTooltipContent formatter={(value, _name, item) => <span>{value} / 100 · {item.payload.year}</span>}/>}/>
@@ -251,7 +251,7 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
 
   return <main className="relative isolate mx-auto w-full max-w-[1600px] space-y-6 overflow-hidden rounded-[32px] bg-transparent px-3 py-5 pb-10 text-slate-950 sm:px-6 sm:py-7">
     <header className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[28px] border border-white/55 bg-white/30 px-6 py-6 shadow-[0_12px_38px_rgba(31,41,55,0.045)] backdrop-blur-2xl backdrop-saturate-150 sm:flex-row sm:items-end">
-      <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{role === "student" ? "Ten live indicators across academic readiness, applications, placements and internship progress." : "Ten live indicators across student supervision, report review and internship mentoring."}</p></div>
+      <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-[2.65rem]">Good to see you, {account?.full_name?.trim().split(/\s+/)[0] || "there"}</h1><p className="mt-1 text-lg font-medium tracking-tight text-slate-800">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</p><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{role === "student" ? "Your academic readiness, applications, placements and internship progress at a glance." : "Your student supervision, report review and internship mentoring at a glance."}</p></div>
       <Button variant="outline" className="rounded-full border-white/65 bg-white/45 px-5 text-slate-800 shadow-sm backdrop-blur-xl hover:bg-white/75" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
     </header>
 
