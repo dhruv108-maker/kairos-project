@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  Activity, ArrowUpRight, Award, Bell, BriefcaseBusiness, CalendarCheck,
+  Activity, ArrowUpRight, Award, BriefcaseBusiness, CalendarCheck,
   ChevronDown, Clock3, FileCheck2, GraduationCap, RefreshCw,
   ShieldCheck, Users
 } from "lucide-react";
@@ -344,7 +344,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         <div className="flex items-center gap-2"><div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 liquid-glass-highlight rounded-xl px-3 text-xs font-semibold text-slate-800">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 liquid-glass-highlight rounded-xl p-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-800"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button></div>
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
-      {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map((metric,index)=><KpiCard key={metric.label} metric={metric} accent={["#059669","#D97706","#2563EB","#E11D48","#8B5CF6"][index%5]}/>)}</section>}
+      {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map((metric,index)=><KpiCard key={metric.label} metric={metric} />)}</section>}
 
       {visible.trends && (
         <LiquidGlassCard as="section" className="p-4 sm:p-5">
