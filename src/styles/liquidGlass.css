@@ -223,3 +223,69 @@ html, body, #root {
   overflow-x: clip;
   overflow-y: auto;
 }
+
+
+/* Definitive workspace positioning: fixed navigation rail, document-scrolling content. */
+.kairos-sidebar-layout {
+  min-height: 100vh !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.kairos-sidebar-layout > .relative.z-10 {
+  display: block !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  padding: 1.25rem !important;
+  overflow: visible !important;
+}
+.kairos-desktop-sidebar {
+  position: fixed !important;
+  top: 1.25rem !important;
+  left: 1.25rem !important;
+  bottom: 1.25rem !important;
+  display: none !important;
+  width: 16rem !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  z-index: 50 !important;
+}
+@media (min-width: 768px) {
+  .kairos-desktop-sidebar { display: block !important; }
+  .kairos-main-scroll {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: calc(100vh - 2.5rem) !important;
+    height: auto !important;
+    margin-left: 17.25rem !important;
+    overflow: visible !important;
+  }
+}
+.kairos-desktop-sidebar > aside {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+.kairos-desktop-sidebar > aside > nav {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+.kairos-main-scroll {
+  position: relative !important;
+  min-height: calc(100vh - 2.5rem) !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+html, body, #root {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
