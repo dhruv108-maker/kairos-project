@@ -10,6 +10,7 @@ from app.api.internships import router as internships_router
 from app.api.students import router as students_router
 from app.api.user_preferences import router as user_preferences_router
 from app.api.internship_feedback import router as internship_feedback_router
+from app.api.student_external_applications import router as student_external_applications_router
 from app.modules.internships.router import router as modular_internships_router
 from app.modules.internships.application_tracker import router as application_tracker_router
 from app.modules.institutions.router import router as institutions_router
@@ -41,6 +42,7 @@ api_router.include_router(griffin_router)
 api_router.include_router(griffin_core_router)
 api_router.include_router(user_preferences_router)
 api_router.include_router(internship_feedback_router)
+api_router.include_router(student_external_applications_router)
 api_router.include_router(analytics_router)
 api_router.include_router(students_router)
 api_router.include_router(faculty_router)
