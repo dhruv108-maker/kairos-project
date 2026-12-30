@@ -89,3 +89,38 @@
 .liquid-glass-card { overflow: visible; }
 .liquid-glass-highlight { background: rgba(255,255,255,.9); }
 .liquid-glass-tooltip { background: rgba(255,255,255,.82); }
+
+
+/* Workspace shell: keep the navigation rail and landscape visible on the dashboard. */
+.kairos-desktop-sidebar {
+  display: none;
+  position: sticky;
+  top: 1.25rem;
+  align-self: flex-start;
+  min-height: calc(100vh - 2.5rem);
+  z-index: 20;
+}
+@media (min-width: 768px) {
+  .kairos-desktop-sidebar { display: block; }
+}
+.liquid-glass-sidebar {
+  width: 16rem;
+  min-height: calc(100vh - 2.5rem);
+  border: 1px solid rgba(255,255,255,.72);
+  background: rgba(235,247,244,.72);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  backdrop-filter: blur(28px) saturate(155%);
+  box-shadow: 0 18px 48px rgba(15,23,42,.14), inset 0 1px 0 rgba(255,255,255,.82);
+}
+.kairos-landscape-image {
+  z-index: 0;
+  background-color: #b9d8d1;
+  background-image: url("https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.kairos-landscape-scrim {
+  z-index: 1;
+  background: linear-gradient(135deg, rgba(9,35,42,.08), rgba(255,255,255,.035) 52%, rgba(74,55,18,.08));
+}
