@@ -20,7 +20,7 @@ async def require_faculty_supervision_role(db, account):
  if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
   raise HTTPException(status_code=403, detail="Faculty supervision access required")
 async def faculty(db,a,t):
- guard(t); p=await db.scalar(select(FacultyProfile).join(InstitutionMembership,InstitutionMembership.account_id==FacultyProfile.account_id).where(FacultyProfile.account_id==a.id,InstitutionMembership.institution_id==t.institution_id,InstitutionMembership.role=="FACULTY",InstitutionMembership.status=="ACTIVE"))
+ guard(t); p=await db.scalar(select(FacultyProfile).join(InstitutionMembership,InstitutionMembership.account_id==FacultyProfile.account_id).where(FacultyProfile.account_id==a.id,InstitutionMembership.institution_id==t.institution_id,InstitutionMembership.role.in_({"FACULTY","FACULTY_MENTOR"}),InstitutionMembership.status=="ACTIVE"))
  if p is None: raise HTTPException(403,"Active faculty membership required")
  return p
 async def mentee(db,fid,sid,tid):
