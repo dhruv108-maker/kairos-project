@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
+import { LiquidGlassCard, LiquidGlassHighlight } from "@/components/ui/LiquidGlass";
 
 type Role = "student" | "faculty" | "admin";
 type Row = {
@@ -47,7 +48,7 @@ type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedba
 type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
 type QueueItem = { title: string; detail: string; to: string; action: string };
 
-const surface = "rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-xl shadow-[0_2px_12px_rgba(15,23,42,0.03),inset_0_1px_0_rgba(255,255,255,0.9)]";
+const surface = "liquid-glass-card";
 const AMBER = "#D97706";
 const CORAL = "#E11D48";
 const GREEN = "#059669";
@@ -72,7 +73,7 @@ const firstName = (account: KairosAccount | null) => account?.full_name?.trim().
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
   if (!active || !payload?.length) return null;
-  return <div className="rounded-xl border border-white/90 bg-white/90 px-3 py-2 shadow-xl backdrop-blur-xl">
+  return <div className="liquid-glass-tooltip px-3 py-2">
     <p className="mb-1 text-[11px] font-semibold text-slate-700">{label}</p>
     {payload.map((item,index)=><p key={item.name||index} className="text-xs tabular-nums text-slate-800">
       <span className="mr-2 inline-block size-2 rounded-full" style={{background:item.color||"#64748b"}}/>
@@ -83,10 +84,10 @@ function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{na
 
 function KpiCard({metric}:{metric:Metric}) {
   const Icon=metric.icon;
-  return <Link to={metric.href} className={surface+" group relative flex min-h-[144px] flex-col justify-between p-4 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
+  return <Link to={metric.href} className={surface+" group relative flex min-h-[144px] flex-col justify-between p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
     <div className="flex items-start justify-between gap-2">
       <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{metric.label}</span>
-      <span className="rounded-lg border border-slate-200/70 bg-white/80 p-2 text-slate-600"><Icon className="size-4"/></span>
+      <span className="liquid-glass-icon-chip rounded-xl p-2 text-slate-700"><Icon className="size-4"/></span>
     </div>
     <div><p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">{metric.value}</p><p className="mt-1 truncate text-[11px] text-slate-500">{metric.note}</p></div>
     <ArrowUpRight className="absolute bottom-3 right-3 size-3.5 text-slate-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-800"/>
@@ -94,7 +95,7 @@ function KpiCard({metric}:{metric:Metric}) {
 }
 
 function MetricLegend({color,label,enabled,onClick}:{color:string;label:string;enabled:boolean;onClick:()=>void}) {
-  return <button type="button" aria-pressed={enabled} onClick={onClick} className={"inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition "+(enabled?"border-slate-200 bg-white/85 text-slate-700":"border-transparent bg-slate-100/60 text-slate-400")}>
+  return <button type="button" aria-pressed={enabled} onClick={onClick} className={"inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition "+(enabled?"liquid-glass-highlight text-slate-800":"border-transparent bg-slate-100/35 text-slate-500")}>
     <span className="size-2 rounded-full" style={{background:enabled?color:"#94a3b8"}}/>{label}
   </button>;
 }
@@ -102,7 +103,7 @@ function MetricLegend({color,label,enabled,onClick}:{color:string;label:string;e
 function QuickSearch({role}:{role:Role}) {
   const [value,setValue]=useState("");
   const href = role === "student" ? "/student/applications" : role === "faculty" ? "/faculty/progress" : "/institution/dashboard";
-  return <form onSubmit={event=>{event.preventDefault();if(value.trim())window.location.assign(href+"?q="+encodeURIComponent(value.trim()));}} className="flex h-9 min-w-[170px] items-center gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-3 shadow-sm">
+  return <form onSubmit={event=>{event.preventDefault();if(value.trim())window.location.assign(href+"?q="+encodeURIComponent(value.trim()));}} className="flex h-9 min-w-[170px] items-center gap-2 liquid-glass-recessed rounded-xl px-3 shadow-sm">
     <Search className="size-3.5 shrink-0 text-slate-400"/>
     <input value={value} onChange={event=>setValue(event.target.value)} aria-label="Quick search" placeholder="Quick search" className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"/>
     <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[9px] text-slate-500"><Command className="size-2.5"/>K</kbd>
@@ -279,7 +280,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {title:"Published Griffin score",detail:griffinScore==="—"?"No published score available":griffinScore+" points",to:isStudent?"/griffin/core":"/faculty/progress",action:"Inspect Report"}
   ]:[
     {title:"Student self feedback",detail:"Student self-review records",to:"/internships/feedback",action:"Open Self Reviews"},
-    {title:"Faculty mentor feedback",detail:"Faculty mentor review records",to:isFaculty?"/internships/feedback":"/faculty/dashboard",action:"Open Faculty Reviews"},
+    {title:"Faculty mentor feedback",detail:"Faculty mentor review records",to:isFaculty?"/internships/feedback":isStudent?"/internships/feedback":"/institution/dashboard",action:"Open Faculty Reviews"},
     {title:"Industry mentor feedback",detail:"Industry mentor review records",to:"/internships/feedback",action:"Open Industry Reviews"}
   ];
   const tabs=useMemo(()=>isStudent?[
@@ -290,16 +291,16 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {label:"Overview",to:"/dashboard"},{label:"Institution",to:"/institution/dashboard"},{label:"Placements",to:"/institution/dashboard"},{label:"Reports",to:"/institution/dashboard"},{label:"Audit",to:"/institution/dashboard"}
   ],[isStudent,isFaculty]);
 
-  return <main className="relative min-h-screen overflow-x-clip bg-[#F6F7F9] px-4 pb-10 pt-4 text-slate-900 sm:px-6 lg:px-8">
+  return <main className="relative min-h-screen overflow-x-clip kairos-glass-canvas px-4 pb-10 pt-4 text-slate-900 sm:px-6 lg:px-8">
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(220,230,215,.35),transparent_38%),radial-gradient(ellipse_at_88%_12%,rgba(219,234,254,.42),transparent_42%)]"/>
     <div className="mx-auto max-w-[1560px] space-y-5">
-      <nav aria-label="Dashboard utility bar" className={surface+" flex min-h-12 flex-wrap items-center justify-between gap-3 px-3 py-2"}>
+      <nav aria-label="Dashboard utility bar" className={surface+" liquid-glass-nav flex min-h-12 flex-wrap items-center justify-between gap-3 px-3 py-2"}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600">{tabs.map(item=><Link key={item.label} to={item.to} className={item.label==="Overview"?"text-slate-950":"transition hover:text-slate-950"}>{item.label}</Link>)}</div>
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><QuickSearch role={role}/><span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[10px] font-semibold text-emerald-700 sm:inline-flex">KAIROS v2 · LIVE</span><button type="button" aria-label="Notifications" className="relative flex size-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/75 text-slate-600"><Bell className="size-4"/><span className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500"/></button></div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><QuickSearch role={role}/><span className="hidden liquid-glass-highlight rounded-full px-2.5 py-2 text-[10px] font-semibold text-emerald-700 sm:inline-flex">KAIROS v2 · LIVE</span><button type="button" aria-label="Notifications" className="relative flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-700"><Bell className="size-4"/><span className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500"/></button></div>
       </nav>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Workspace / {isStudent?"Student":isFaculty?"Faculty":"Administration"}</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Good to see you, {firstName(account)}</h1><p className="mt-1 text-xs text-slate-500">KAIROS WORKSPACE <span className="mx-1">·</span><span className="capitalize">{role}</span><span className="mx-1">·</span>Light analytics workspace</p></div>
-        <div className="flex items-center gap-2"><div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-3 text-xs font-semibold text-slate-700 shadow-sm">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/75 text-slate-700 shadow-sm"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button><span className="flex size-9 items-center justify-center rounded-full border border-white bg-slate-900 text-xs font-semibold text-white">{firstName(account).slice(0,1).toUpperCase()}</span></div>
+        <div className="flex items-center gap-2"><div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 liquid-glass-highlight rounded-xl px-3 text-xs font-semibold text-slate-800">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 liquid-glass-highlight rounded-xl p-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-800"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button><span className="flex size-9 items-center justify-center rounded-full border border-white bg-slate-900 text-xs font-semibold text-white">{firstName(account).slice(0,1).toUpperCase()}</span></div>
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
       {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric}/>)}</section>}
@@ -313,7 +314,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
             <div className="flex flex-wrap items-center gap-2">
               <MetricLegend color={AMBER} label={isStudent ? "Logged Hours / Activity" : isFaculty ? "Mentee Logs" : "Applications & Placements"} enabled={showPrimary} onClick={() => setShowPrimary(value => !value)} />
               <MetricLegend color={CORAL} label={isStudent ? "Reviews & Milestones" : isFaculty ? "Faculty Reviews / Griffin" : "Griffin / Blind QA"} enabled={showSecondary} onClick={() => setShowSecondary(value => !value)} />
-              <div className="flex rounded-lg border border-slate-200 bg-white/80 p-0.5">
+              <div className="flex liquid-glass-recessed rounded-lg p-0.5">
                 {(["30 days", "6 months", "12 months"] as const).map(item => (
                   <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)} className={"rounded-md px-2.5 py-1.5 text-[10px] font-semibold " + (range === item ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100")}>{item}</button>
                 ))}
@@ -355,7 +356,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </article>}
         {visible.queue&&<article className={surface+" p-4 lg:col-span-6"}><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">Live action queue & module telemetry</h2><p className="mt-1 text-xs text-slate-500">Role-scoped next steps and recent activity.</p></div><ShieldCheck className="size-5 text-emerald-700"/></div>
           <div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2">{(["Action Required","Recent Reports & Griffin","3-Way Weekly Feedback"] as const).map(item=><button type="button" key={item} onClick={()=>setTab(item)} aria-pressed={tab===item} className={"rounded-lg px-2.5 py-1.5 text-[10px] font-semibold "+(tab===item?"bg-slate-900 text-white":"text-slate-500 hover:bg-slate-100")}>{item}</button>)}</div>
-          <div className="mt-3 space-y-2">{activeQueue.map(item=><Link key={item.title} to={item.to} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/75 bg-white/75 p-3 transition hover:bg-white"><span className="min-w-0"><span className="block text-xs font-semibold text-slate-800">{item.title}</span><span className="mt-1 block text-[11px] text-slate-500">{item.detail}</span></span><span className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-700">{item.action} ↗</span></Link>)}</div>
+          <div className="mt-3 space-y-2">{activeQueue.map(item=><Link key={item.title} to={item.to} className="liquid-glass-highlight flex items-center justify-between gap-3 rounded-xl p-3 transition"><span className="min-w-0"><span className="block text-xs font-semibold text-slate-800">{item.title}</span><span className="mt-1 block text-[11px] text-slate-500">{item.detail}</span></span><span className="liquid-glass-highlight shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-slate-800">{item.action} ↗</span></Link>)}</div>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">{[{label:"Logs",value:logs?.length??"—"},{label:"Reports",value:reports?.length??"—"},{label:"Reviews",value:feedback?.length??"—"}].map(item=><div key={item.label} className="rounded-lg bg-slate-50 px-2 py-2"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">{item.label}</p><p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-700">{item.value}</p></div>)}</div>
         </article>}
       </section>
