@@ -24,7 +24,7 @@ const dateLabel = (value?: string | null) => value ? new Intl.DateTimeFormat(und
 const roleOf = (roles: string[]) => {
   const normalized = roles.map((r) => r.toUpperCase());
   if (normalized.includes("STUDENT")) return "student";
-  if (normalized.includes("FACULTY")) return "faculty";
+  if (normalized.includes("FACULTY") || normalized.includes("FACULTY_MENTOR")) return "faculty";
   if (normalized.includes("RECRUITER") || normalized.includes("EMPLOYER") || normalized.includes("EMPLOYER_REPRESENTATIVE")) return "recruiter";
   if (normalized.includes("INSTITUTION_ADMIN") || normalized.includes("INSTITUTION_ADMINISTRATOR") || normalized.includes("HIGHER_AUTHORITY")) return "authority";
   if (normalized.includes("PLATFORM_ADMIN")) return "platform";
