@@ -141,7 +141,7 @@ jobs:
           alembic stamp head
           alembic current
       - name: Verify latest SQLite migration downgrade and upgrade round trip
-        run: alembic downgrade -1 && alembic upgrade head
+        run: alembic upgrade head && alembic downgrade -1 && alembic upgrade head
       - name: Verify SQLite foreign-key enforcement
         run: |
           python - <<'PY'
