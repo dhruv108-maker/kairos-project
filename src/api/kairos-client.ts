@@ -1,6 +1,7 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 const TOKEN_KEY = "kairos.access_token";
 const INSTITUTION_KEY = "kairos.active_institution_id";
+let institutionResolutionInFlight: Promise<string | null> | null = null;
 
 export function getActiveInstitutionId(): string | null {
   if (typeof window === "undefined") return null;
@@ -23,19 +24,19 @@ export function clearActiveInstitutionId(): void {
  * than one institution.
  */
 export async function ensureActiveInstitutionId(): Promise<string | null> {
-  const current = getActiveInstitutionId();
-  const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string }> }>("/institutions/me");
-  const institutions = response.items ?? [];
-  if (current && institutions.some((item) => item.id === current && item.status.toUpperCase() === "ACTIVE")) {
-    return current;
-  }
-  const active = institutions.filter((item) => item.status.toUpperCase() === "ACTIVE");
-  if (active.length === 1) {
-    setActiveInstitutionId(active[0].id);
-    return active[0].id;
-  }
-  clearActiveInstitutionId();
-  return null;
+  if (institutionResolutionInFlight) return institutionResolutionInFlight;
+  institutionResolutionInFlight = (async () => {
+    const current = getActiveInstitutionId();
+    const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string }> }>("/institutions/me");
+    const institutions = response.items ?? [];
+    if (current && institutions.some((item) => item.id === current && item.status.toUpperCase() === "ACTIVE")) return current;
+    const active = institutions.filter((item) => item.status.toUpperCase() === "ACTIVE");
+    if (active.length === 1) { setActiveInstitutionId(active[0].id); return active[0].id; }
+    clearActiveInstitutionId();
+    return null;
+  })();
+  try { return await institutionResolutionInFlight; }
+  finally { institutionResolutionInFlight = null; }
 }
 
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
@@ -253,7 +254,8 @@ export function signOut(): void {
 export async function getRoleDashboard(account: KairosAccount): Promise<unknown> {
   const roles = account.roles.map((role) => role.toUpperCase());
   if (roles.includes("STUDENT") || roles.includes("FACULTY")) {
-    await ensureActiveInstitutionId();
+    const institutionId = await ensureActiveInstitutionId();
+    if (!institutionId) return null;
     if (roles.includes("FACULTY")) return apiRequest("/faculty/me/dashboard");
     return apiRequest("/students/me/dashboard");
   }
