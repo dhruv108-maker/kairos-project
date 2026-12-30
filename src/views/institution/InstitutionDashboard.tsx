@@ -35,6 +35,7 @@ export default function InstitutionDashboard() {
   const [confirmingPlacement, setConfirmingPlacement] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [, setRefresh] = useState(0);
   const admin = account?.roles.some((role) => role.toUpperCase() === "INSTITUTION_ADMIN");
   const selected = institutions.find((item) => item.id === institutionId);
 
