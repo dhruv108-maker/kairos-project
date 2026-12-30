@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import account_roles, require_role
-from app.models.academic import Account, FacultyProfile, School, Student, StudentProfile, Department
+from app.models.academic import Account, FacultyProfile, Student, StudentProfile
 from app.models.evaluation import (
     EvaluationStageResult, EvaluationWorkflow, FinalEvaluationOutcome,
     GriffinEvaluation, GriffinResultSnapshot, ReportSubmission, ReportVersion,
