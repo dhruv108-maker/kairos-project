@@ -387,7 +387,11 @@ class DSInsightsService:
         }
 
     async def faculty(self, account: Account) -> dict[str, Any]:
-        roles = {role.upper() for role in await account_roles(self.db, str(account.id))}\n        if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):\n            from fastapi import HTTPException\n            raise HTTPException(status_code=403, detail="Faculty mentor role required")\n        faculty = await self.db.scalar(
+        roles = {role.upper() for role in await account_roles(self.db, str(account.id))}
+        if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
+            from fastapi import HTTPException
+            raise HTTPException(status_code=403, detail="Faculty mentor role required")
+        faculty = await self.db.scalar(
             select(FacultyProfile)
             .join(InstitutionMembership, InstitutionMembership.account_id == FacultyProfile.account_id)
             .where(
