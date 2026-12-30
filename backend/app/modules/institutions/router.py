@@ -227,6 +227,30 @@ async def create_institution(payload: InstitutionCreate, account: CurrentAccount
     return _institution(await _call(InstitutionService(db).create_institution(account.id, data), db))
 
 
+@router.get("/me")
+async def list_my_institutions(account: CurrentAccount, db: DbSession):
+    """Return only active institutions with active memberships for this account."""
+    rows = (await db.execute(
+        select(Institution, InstitutionMembership.role)
+        .join(InstitutionMembership, InstitutionMembership.institution_id == Institution.id)
+        .where(
+            InstitutionMembership.account_id == str(account.id),
+            func.upper(InstitutionMembership.status) == "ACTIVE",
+            func.upper(Institution.status) == "ACTIVE",
+        )
+        .order_by(Institution.name.asc())
+    )).all()
+    role_rows = (await db.execute(
+        select(Institution, Role.name)
+        .join(AccountRole, AccountRole.institution_id == Institution.id)
+        .join(Role, Role.id == AccountRole.role_id)
+        .where(AccountRole.account_id == str(account.id), func.upper(Institution.status) == "ACTIVE")
+        .order_by(Institution.name.asc())
+    )).all()
+    combined = {item.id: {"id": item.id, "name": item.name, "slug": item.slug, "status": item.status, "role": role}
+                for item, role in (*rows, *role_rows)}
+    return {"items": list(combined.values())}
+
 @router.get("")
 async def list_institutions(account: CurrentAccount, db: DbSession):
     items = await _call(InstitutionService(db).list_institutions(account.id), db)
