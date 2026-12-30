@@ -172,6 +172,13 @@ export async function apiRequest<T>(
   if (!isSessionEndpoint && !isInstitutionBootstrap && !getActiveInstitutionId()) {
     await ensureActiveInstitutionId();
   }
+  const requiresInstitution = /^\/(?:faculty\/|faculty-management\/|students\/|institutions\/[^/]+\/)/.test(path);
+  if (requiresInstitution && !getActiveInstitutionId()) {
+    throw new ApiError(
+      "Select an active institution before opening this page. If you belong to multiple institutions, choose one in the institution switcher.",
+      400,
+    );
+  }
   if (!isSessionEndpoint && accessTokenExpiresSoon(getAccessToken())) {
     await refreshSession();
   }
