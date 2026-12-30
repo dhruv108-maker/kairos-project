@@ -23,6 +23,8 @@ const groups: NavGroup[] = [
   { heading: "FACULTY", items: [
     {label:"Faculty Overview",to:"/faculty",icon:Users,allowedRoles:faculty},
     {label:"Assigned Mentees",to:"/faculty/mentees",icon:Users,allowedRoles:faculty},
+    {label:"Pending Reviews",to:"/faculty/reviews",icon:ClipboardList,allowedRoles:faculty},
+    {label:"Mentee Reports & Griffin",to:"/faculty/mentees",icon:Sparkles,allowedRoles:faculty},
     {label:"Faculty Mentorship",to:"/faculty/mentorship",icon:GraduationCap,allowedRoles:faculty},
     {label:"Student Applications",to:"/faculty/applications",icon:FileText,allowedRoles:faculty},
   ]},
