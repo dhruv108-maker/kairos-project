@@ -17,7 +17,7 @@ def guard(t):
  if t.role not in {"FACULTY","FACULTY_MENTOR"} and not t.is_platform_admin: raise HTTPException(403,"Faculty mentor access required")
 async def require_faculty_supervision_role(db, account):
  roles = {role.upper() for role in await account_roles(db, str(account.id))}
- if not roles.intersection({"FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"}):
+ if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
   raise HTTPException(status_code=403, detail="Faculty supervision access required")
 async def faculty(db,a,t):
  guard(t); p=await db.scalar(select(FacultyProfile).join(InstitutionMembership,InstitutionMembership.account_id==FacultyProfile.account_id).where(FacultyProfile.account_id==a.id,InstitutionMembership.institution_id==t.institution_id,InstitutionMembership.role=="FACULTY",InstitutionMembership.status=="ACTIVE"))
