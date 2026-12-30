@@ -62,7 +62,7 @@ const sidebarItems: MenuItem[] = [
     { id: "internship-feedback", name: "Weekly Feedback", icon: ClipboardList, roles: [...studentRoles, ...facultyRoles, "INDUSTRY_MENTOR"], url: "/internships/feedback" },
   ] },
   { heading: "Recruitment", items: [
-    { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: nonStudentRoles, items: [
+    { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: [...nonStudentRoles, ...studentRoles], items: [
       { id: "job-discovery", name: "Discover Jobs", icon: BriefcaseBusiness, url: "/jobs", roles: studentRoles },
       { id: "my-applications", name: "My Applications", icon: FileText, url: "/student/applications", roles: studentRoles },
       { id: "saved-jobs", name: "Saved Jobs", icon: Bookmark, url: "/jobs/saved", roles: studentRoles },
