@@ -2,7 +2,7 @@ const assert = await import("node:assert/strict").then(module => module.default)
 const { readFile } = await import("node:fs/promises");
 const { default: test } = await import("node:test");
 
-const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("dashboard exposes five role-specific KPI strips", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
