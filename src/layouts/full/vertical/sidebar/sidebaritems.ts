@@ -43,7 +43,7 @@ const sidebarItems: MenuItem[] = [
     { id: "overview", name: "Overview", icon: House, url: "/", roles: everyoneRoles },
   ] },
   { heading: "Intelligence", items: [
-    { id: "griffin-core", name: "Reports & Griffin", icon: BrainCircuit, roles: [...studentRoles, ...facultyRoles, ...adminRoles], url: "/griffin/core" },
+    { id: "griffin-core", name: "Reports & Griffin", icon: BrainCircuit, roles: studentRoles, url: "/griffin/core" },
     { id: "griffin-workspace", name: "Griffin Chat (Admin)", icon: BrainCircuit, roles: adminRoles, url: "/griffin" },
   ] },
   { heading: "Institution", items: [
@@ -59,7 +59,7 @@ const sidebarItems: MenuItem[] = [
   { heading: "Internships", items: [
     { id: "internship-hub", name: "Internship Hub", icon: BriefcaseBusiness, roles: studentRoles, url: "/internships/hub" },
     { id: "internship-workspace", name: "My Participation & Logs", icon: Activity, roles: internshipRoles, url: "/internships/during" },
-    { id: "internship-feedback", name: "Weekly Feedback", icon: ClipboardList, roles: [...studentRoles, ...facultyRoles, "INDUSTRY_MENTOR"], url: "/internships/feedback" },
+    { id: "internship-feedback", name: "Weekly Feedback", icon: ClipboardList, roles: [...facultyRoles, "INDUSTRY_MENTOR"], url: "/internships/feedback" },
   ] },
   { heading: "Recruitment", items: [
     { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: [...nonStudentRoles, ...studentRoles], items: [
