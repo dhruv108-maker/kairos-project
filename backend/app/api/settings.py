@@ -172,7 +172,7 @@ async def get_settings_me(account: CurrentAccount, db: DbSession) -> dict[str, A
             "github_url": student_profile.github_url,
             "portfolio_url": student_profile.portfolio_url,
             "skills": student_profile.skills or [],
-        } if student_profile and ("STUDENT" in role_set or "STUDENT" in roles) else None),
+        } if student_profile and ("STUDENT" in role_set) else None),
         "faculty_mentor": ({
             "designation": faculty_profile.designation,
             "specialization": faculty_profile.specialization,
