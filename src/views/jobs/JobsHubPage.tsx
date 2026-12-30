@@ -17,6 +17,7 @@ type Company = { id?: string | null; name?: string | null; website?: string | nu
 type Opportunity = {
   id: string;
   title: string;
+  image_url?: string | null;
   summary?: string | null;
   description?: string | null;
   location?: string | null;
@@ -115,6 +116,18 @@ function salaryLabel(job: Opportunity) {
 function companyInitials(name?: string | null) {
   return (name || "Kairos").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
+const JOB_IMAGE_URLS = [
+  "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85",
+  "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85",
+  "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85",
+  "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=85",
+  "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=85",
+];
+function jobImageUrl(job: Opportunity) {
+  if (job.image_url?.trim()) return job.image_url.trim();
+  const seed = Array.from(job.id || job.title).reduce((total, char) => total + char.charCodeAt(0), 0);
+  return JOB_IMAGE_URLS[seed % JOB_IMAGE_URLS.length];
+}
 function opportunityKind(job: Opportunity) {
   return (job.opportunity_type || job.employment_type || "OPPORTUNITY").replace(/_/g, " ").toLowerCase();
 }
@@ -138,30 +151,30 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
   return (
-    <article className={`apple-glass group rounded-[20px] border p-4 transition-all hover:border-white sm:p-5 animate-fade-up ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
-      <div className="flex items-start gap-3 sm:gap-4">
-        <CompanyMark name={company} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="inline-block text-left text-base font-semibold leading-6 text-slate-900 dark:text-slate-100 underline-offset-4 hover:text-teal-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
-                {job.title}
-              </Link>
-              <p className="mt-0.5 truncate text-sm text-slate-600 dark:text-slate-400">{company}</p>
-            </div>
-            <Badge variant="outline" className="shrink-0 border-slate-200 dark:border-slate-800 font-medium capitalize text-slate-600 dark:text-slate-400">{opportunityKind(job)}</Badge>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-            {job.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location}</span>}
-            {job.work_mode && <span className="inline-flex items-center gap-1"><Building2 className="size-3.5" />{job.work_mode.toLowerCase()}</span>}
-            {salary && <span className="font-medium text-slate-700 dark:text-slate-300">{salary}</span>}
-          </div>
-          <p className="mt-3 line-clamp-2 text-sm leading-5 text-slate-600 dark:text-slate-400">{job.summary || job.description || "Open the opportunity to review the full role details and application instructions."}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
-            {(job.required_skills || []).slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="rounded-md font-normal text-slate-600 dark:text-slate-400">{skill}</Badge>)}
-            {job.application_deadline && <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"><CalendarDays className="size-3.5" />Closes {dateLabel(job.application_deadline)}</span>}
-            {job.created_at && <span className="text-xs text-slate-500 dark:text-slate-400">Posted {dateLabel(job.created_at)}</span>}
-            <div className="ml-auto flex items-center gap-1"><Button type="button" variant="ghost" size="icon" className="size-8" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-4 ${saved ? "fill-current text-primary" : ""}`} /></Button><Button variant="ghost" size="sm" className="h-8 text-primary hover:bg-accent" onClick={onSelect}>View details <ArrowUpRight className="size-3.5" /></Button></div>
+    <article className={`apple-glass group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border transition-all hover:-translate-y-0.5 hover:border-white hover:shadow-xl ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
+      <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative block aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-slate-900">
+        <img src={jobImageUrl(job)} alt={`${company} workplace`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" onError={(event) => { event.currentTarget.src = JOB_IMAGE_URLS[0]; }} />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/5 to-transparent" />
+        <div className="absolute bottom-3 left-3 flex max-w-[75%] items-center gap-2">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-white/90 text-xs font-bold tracking-wide text-slate-800 shadow-lg">{companyInitials(company)}</span>
+          <span className="truncate text-sm font-semibold text-white drop-shadow">{company}</span>
+        </div>
+        <Badge variant="secondary" className="absolute right-3 top-3 max-w-[45%] truncate border border-white/40 bg-white/90 capitalize text-slate-800">{opportunityKind(job)}</Badge>
+      </Link>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="line-clamp-2 text-base font-semibold leading-6 text-slate-950 underline-offset-4 hover:text-teal-800 hover:underline dark:text-slate-100">{job.title}</Link>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+          {job.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location}</span>}
+          {job.work_mode && <span className="inline-flex items-center gap-1"><Building2 className="size-3.5" />{job.work_mode.toLowerCase()}</span>}
+        </div>
+        {salary && <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">{salary}</p>}
+        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-5 text-slate-600 dark:text-slate-400">{job.summary || job.description || "Open the opportunity to review the full role details and application instructions."}</p>
+        {(job.required_skills || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{(job.required_skills || []).slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="rounded-md font-normal text-slate-600 dark:text-slate-400">{skill}</Badge>)}</div>}
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-3 dark:border-slate-800">
+          <div className="min-w-0 text-xs text-slate-500 dark:text-slate-400">{job.application_deadline ? <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />Closes {dateLabel(job.application_deadline)}</span> : job.created_at ? `Posted ${dateLabel(job.created_at)}` : "Open opportunity"}</div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-4 ${saved ? "fill-current text-primary" : ""}`} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-primary hover:bg-accent" onClick={onSelect}>Details <ArrowUpRight className="size-3.5" /></Button>
           </div>
         </div>
       </div>
@@ -659,7 +672,7 @@ export default function JobsHubPage() {
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
         {loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
-          : result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}
+          : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">
           <span className="text-xs text-slate-500 dark:text-slate-400">Page size {PAGE_SIZE}</span>
           <div className="flex gap-2"><Button variant="outline" size="sm" disabled={offset <= 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft className="size-4" /> Previous</Button><Button variant="outline" size="sm" disabled={loading || !result.hasMore} onClick={() => setOffset(offset + PAGE_SIZE)}>Next <ChevronRight className="size-4" /></Button></div>
