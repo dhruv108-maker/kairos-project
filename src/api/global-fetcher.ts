@@ -1,59 +1,33 @@
-// SWR fetcher function
+// Shared SWR fetchers. Request bodies accept JSON-compatible unknown values.
+type JsonRequestBody = unknown;
 
 const getFetcher = (url: string | Request | URL) =>
-
   fetch(url).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to fetch the data');
-    }
+    if (!res.ok) throw new Error("Failed to fetch the data");
     return res.json();
   });
 
-const postFetcher = (url: string, arg: any) =>
-  fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(arg),
-  }).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to post data');
-    }
+const postFetcher = (url: string, arg: JsonRequestBody) =>
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arg) }).then((res) => {
+    if (!res.ok) throw new Error("Failed to post data");
     return res.json();
   });
 
-const putFetcher = (url: string, arg: any) =>
-  fetch(url, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(arg),
-  }).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to updated data');
-    }
+const putFetcher = (url: string, arg: JsonRequestBody) =>
+  fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arg) }).then((res) => {
+    if (!res.ok) throw new Error("Failed to update data");
     return res.json();
   });
 
-const patchFetcher = (url: string, arg: any) =>
-  fetch(url, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(arg),
-  }).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to updated data');
-    }
+const patchFetcher = (url: string, arg: JsonRequestBody) =>
+  fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arg) }).then((res) => {
+    if (!res.ok) throw new Error("Failed to update data");
     return res.json();
   });
 
-const deleteFetcher = (url: string, arg: any) =>
-  fetch(url, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(arg),
-  }).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to delete data');
-    }
+const deleteFetcher = (url: string, arg: JsonRequestBody) =>
+  fetch(url, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arg) }).then((res) => {
+    if (!res.ok) throw new Error("Failed to delete data");
     return res.json();
   });
 
