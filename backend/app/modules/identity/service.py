@@ -1,7 +1,9 @@
 """Identity-owned account and role queries shared by API adapters."""
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import uuid4
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.academic import Account, AccountRole, Role
 
 
@@ -13,7 +15,16 @@ class IdentityService:
         return await self.session.scalar(select(Account).where(Account.id == account_id))
 
     async def get_account_by_email(self, email: str) -> Account | None:
-        return await self.session.scalar(select(Account).where(Account.email == email))
+        """Look up email identities case-insensitively.
+
+        LoginRequest normalizes incoming addresses, but legacy/imported account
+        rows may retain mixed-case or surrounding whitespace. Normalize both
+        sides so those accounts remain reachable without changing stored data.
+        """
+        normalized_email = email.strip().lower()
+        return await self.session.scalar(
+            select(Account).where(func.lower(func.trim(Account.email)) == normalized_email)
+        )
 
     async def roles_for(self, account_id: str) -> list[str]:
         result = await self.session.scalars(
