@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         plugins: [
           {
             name: "load-js-files-as-tsx",
-            setup(build: { onLoad: (arg0: { filter: RegExp }, arg1: (args: any) => Promise<{ loader: string; contents: string }>) => void }) {
+            setup(build: { onLoad: (options: { filter: RegExp }, callback: (args: { path: string }) => Promise<{ loader: "tsx"; contents: string }>) => void }) {
               build.onLoad({ filter: /src\\.*\.js$/ }, async (args) => ({
                 loader: "tsx",
                 contents: await fs.readFile(args.path, "utf8"),
