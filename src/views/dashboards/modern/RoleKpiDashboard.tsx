@@ -77,7 +77,7 @@ function StatusChart({ title, description, rows, statuses }: {
   const chartData = data.length ? data : previewData;
   const preview = rows !== null && data.length === 0;
   const config = { count: { label: "Records", color: "var(--chart-1)" } } satisfies ChartConfig;
-  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
+  return <Card className="overflow-hidden rounded-[26px] border border-white/55 bg-white/38 shadow-[0_12px_38px_rgba(31,41,55,0.055)] backdrop-blur-2xl backdrop-saturate-150">
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
@@ -96,7 +96,7 @@ function ActivityChart({ title, description, rows }: { title: string; descriptio
   const preview = rows !== null && !liveData.some((point) => point.value > 0);
   const data = preview ? previewData : liveData;
   const config = { value: { label: "Work logs", color: "var(--chart-2)" } } satisfies ChartConfig;
-  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
+  return <Card className="overflow-hidden rounded-[26px] border border-white/55 bg-white/38 shadow-[0_12px_38px_rgba(31,41,55,0.055)] backdrop-blur-2xl backdrop-saturate-150">
     <CardHeader><CardTitle className="text-base">{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
     <CardContent>
       {rows === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">This data source is unavailable.</p>
@@ -119,7 +119,7 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
   const preview = results !== null && data.length === 0;
   const chartData = data.length ? data : previewData;
   const config = { score: { label: "Published score", color: "var(--chart-1)" } } satisfies ChartConfig;
-  return <Card className="overflow-hidden rounded-3xl border-white/70 bg-white/75 shadow-[0_10px_35px_rgba(15,23,42,0.055)] backdrop-blur-xl">
+  return <Card className="overflow-hidden rounded-[26px] border border-white/55 bg-white/38 shadow-[0_12px_38px_rgba(31,41,55,0.055)] backdrop-blur-2xl backdrop-saturate-150">
     <CardHeader><CardTitle className="text-base">Published internship performance</CardTitle><CardDescription>Institution-published results only. These scores are not GPA or CGPA.</CardDescription></CardHeader>
     <CardContent>
       {results === null ? <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">Published results could not be loaded.</p>
@@ -136,11 +136,11 @@ function PerformanceChart({ results }: { results: OfficialResult[] | null }) {
 function KpiCard({ metric, loading }: { metric: StudentMetric; loading: boolean }) {
   const Icon = metric.icon;
   const tone = metric.tone === "attention" ? "text-amber-700 bg-amber-500/10" : metric.tone === "good" ? "text-emerald-700 bg-emerald-500/10" : "text-primary bg-primary/10";
-  return <Card className="group rounded-3xl border-white/70 bg-white/75 shadow-[0_8px_28px_rgba(15,23,42,0.045)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_14px_34px_rgba(15,23,42,0.09)]">
-    <CardContent className="flex min-h-[154px] flex-col justify-between gap-4 p-5">
-      <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-xl p-2 ${tone}`}><Icon className="h-4 w-4"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><Activity className="h-4 w-4 shrink-0 text-muted-foreground/70"/></div>
-      <div><p className="text-3xl font-semibold tracking-tight tabular-nums">{loading ? <Skeleton className="h-8 w-20"/> : metric.value}</p><p className="mt-1 min-h-8 text-xs leading-4 text-muted-foreground">{metric.detail}</p></div>
-      <Link to={metric.href} className="text-xs font-semibold text-primary hover:underline">View details →</Link>
+  return <Card className="group rounded-[24px] border border-white/60 bg-white/42 shadow-[0_10px_30px_rgba(31,41,55,0.045)] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 hover:-translate-y-1 hover:border-white/90 hover:bg-white/58 hover:shadow-[0_18px_42px_rgba(31,41,55,0.10)]">
+    <CardContent className="flex min-h-[166px] flex-col justify-between gap-4 p-5 sm:p-5">
+      <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={`rounded-2xl border border-white/60 p-2.5 shadow-sm backdrop-blur-xl ${tone}`}><Icon className="h-[17px] w-[17px]"/></span><p className="text-sm font-medium leading-5">{metric.label}</p></div><Activity className="h-4 w-4 shrink-0 text-muted-foreground/70"/></div>
+      <div><p className="text-[2rem] font-semibold tracking-[-0.045em] text-slate-950 tabular-nums">{loading ? <Skeleton className="h-8 w-20"/> : metric.value}</p><p className="mt-1 min-h-8 text-xs leading-4 text-muted-foreground">{metric.detail}</p></div>
+      <Link to={metric.href} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-800 transition-colors hover:text-sky-700">View details <span aria-hidden="true">↗</span></Link>
     </CardContent>
   </Card>;
 }
@@ -249,15 +249,15 @@ export default function RoleKpiDashboard({ role }: { role: Role }) {
   const placementStatuses = ["ACTIVE", "ONGOING", "COMPLETED", "TERMINATED"];
   const reportStatusSet = reportStatuses;
 
-  return <main className="mx-auto w-full max-w-[1600px] space-y-6 rounded-[32px] bg-gradient-to-br from-slate-50 via-white to-sky-50/70 px-3 py-5 pb-10 sm:px-6 sm:py-7">
-    <header className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[28px] border border-white/80 bg-white/75 px-6 py-6 shadow-[0_12px_38px_rgba(15,23,42,0.055)] backdrop-blur-2xl sm:flex-row sm:items-end">
+  return <main className="relative isolate mx-auto w-full max-w-[1600px] space-y-6 overflow-hidden rounded-[32px] bg-transparent px-3 py-5 pb-10 text-slate-950 sm:px-6 sm:py-7">
+    <header className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[28px] border border-white/55 bg-white/30 px-6 py-6 shadow-[0_12px_38px_rgba(31,41,55,0.045)] backdrop-blur-2xl backdrop-saturate-150 sm:flex-row sm:items-end">
       <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">KAIROS · {role} workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{role === "student" ? "Student performance overview" : "Faculty performance overview"}</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{role === "student" ? "Ten live indicators across academic readiness, applications, placements and internship progress." : "Ten live indicators across student supervision, report review and internship mentoring."}</p></div>
-      <Button variant="outline" className="rounded-full border-slate-200 bg-white/80 px-5 shadow-sm hover:bg-white" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
+      <Button variant="outline" className="rounded-full border-white/65 bg-white/45 px-5 text-slate-800 shadow-sm backdrop-blur-xl hover:bg-white/75" onClick={() => void load()} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}/>Refresh KPIs</Button>
     </header>
 
     {failures.length > 0 && <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"/><div><p className="font-medium">Some dashboard sources are unavailable</p><p className="mt-1 text-muted-foreground">Unavailable: {failures.join(", ")}. Affected KPIs show a dash rather than a misleading zero.</p></div></div>}
 
-    <section aria-label="Ten key performance indicators" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <section aria-label="Ten key performance indicators" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {metrics.map((metric) => <KpiCard key={metric.label} metric={metric} loading={loading}/>)}
     </section>
 
