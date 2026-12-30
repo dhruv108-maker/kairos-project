@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell,
-  ResponsiveContainer, Tooltip, XAxis, YAxis
+  ResponsiveContainer, Tooltip, XAxis, YAxis, Radar, RadarChart, PolarGrid,
+  PolarAngleAxis, PolarRadiusAxis, Scatter, ScatterChart, ZAxis
 } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -61,6 +62,19 @@ type Period = "30 days" | "6 months" | "12 months";
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
 type QueueItem = { title: string; detail: string; to: string; action: string };
+type StudentDS = {
+  hours_pace:{available:boolean;reason:string;activity_logs_per_week:number;avg_hours_per_week:number|null;projected_end_hours:number|null;required_target_hours:number|null;pace_status:string;recommended_daily_hours:number|null};
+  logging_consistency:{consistency_score:number;rolling_14_day_ratio:number;current_streak_days:number;weekday_distribution:Array<{day:string;count:number;intensity:number}>};
+  applications:{kairos:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};external:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};median_response_turnaround_days:number|null;next_best_action:string};
+  griffin:{trajectory:Array<{version:number;score:number}>;version_delta:number|null;rubric_dimensions:Array<{dimension:string;score:number|null}>;cohort_benchmark:{scope:string;sample_size:number;dimensions:Record<string,number|null>};lowest_dimension:{dimension:string;score:number}|null;recommendation:string};
+};
+type FacultyDS = {
+  risk_matrix:Array<{student_id:number;student_name:string;risk_score:number;risk_tier:string;risk_drivers:string[];log_consistency_percent:number;latest_griffin_score:number|null}>;
+  engagement_griffin_correlation:{pearson_r:number|null;sample_size:number;bins:Array<{consistency_band:string;count:number;average_griffin_score:number|null}>};
+  feedback_divergence:Array<{student_id:number;student_name:string;week_number:number;student_self_rating:number;faculty_mentor_rating:number|null;industry_mentor_rating:number;difference:number;direction:string}>;
+  review_workload:{average_turnaround_hours:number|null;weekly_review_load_next_14_days:number;turnaround_sample_size:number};
+};
+
 
 const surface = "liquid-glass-card";
 const AMBER = "#D97706";
@@ -128,7 +142,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [feedback,setFeedback]=useState<Row[]|null>(null);
   const [mentees,setMentees]=useState<Row[]|null>(null);
   const [externalAppCount,setExternalAppCount]=useState<number|null>(null);
-  const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
+  const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);\n  const [studentInsights,setStudentInsights]=useState<StudentDS|null>(null);\n  const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
@@ -156,7 +170,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,dsData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
@@ -165,14 +179,14 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<{items:Row[]}>("/academic-results/me"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<ExternalAppSummary>("/student/external-applications"),
-          optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming")
+          optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),\n          optional<StudentDS>("/analytics/student/ds-insights")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setStudentInsights(dsData);setFacultyInsights(null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,dsData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
@@ -180,7 +194,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(dsData);
       } else {
         const [overview,placementData,reportData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -188,7 +202,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<{items:Row[]}>("/reports")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
-        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(null);
       }
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
@@ -390,6 +404,40 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           {useTrendSample && <p className="mt-2 text-[10px] text-amber-700">Sample Preview · illustrative values, not stored KAIROS records.</p>}
         </LiquidGlassCard>
       )}
+
+      {isStudent&&studentInsights&&<section className="grid grid-cols-1 gap-5 lg:grid-cols-12" aria-label="Student data science insights">
+        <article className="liquid-glass-card relative overflow-hidden p-4 sm:p-5 lg:col-span-5">
+          <div className="liquid-glass-highlight absolute inset-x-0 top-0 h-12 rounded-t-2xl opacity-60"/>
+          <div className="relative flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Griffin quality trajectory</p><h2 className="mt-1 text-base font-semibold text-slate-900">Rubric strengths & growth</h2><p className="mt-1 text-[11px] text-slate-500">Latest scored version against {studentInsights.griffin.cohort_benchmark.scope} benchmark.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-700">{studentInsights.griffin.version_delta===null?"First scored version":(studentInsights.griffin.version_delta>=0?"+":"")+studentInsights.griffin.version_delta+" pts"}</span></div>
+          <div className="relative mt-3 h-[245px]">
+            {studentInsights.griffin.rubric_dimensions.some(item=>item.score!==null)&&<ResponsiveContainer width="100%" height="100%"><RadarChart data={studentInsights.griffin.rubric_dimensions.map(item=>({dimension:item.dimension,latest:item.score,benchmark:studentInsights.griffin.cohort_benchmark.dimensions[item.dimension]??null}))}>
+              <PolarGrid stroke="#CBD5E1" /><PolarAngleAxis dataKey="dimension" tick={{fontSize:10,fill:"#475569"}} /><PolarRadiusAxis domain={[0,100]} tick={{fontSize:9,fill:"#94A3B8"}} />
+              <Radar name="Latest version" dataKey="latest" stroke="#2563EB" fill="#60A5FA" fillOpacity={0.24} strokeWidth={2}/><Radar name="Benchmark" dataKey="benchmark" stroke="#D97706" fill="#FBBF24" fillOpacity={0.12} strokeWidth={1.5}/><Tooltip content={<GlassTooltip/>}/>
+            </RadarChart></ResponsiveContainer>}
+            {!studentInsights.griffin.rubric_dimensions.some(item=>item.score!==null)&&<div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">No persisted rubric dimension scores yet.</div>}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-600">{studentInsights.griffin.recommendation}</p><p className="mt-1 text-[10px] text-slate-400">{studentInsights.griffin.cohort_benchmark.sample_size} scored evaluation(s) in benchmark.</p>
+        </article>
+        <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Learning operations telemetry</p><h2 className="mt-1 text-base font-semibold text-slate-900">Logging cadence & application conversion</h2></div><div className="rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">Consistency {studentInsights.logging_consistency.consistency_score}/100</div></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="liquid-glass-recessed rounded-2xl p-3"><div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Weekly cadence</p><span className="text-[10px] text-slate-500">{studentInsights.logging_consistency.current_streak_days} day streak</span></div><div className="mt-3 h-[150px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={studentInsights.logging_consistency.weekday_distribution} margin={{top:8,right:2,left:-25,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="day" tick={{fontSize:9,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:9,fill:"#94a3b8"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="count" name="Submitted logs" fill="#0D9488" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div><p className="text-[10px] text-slate-500">{Math.round(studentInsights.logging_consistency.rolling_14_day_ratio*100)}% of the last 14 days had a submitted log.</p></div>
+            <div className="space-y-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stage conversion</p>{([{label:"Kairos · Applied → Interview",value:studentInsights.applications.kairos.applied_to_interview_rate,count:studentInsights.applications.kairos.applied},{label:"Kairos · Interview → Offer",value:studentInsights.applications.kairos.interview_to_offer_rate,count:studentInsights.applications.kairos.interviews},{label:"External · Applied → Interview",value:studentInsights.applications.external.applied_to_interview_rate,count:studentInsights.applications.external.applied},{label:"External · Interview → Offer",value:studentInsights.applications.external.interview_to_offer_rate,count:studentInsights.applications.external.interviews}]).map(item=><div key={item.label} className="liquid-glass-highlight rounded-xl px-3 py-2"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-medium text-slate-600">{item.label}</p><strong className="text-sm tabular-nums text-slate-900">{item.value===null?"—":item.value+"%"}</strong></div><p className="mt-0.5 text-[9px] text-slate-400">Based on {item.count} preceding-stage record(s)</p></div>)}</div>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Next best action</p><p className="mt-1 text-xs leading-5 text-amber-950">{studentInsights.applications.next_best_action}</p></div><div className="rounded-xl border border-slate-200/70 bg-white/55 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Hours forecast</p><p className="mt-1 text-xs leading-5 text-slate-700">{studentInsights.hours_pace.reason}</p><p className="mt-1 text-[10px] text-slate-500">Observed activity: {studentInsights.hours_pace.activity_logs_per_week} distinct log days/week.</p></div></div>
+        </article>
+      </section>}
+      {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
+        <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
+          <div className="mt-4 space-y-2">{facultyInsights.risk_matrix.map(item=><div key={item.student_id} className="liquid-glass-highlight rounded-xl p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-900">{item.student_name}</p><p className="mt-1 text-[10px] text-slate-500">{item.risk_drivers.join(" · ")}</p></div><div className="flex shrink-0 items-center gap-2"><div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{Math.round(item.risk_score)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Risk / 100</p></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold "+(item.risk_tier==="High Attention"?"bg-rose-100 text-rose-800":item.risk_tier==="Watchlist"?"bg-amber-100 text-amber-800":"bg-emerald-100 text-emerald-800")}>{item.risk_tier}</span><Link to={"/faculty/mentees/"+item.student_id} className="rounded-lg border border-white/90 bg-white/75 px-2.5 py-2 text-[10px] font-semibold text-slate-800">Open Review ↗</Link></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className={"h-full rounded-full "+(item.risk_tier==="High Attention"?"bg-rose-500":item.risk_tier==="Watchlist"?"bg-amber-500":"bg-emerald-500")} style={{width:item.risk_score+"%"}}/></div></div>)}{!facultyInsights.risk_matrix.length&&<p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div>
+        </article>
+        <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-5"><div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Cohort relationship</p><h2 className="mt-1 text-base font-semibold text-slate-900">Log consistency vs Griffin</h2></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-700">r = {facultyInsights.engagement_griffin_correlation.pearson_r===null?"—":(facultyInsights.engagement_griffin_correlation.pearson_r>=0?"+":"")+facultyInsights.engagement_griffin_correlation.pearson_r}</span></div>
+          <div className="mt-3 h-[235px]"><ResponsiveContainer width="100%" height="100%"><ScatterChart margin={{top:12,right:12,left:-12,bottom:4}}><CartesianGrid stroke="#E2E8F0"/><XAxis type="number" dataKey="x" name="Log consistency" unit="%" domain={[0,100]} tick={{fontSize:9,fill:"#64748b"}}/><YAxis type="number" dataKey="y" name="Griffin score" domain={[0,100]} tick={{fontSize:9,fill:"#64748b"}}/><ZAxis range={[65,65]}/><Tooltip content={<GlassTooltip/>}/><Scatter name="Assigned mentees" data={facultyInsights.risk_matrix.filter(item=>item.latest_griffin_score!==null).map(item=>({x:item.log_consistency_percent,y:item.latest_griffin_score,name:item.student_name}))} fill="#2563EB"/></ScatterChart></ResponsiveContainer></div>
+          <p className="text-[10px] text-slate-500">Pearson sample: {facultyInsights.engagement_griffin_correlation.sample_size}. Correlation is descriptive, not causal.</p>
+          <div className="mt-3 rounded-xl border border-slate-200/70 bg-white/55 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Review turnaround forecast</p><p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{facultyInsights.review_workload.average_turnaround_hours===null?"No completed review timings":facultyInsights.review_workload.average_turnaround_hours+" hours average"}</p><p className="mt-1 text-[10px] text-slate-500">{facultyInsights.review_workload.weekly_review_load_next_14_days} forecast review(s) over 14 days.</p></div>
+        </article>
+        {facultyInsights.feedback_divergence.length>0&&<article className="lg:col-span-12 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-800">3-way feedback alignment alerts</p><div className="mt-2 flex flex-wrap gap-2">{facultyInsights.feedback_divergence.map((item,index)=><div key={item.student_id+"-"+item.week_number+"-"+index} className="rounded-xl border border-amber-200 bg-white/65 px-3 py-2 text-xs text-amber-950"><strong>{item.student_name}</strong> {item.direction} their performance by {Math.abs(item.difference).toFixed(1)} points (self {item.student_self_rating.toFixed(1)} · industry {item.industry_mentor_rating.toFixed(1)}).</div>)}</div></article>}
+      </section>}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {visible.pipeline&&<LiquidGlassCard as="article" className="p-4 lg:col-span-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">{isStudent?"Application pipeline & stage distribution":isFaculty?"Supervision activity distribution":"Institution operations pipeline"}</h2><p className="mt-1 text-xs text-slate-500">Choose a stage to focus the stage queue.</p></div>{stageFilter&&<button type="button" onClick={()=>setStageFilter(null)} className="text-xs font-semibold text-rose-700">Clear filter</button>}</div>
           {hasPipeline||usePipelineSample?<div className="liquid-glass-recessed mt-3 h-[265px] rounded-2xl p-2"><ResponsiveContainer width="100%" height="100%"><BarChart data={usePipelineSample?SAMPLE_PIPELINE:filteredPipeline} onClick={state=>{const label=state?.activeLabel;if(typeof label==="string")setStageFilter(current=>current===label?null:label);}} margin={{top:12,right:8,left:-18,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="count" name="Records" radius={[8,8,0,0]} maxBarSize={52}>{(usePipelineSample?SAMPLE_PIPELINE:filteredPipeline).map((_,index)=><Cell key={index} fill={index===0?"#E11D48":index===1?"#FB7185":index===2?"#F59E0B":GREEN}/>)}</Bar></BarChart></ResponsiveContainer></div>:<div className="mt-3 flex h-[265px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500"><div className="text-center"><p>No stage records are available yet.</p><button type="button" onClick={()=>setPreviewPipeline(true)} className="mt-2 font-semibold text-blue-700">Preview sample pipeline</button></div></div>}
