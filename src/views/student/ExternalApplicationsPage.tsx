@@ -90,7 +90,7 @@ export default function ExternalApplicationsPage(){
    {!item.is_completed&&<div className="mt-2 flex flex-wrap gap-1.5">{[1,3,7].map(days=><button key={days} type="button" disabled={saving} onClick={()=>void mutate(endpoint+"/reminders/"+item.id,"PATCH",{snooze_days:days})} className="rounded-full border border-white/90 bg-white/70 px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-white">+{days}d</button>)}</div>}</div></div>
  </article>;
 
- return <main className="min-h-screen bg-[#F8FAFC] px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+ return <main className="min-h-screen bg-none px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
   <header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-blue-700">Student workspace · Off-portal tracking</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">External Applications</h1><p className="mt-1 text-sm text-slate-500">Keep foreign institutes, research labs, scholarships and independent opportunities in one place.</p></div><button type="button" onClick={()=>setEditing(true)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10"><Plus className="size-4"/>Add Application</button></header>
   {error&&<p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
   <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

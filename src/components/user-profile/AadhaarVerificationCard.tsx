@@ -147,7 +147,7 @@ export default function AadhaarVerificationCard() {
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-transparent">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle id="aadhaar-verification-title">Aadhaar document extraction</CardTitle>
               {verified && <Badge>Verified</Badge>}
