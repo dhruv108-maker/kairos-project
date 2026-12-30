@@ -18,7 +18,6 @@ const groups: NavGroup[] = [
     {label:"My Participation & Logs",to:"/internships/during",icon:Activity,allowedRoles:student},
     {label:"Reports & Griffin",to:"/griffin/core",icon:Sparkles,allowedRoles:student},
     {label:"Profile & Resume",to:"/student/profile",icon:UserRound,allowedRoles:student},
-    {label:"My Applications",to:"/student/applications",icon:FileText,allowedRoles:student},
   ]},
   { heading: "FACULTY", items: [
     {label:"Faculty Overview",to:"/faculty/dashboard",icon:Users,allowedRoles:faculty},
@@ -32,15 +31,15 @@ const groups: NavGroup[] = [
     {label:"Audit Trail",to:"/institution/audit",icon:ClipboardList,allowedRoles:admins},
   ]},
   { heading: "RECRUITMENT", items: [
-    {label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness,allowedRoles:student},
+    {label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness,allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
     {label:"Recruitment Management",to:"/jobs/recruiter",icon:ClipboardList,allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
   ]},
   { heading: "ACCOUNT", items: [
     {label:"My Profile",to:"/pages/user-profile",icon:UserRound,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
-    {label:"Settings",to:"/settings",icon:Settings,allowedRoles:allMembers},
-    {label:"Notes",to:"/apps/notes",icon:BookOpen,allowedRoles:allMembers},
-    {label:"Support Tickets",to:"/apps/tickets",icon:Ticket,allowedRoles:allMembers},
-    {label:"Blog",to:"/apps/blog/post",icon:FileText,allowedRoles:allMembers},
+    {label:"Settings",to:"/settings",icon:Settings,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"Notes",to:"/apps/notes",icon:BookOpen,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"Support Tickets",to:"/apps/tickets",icon:Ticket,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"Blog",to:"/apps/blog/post",icon:FileText,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
   ]},
 ];
 
