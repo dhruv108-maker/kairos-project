@@ -124,3 +124,22 @@
   z-index: 1;
   background: linear-gradient(135deg, rgba(9,35,42,.08), rgba(255,255,255,.035) 52%, rgba(74,55,18,.08));
 }
+
+
+/* Restored soft-focus landscape canvas behind the workspace. */
+.kairos-landscape-image {
+  z-index: 0;
+  background-color: #b9d8d1;
+  background-image: url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(5px) saturate(1.08);
+  transform: scale(1.035);
+}
+.kairos-landscape-scrim {
+  z-index: 1;
+  background:
+    linear-gradient(115deg, rgba(220,245,239,.24), rgba(248,250,252,.12) 48%, rgba(245,236,205,.22)),
+    rgba(15,23,42,.025);
+}
