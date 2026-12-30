@@ -154,3 +154,23 @@
 .kairos-landscape-scrim {
   background: linear-gradient(135deg, rgba(225,246,237,.10), rgba(255,255,255,.04) 48%, rgba(39,67,43,.10)) !important;
 }
+
+
+/* Final background implementation: sharp landscape, no glow or soft-focus wash. */
+.kairos-landscape-image {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+.kairos-landscape-scrim {
+  background: transparent !important;
+  opacity: 0 !important;
+}
