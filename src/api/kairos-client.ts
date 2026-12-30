@@ -165,6 +165,13 @@ export async function apiRequest<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const isSessionEndpoint = /\/auth\/(login|refresh|logout)(?:$|\?)/.test(path);
+  const isInstitutionBootstrap = /\/institutions\/me(?:$|\?)/.test(path);
+  // Resolve the tenant before any tenant-scoped request, including direct page
+  // loads that bypass getRoleDashboard(). The bootstrap endpoint itself is
+  // intentionally exempt to prevent recursive resolution.
+  if (!isSessionEndpoint && !isInstitutionBootstrap && !getActiveInstitutionId()) {
+    await ensureActiveInstitutionId();
+  }
   if (!isSessionEndpoint && accessTokenExpiresSoon(getAccessToken())) {
     await refreshSession();
   }
