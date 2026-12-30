@@ -21,8 +21,8 @@ const groups: NavGroup[] = [
     {label:"Profile & Resume",to:"/student/profile",icon:UserRound,allowedRoles:student},
   ]},
   { heading: "FACULTY", items: [
-    {label:"Faculty Overview",to:"/faculty/dashboard",icon:Users,allowedRoles:faculty},
-    {label:"Assigned Mentees",to:"/faculty/progress",icon:Users,allowedRoles:faculty},
+    {label:"Faculty Overview",to:"/faculty",icon:Users,allowedRoles:faculty},
+    {label:"Assigned Mentees",to:"/faculty/mentees",icon:Users,allowedRoles:faculty},
     {label:"Faculty Mentorship",to:"/faculty/mentorship",icon:GraduationCap,allowedRoles:faculty},
     {label:"Student Applications",to:"/faculty/applications",icon:FileText,allowedRoles:faculty},
   ]},
