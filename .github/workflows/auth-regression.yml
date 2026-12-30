@@ -71,6 +71,8 @@ jobs:
         run: npm run test:aadhaar-banner
       - name: Dashboard layout and RBAC regression tests
         run: npm run test:rbac-dashboards
+      - name: Workspace appearance and accessibility regression tests
+        run: npm run test:settings-appearance
       - name: ESLint
         run: npm run lint
 
@@ -138,7 +140,7 @@ jobs:
           PY
           alembic stamp head
           alembic current
-      - name: Verify external applications migration downgrade and upgrade round trip
+      - name: Verify latest SQLite migration downgrade and upgrade round trip
         run: alembic downgrade -1 && alembic upgrade head
       - name: Verify SQLite foreign-key enforcement
         run: |
