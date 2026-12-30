@@ -129,13 +129,13 @@
 /* Restored soft-focus landscape canvas behind the workspace. */
 .kairos-landscape-image {
   z-index: 0;
-  background-color: #b9d8d1;
-  background-image: url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85");
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  filter: blur(5px) saturate(1.08);
-  transform: scale(1.035);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(3px) saturate(1.12) brightness(.94);
+  transform: scale(1.025);
 }
 .kairos-landscape-scrim {
   z-index: 1;
