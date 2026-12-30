@@ -80,14 +80,14 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
   </aside>;
 }
 
-export function DesktopSidebar(){return <div className="hidden h-[calc(100vh-2.5rem)] shrink-0 animate-fade-up md:sticky md:top-5 md:block" style={{"--stagger":0} as CSSProperties}><SidebarBody/></div>;}
+export function DesktopSidebar(){return <div className="!hidden h-[calc(100vh-2.5rem)] w-64 shrink-0 opacity-100 md:!sticky md:!top-5 md:!block" style={{"--stagger":0} as CSSProperties}><SidebarBody/></div>;}
 export function MobileSidebar(){const[open,setOpen]=useState(false);return <><button type="button" onClick={()=>setOpen(true)} aria-label="Open navigation" className="fixed left-3 top-3 z-40 flex size-9 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 shadow-sm backdrop-blur-2xl md:hidden"><Menu className="size-4"/></button>{open&&<div className="fixed inset-0 z-50 md:hidden"><button type="button" aria-label="Close navigation overlay" onClick={()=>setOpen(false)} className="absolute inset-0 bg-slate-950/45"/><div className="absolute inset-y-3 left-3"><SidebarBody mobile onNavigate={()=>setOpen(false)}/></div></div>}</>;}
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
-  return <div className={"relative isolate min-h-screen w-full text-slate-900 "+className}>
-    <div aria-hidden="true" className="kairos-landscape-image fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" style={{backgroundImage:"url('https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg')"}}/>
-    <div aria-hidden="true" className="fixed inset-0 -z-10 kairos-landscape-scrim"/>
-    <div className="flex min-h-screen gap-4 p-3 md:p-5">
+  return <div className={"relative isolate min-h-screen w-full overflow-hidden text-slate-900 "+className}>
+    <div aria-hidden="true" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat" style={{backgroundImage:"url('https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg')"}}/>
+    <div aria-hidden="true" className="kairos-landscape-scrim pointer-events-none fixed inset-0 z-0"/>
+    <div className="relative z-10 flex min-h-screen gap-4 p-3 md:p-5">
       <DesktopSidebar/>
       <MobileSidebar/>
       <div className="min-w-0 flex-1 ">{children}</div>
