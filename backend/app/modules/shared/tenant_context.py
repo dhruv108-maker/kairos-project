@@ -37,6 +37,7 @@ async def resolve_tenant_context(
     if institution_exists is None:
         raise HTTPException(status_code=404, detail="Institution not found")
 
+    from app.models.academic import AccountRole, Role
     membership_roles = {
         str(role).upper()
         for role in (
@@ -49,6 +50,21 @@ async def resolve_tenant_context(
             )
         ).scalars().all()
     }
+    # Global account roles remain authoritative for platform-wide administration.
+    # Institution-scoped AccountRole assignments are also recognized for deployments
+    # that keep per-tenant grants in account_roles.
+    tenant_roles = {
+        str(role).upper()
+        for role in (
+            await db.execute(
+                select(Role.name).join(AccountRole, AccountRole.role_id == Role.id).where(
+                    AccountRole.account_id == account_id,
+                    AccountRole.institution_id == tenant_id,
+                )
+            )
+        ).scalars().all()
+    }
+    membership_roles.update(tenant_roles)
     global_roles = {
         str(role).upper()
         for role in await IdentityService(db).roles_for(account_id)
