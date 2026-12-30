@@ -682,7 +682,7 @@ export default function RoleKpiDashboard({
   const unavailable = failures.length > 0;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-transparent px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1500px] space-y-7">
 
         {/* HEADER */}
