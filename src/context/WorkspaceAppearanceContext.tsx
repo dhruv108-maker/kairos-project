@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useTheme } from "@/context/shadcntheme/ThemeContext";
 import { useAuth } from "@/context/auth/AuthContext";
 import { apiRequest } from "@/api/kairos-client";
+import { applyWorkspaceAppearance } from "./workspaceAppearanceEngine.js";
 
 export type WorkspaceTheme = "light" | "dark" | "system";
 export type WorkspaceWallpaper = "botanical-mist" | "alpine-dawn-dusk" | "minimal-studio-mesh";
@@ -51,36 +52,6 @@ export function readWorkspaceAppearance(): WorkspaceAppearance {
   } catch {
     return DEFAULT_WORKSPACE_APPEARANCE;
   }
-}
-
-export function applyWorkspaceAppearance(appearance: WorkspaceAppearance): void {
-  const root = document.documentElement;
-  const isDark = appearance.theme === "dark" ||
-    (appearance.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  const accent = accentTokens[appearance.accent_color] ?? accentTokens.emerald;
-  root.dataset.theme = isDark ? "dark" : "light";
-  root.dataset.kairosThemeMode = appearance.theme;
-  root.dataset.kairosWallpaper = appearance.wallpaper;
-  root.dataset.kairosFontSize = appearance.font_size;
-  root.dataset.kairosAccent = appearance.accent_color;
-  root.dataset.kairosGlassFrost = appearance.glass_frost;
-  root.dataset.kairosReduceMotion = String(appearance.reduce_motion);
-  root.style.fontSize = ({ compact: "14px", default: "16px", comfortable: "17.5px", large: "19px" } as const)[appearance.font_size];
-  root.style.zoom = String(appearance.ui_zoom / 100);
-  root.style.setProperty("--kairos-ui-zoom", String(appearance.ui_zoom / 100));
-  root.style.setProperty("--accent-primary", accent.primary);
-  root.style.setProperty("--accent-soft", accent.soft);
-  root.style.setProperty("--accent-border", accent.border);
-  root.style.setProperty("--accent-contrast", accent.contrast);
-  root.style.setProperty("--primary", accent.primary);
-  root.style.setProperty("--primary-foreground", accent.contrast);
-  root.style.setProperty("--ring", accent.primary);
-  root.style.setProperty("--sidebar-primary", accent.primary);
-  root.style.setProperty("--kairos-glass-opacity", appearance.glass_frost === "airy-clear" ? ".32" : appearance.glass_frost === "high-contrast" ? ".88" : ".56");
-  root.style.setProperty("--kairos-glass-blur", appearance.glass_frost === "airy-clear" ? "18px" : appearance.glass_frost === "high-contrast" ? "40px" : "30px");
-  root.classList.toggle("dark", isDark);
-  root.classList.toggle("light", !isDark);
-  root.style.colorScheme = isDark ? "dark" : "light";
 }
 
 type WorkspaceAppearanceContextValue = {
