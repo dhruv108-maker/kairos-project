@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.models import (
     Account, AccountRole, Base, Department, FacultyProfile, Institution,
@@ -83,14 +83,14 @@ async def ds_env():
         ])
         await db.flush()
 
-        provider = InternshipProvider(id="ds-provider", institution_id="ds-inst-a", company_name="Research Systems")
+        profile_a = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == "ds-student-a"))\n        assert profile_a is not None\n        profile_a_id = profile_a.id\n        provider = InternshipProvider(id="ds-provider", institution_id="ds-inst-a", company_name="Research Systems")
         opportunity = InternshipOpportunity(
             id="ds-opportunity", institution_id="ds-inst-a", provider_id="ds-provider",
             title="Research Internship", description="Research", location="Remote",
             application_deadline=date(2027, 1, 30),
         )
         application = InternshipApplication(
-            id="ds-application", opportunity_id="ds-opportunity", student_id=9201,
+            id="ds-application", opportunity_id="ds-opportunity", student_id=profile_a_id,
             status="APPLIED", recruitment_stage="SUBMITTED",
         )
         placement = InternshipPlacement(
@@ -113,13 +113,13 @@ async def ds_env():
             InternshipWorkLog(
                 id="ds-log-1", placement_id="ds-placement", participation_id=participation.id,
                 log_date=fixed_today-timedelta(days=6), institution_id="ds-inst-a",
-                student_id=9201, work_date=fixed_today-timedelta(days=6),
+                student_id=profile_a_id, work_date=fixed_today-timedelta(days=6),
                 summary="Research", tasks_completed="Completed experiment", status="SUBMITTED",
             ),
             InternshipWorkLog(
                 id="ds-log-2", placement_id="ds-placement", participation_id=participation.id,
                 log_date=fixed_today-timedelta(days=5), institution_id="ds-inst-a",
-                student_id=9201, work_date=fixed_today-timedelta(days=5),
+                student_id=profile_a_id, work_date=fixed_today-timedelta(days=5),
                 summary="Analysis", tasks_completed="Analysed data", status="SUBMITTED",
             ),
         ])
