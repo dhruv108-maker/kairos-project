@@ -158,7 +158,7 @@ const BoxedRegister = () => {
       })
       .finally(() => { if (!cancelled) setAcademicOptionsLoading(false); });
     return () => { cancelled = true; };
-  }, [institutionId, verifiedDomainMatch, academicOptionsRetry, schoolId]);
+  }, [institutionId, verifiedDomainMatch, academicOptionsRetry, schoolId, setLoading]);
   const handleRoleChange = (nextRole: RegistrationRole) => {
     setRole(nextRole);
     setSchoolId("");
