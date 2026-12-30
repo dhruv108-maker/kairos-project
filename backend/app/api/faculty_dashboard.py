@@ -44,7 +44,7 @@ async def dashboard(account:CurrentAccount,db:DbSession,tenant:TenantContextDep)
  return {"faculty":{"id":f.id,"name":f.display_name or account.full_name,"department":await db.scalar(select(Department.name).where(Department.id==f.department_id)) if f.department_id else None,"designation":f.designation},"kpis":{"active_mentees":len(items),"active_internships":sum(len(x["participations"]) for x in items),"pending_weekly_reviews":pending,"reports_ready_for_review":0,"latest_griffin_average":None},"needs_faculty_action":actions,"mentees":items}
 @router.get("/mentees")
 async def list_mentees(account:CurrentAccount,db:DbSession,tenant:TenantContextDep,include_history:bool=False):
- await require_role(db, account, "FACULTY_MENTOR")
+ await require_faculty_supervision_role(db, account)
  f=await faculty(db,account,tenant); q=select(Student,StudentProfile,Account).join(FacultyStudentMentorship,FacultyStudentMentorship.student_id==Student.id).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.faculty_id==f.id,School.institution_id==tenant.institution_id)
  if not include_history:q=q.where(FacultyStudentMentorship.is_active.is_(True))
  return {"items":[await summary(db,*r,tenant.institution_id) for r in (await db.execute(q.distinct())).all()]}
