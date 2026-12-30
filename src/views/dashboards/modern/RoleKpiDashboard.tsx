@@ -1,106 +1,327 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Activity, Award, BriefcaseBusiness, CalendarCheck, Clock3, GraduationCap, RefreshCw, ShieldCheck, Target, Users } from "lucide-react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { apiRequest, getRoleDashboard } from "@/api/kairos-client";
+import {
+  Activity, ArrowUpRight, Award, Bell, BriefcaseBusiness, CalendarCheck,
+  ChevronDown, Clock3, Command, FileCheck2, GraduationCap, RefreshCw,
+  Search, ShieldCheck, Users
+} from "lucide-react";
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell,
+  ResponsiveContainer, Tooltip, XAxis, YAxis
+} from "recharts";
+import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
 
-type Role = "student" | "faculty";
-type Row = { id: string; status?: string; created_at?: string | null; work_date?: string | null; student_id?: number | string; total_score?: string };
-type Summary = { portfolio?: { completeness?: { percentage?: number } }; internships?: { applications?: number; placements?: number }; active_mentorships?: number };
+type Role = "student" | "faculty" | "admin";
+type Row = {
+  id: string | number;
+  status?: string;
+  created_at?: string | null;
+  work_date?: string | null;
+  log_date?: string | null;
+  student_id?: number | string;
+  total_score?: string | number;
+  reviewer_type?: string;
+  student_name?: string;
+  log_completion_rate?: number;
+  pending_weekly_feedback_count?: number;
+  name?: string;
+};
+type Summary = {
+  portfolio?: { completeness?: { percentage?: number } };
+  internships?: { applications?: number; placements?: number };
+  active_mentorships?: number;
+  active_mentees?: number;
+  active_internships?: number;
+  pending_weekly_reviews?: number;
+  reports_ready_for_review?: number;
+  latest_griffin_average?: number | null;
+  students?: number;
+  placements?: number;
+  reports?: { completed_evaluations?: number };
+};
 type Metric = { label: string; value: string; note: string; icon: typeof Activity; href: string };
-const surface = "rounded-2xl border border-slate-200/80 bg-white/75 shadow-[0_2px_12px_rgba(15,23,42,.04),inset_0_1px_0_rgba(255,255,255,.95)] backdrop-blur-xl";
-const sampleTrend = [{period:"Jul",primary:8,secondary:5},{period:"Aug",primary:12,secondary:9},{period:"Sep",primary:15,secondary:12},{period:"Oct",primary:19,secondary:17},{period:"Nov",primary:24,secondary:20},{period:"Dec",primary:29,secondary:27}];
-const samplePipeline = [{stage:"Applied",count:18},{stage:"Shortlisted",count:12},{stage:"Interview",count:8},{stage:"Selected",count:5},{stage:"Active",count:4}];
+type Period = "30 days" | "6 months" | "12 months";
+type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
+type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
+type QueueItem = { title: string; detail: string; to: string; action: string };
+
+const surface = "rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-xl shadow-[0_2px_12px_rgba(15,23,42,0.03),inset_0_1px_0_rgba(255,255,255,0.9)]";
+const AMBER = "#D97706";
+const CORAL = "#E11D48";
+const GREEN = "#059669";
+const SAMPLE_TREND: TrendPoint[] = [
+  {period:"Jul",primary:8,secondary:5,dateKey:"Sample"},
+  {period:"Aug",primary:12,secondary:9,dateKey:"Sample"},
+  {period:"Sep",primary:15,secondary:12,dateKey:"Sample"},
+  {period:"Oct",primary:19,secondary:17,dateKey:"Sample"},
+  {period:"Nov",primary:24,secondary:20,dateKey:"Sample"},
+  {period:"Dec",primary:29,secondary:27,dateKey:"Sample"}
+];
+const SAMPLE_PIPELINE = [
+  {stage:"Applied",count:18},{stage:"Shortlisted",count:12},{stage:"Interview",count:8},
+  {stage:"Selected",count:5},{stage:"Active",count:4}
+];
 const status = (row: Row) => (row.status || "").toUpperCase();
-const count = (rows: Row[] | null, states: string[]) => rows === null ? "—" : String(rows.filter((row)=>states.includes(status(row))).length);
-const monthTime = (value?: string | null) => value ? new Date(value).getTime() : NaN;
+const count = (rows: Row[] | null, states: string[]) =>
+  rows === null ? "—" : String(rows.filter(row => states.includes(status(row))).length);
+const parseTime = (value?: string | null) => value ? new Date(value).getTime() : NaN;
+const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
+
+function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
+  if (!active || !payload?.length) return null;
+  return <div className="rounded-xl border border-white/90 bg-white/90 px-3 py-2 shadow-xl backdrop-blur-xl">
+    <p className="mb-1 text-[11px] font-semibold text-slate-700">{label}</p>
+    {payload.map((item,index)=><p key={item.name||index} className="text-xs tabular-nums text-slate-800">
+      <span className="mr-2 inline-block size-2 rounded-full" style={{background:item.color||"#64748b"}}/>
+      {item.name}: <strong>{item.value ?? "—"}</strong>
+    </p>)}
+  </div>;
+}
+
+function KpiCard({metric}:{metric:Metric}) {
+  const Icon=metric.icon;
+  return <Link to={metric.href} className={surface+" group relative flex min-h-[144px] flex-col justify-between p-4 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"}>
+    <div className="flex items-start justify-between gap-2">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{metric.label}</span>
+      <span className="rounded-lg border border-slate-200/70 bg-white/80 p-2 text-slate-600"><Icon className="size-4"/></span>
+    </div>
+    <div><p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">{metric.value}</p><p className="mt-1 truncate text-[11px] text-slate-500">{metric.note}</p></div>
+    <ArrowUpRight className="absolute bottom-3 right-3 size-3.5 text-slate-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-800"/>
+  </Link>;
+}
+
+function MetricLegend({color,label,enabled,onClick}:{color:string;label:string;enabled:boolean;onClick:()=>void}) {
+  return <button type="button" aria-pressed={enabled} onClick={onClick} className={"inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition "+(enabled?"border-slate-200 bg-white/85 text-slate-700":"border-transparent bg-slate-100/60 text-slate-400")}>
+    <span className="size-2 rounded-full" style={{background:enabled?color:"#94a3b8"}}/>{label}
+  </button>;
+}
+
+function QuickSearch({role}:{role:Role}) {
+  const [value,setValue]=useState("");
+  const href = role === "student" ? "/student/applications" : role === "faculty" ? "/faculty/progress" : "/institution/dashboard";
+  return <form onSubmit={event=>{event.preventDefault();if(value.trim())window.location.assign(href+"?q="+encodeURIComponent(value.trim()));}} className="flex h-9 min-w-[170px] items-center gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-3 shadow-sm">
+    <Search className="size-3.5 shrink-0 text-slate-400"/>
+    <input value={value} onChange={event=>setValue(event.target.value)} aria-label="Quick search" placeholder="Quick search" className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"/>
+    <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[9px] text-slate-500"><Command className="size-2.5"/>K</kbd>
+  </form>;
+}
 
 export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
- const {account}=useAuth();
- const [summary,setSummary]=useState<Summary|null>(null);
- const [applications,setApplications]=useState<Row[]|null>(null);
- const [reports,setReports]=useState<Row[]|null>(null);
- const [logs,setLogs]=useState<Row[]|null>(null);
- const [placements,setPlacements]=useState<Row[]|null>(null);
- const [results,setResults]=useState<Row[]|null>(null);
- const [busy,setBusy]=useState(true);
- const [error,setError]=useState("");
- const [range,setRange]=useState<"30 days"|"6 months"|"12 months">("6 months");
- const [tab,setTab]=useState<"Action Required"|"Recent Reports & Griffin"|"3-Way Weekly Feedback">("Action Required");
- const [filter,setFilter]=useState<string|null>(null);
- const [preview,setPreview]=useState(false);
- const [personalize,setPersonalize]=useState(false);
- const [visible,setVisible]=useState({trends:true,pipeline:true,queue:true});
- useEffect(()=>{try{const saved=localStorage.getItem("kairos.dashboard.widgets.v2");if(saved)setVisible({...visible,...JSON.parse(saved)});}catch{/* storage can be unavailable in private browsing */}},[]);
- const toggle=(key:"trends"|"pipeline"|"queue")=>setVisible((current)=>{const next={...current,[key]:!current[key]};localStorage.setItem("kairos.dashboard.widgets.v2",JSON.stringify(next));return next;});
- const load=useCallback(async()=>{
-  if(!account){setBusy(false);return;}
-  setBusy(true);setError("");
-  const safe=async<T,>(url:string):Promise<{items:T[]}|null>=>{try{return await apiRequest<{items:T[]}>(url);}catch{return null;}};
-  try{
-   setSummary(await getRoleDashboard(account) as Summary);
-   if(role==="student"){
-    const [a,r,l,p,s]=await Promise.all([safe<Row>("/modules/applications/tracker/me"),safe<Row>("/reports/me"),safe<Row>("/modules/internships/work-logs/me"),safe<Row>("/modules/internships/placements/me"),safe<Row>("/academic-results/me")]);
-    setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);setPlacements(p?.items??null);setResults(s?.items??null);
-   }else{
-    const [p,r,l]=await Promise.all([safe<Row>("/faculty/me/placements"),safe<Row>("/reports/faculty/me"),safe<Row>("/modules/internships/work-logs/supervised")]);
-    setPlacements(p?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
-   }
-  }catch(cause){setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");}
-  finally{setBusy(false);}
- },[account,role]);
- useEffect(()=>{void load();},[load]);
- const firstName=account?.full_name?.trim().split(/\s+/)[0]||"there";
- const activeApps=count(applications,["PLANNED","APPLIED","ENQUIRY","REFERRAL","ASSESSMENT","INTERVIEW","SHORTLISTED"]);
- const pending=count(reports,["SUBMITTED","UNDER_EVALUATION","REVISION_REQUIRED"]);
- const submitted=count(logs,["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"]);
- const activePlacements=placements===null?"—":String(placements.filter((row)=>["ACTIVE","ONGOING"].includes(status(row))).length);
- const trend=useMemo(()=>{
-  const length=range==="30 days"?5:range==="6 months"?6:12;const now=new Date();
-  const points=Array.from({length},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-length+1+i,1);return{key:d.getFullYear()+"-"+d.getMonth(),period:d.toLocaleDateString(undefined,{month:"short"}),primary:0,secondary:0};});
-  const lookup=new Map(points.map((point)=>[point.key,point]));
-  (logs??[]).forEach((row)=>{const time=monthTime(row.work_date||row.created_at);if(!Number.isFinite(time))return;const d=new Date(time);const point=lookup.get(d.getFullYear()+"-"+d.getMonth());if(point)point.primary+=1;});
-  (reports??[]).forEach((row)=>{const time=monthTime(row.created_at);if(!Number.isFinite(time))return;const d=new Date(time);const point=lookup.get(d.getFullYear()+"-"+d.getMonth());if(point)point.secondary+=1;});
-  return points;
- },[logs,reports,range]);
- const pipeline=useMemo(()=>["Applied","Shortlisted","Interview","Selected","Active"].map((stage)=>({stage,count:applications?.filter((row)=>status(row)===stage.toUpperCase()).length??0})),[applications]);
- const sample=preview||(applications?.length===0&&logs?.length===0&&reports?.length===0);
- const cards:Metric[]=role==="student"?[
-  {label:"PROFILE READINESS",value:summary?.portfolio?.completeness?.percentage==null?"—":Math.round(summary.portfolio.completeness.percentage)+"%",note:"Verified profile completion",icon:GraduationCap,href:"/student/profile"},
-  {label:"ACTIVE APPLICATIONS",value:activeApps,note:"Opportunities in progress",icon:BriefcaseBusiness,href:"/student/applications"},
-  {label:"LOGGED HOURS",value:submitted,note:"Submitted work log entries",icon:Clock3,href:"/internships/during"},
-  {label:"WEEKLY REVIEWS",value:pending,note:"Reports awaiting review",icon:CalendarCheck,href:"/internships/during"},
-  {label:"GRIFFIN SCORE",value:results?.[0]?.total_score?Number(results[0].total_score).toFixed(1):"—",note:"Latest published evaluation",icon:Award,href:"/student/performance"}
- ]:[
-  {label:"ASSIGNED MENTEES",value:summary?.active_mentorships==null?"—":String(summary.active_mentorships),note:"Active supervision relationships",icon:Users,href:"/faculty/dashboard"},
-  {label:"ACTIVE INTERNSHIPS",value:activePlacements,note:"Current supervised placements",icon:BriefcaseBusiness,href:"/faculty/progress"},
-  {label:"PENDING REVIEWS",value:pending,note:"Reports awaiting faculty review",icon:CalendarCheck,href:"/faculty/progress"},
-  {label:"SUBMITTED REPORTS",value:reports==null?"—":String(reports.length),note:"Reports in supervision scope",icon:Activity,href:"/faculty/progress"},
-  {label:"COHORT GRIFFIN AVG",value:"—",note:"Published cohort evaluation average",icon:Target,href:"/faculty/progress"}
- ];
- const actions=role==="student"?[
-  {title:"Continue your application tracker",detail:activeApps+" active application(s)",to:"/student/applications"},
-  {title:"Review internship work log",detail:submitted+" submitted log(s)",to:"/internships/during"},
-  {title:"Open Griffin evaluation",detail:"View your latest published evaluation",to:"/griffin/core"}
- ]:[
-  {title:"Open supervision roster",detail:"Review assigned mentees and activity",to:"/faculty/dashboard"},
-  {title:"Review submitted reports",detail:pending+" report(s) awaiting review",to:"/faculty/progress"},
-  {title:"Inspect mentee Griffin records",detail:"Open supervision and evaluation workspace",to:"/faculty/progress"}
- ];
- return <main className="min-h-screen bg-[#F6F7F9] px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
-  <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(221,231,218,.38),transparent_38%),radial-gradient(ellipse_at_88%_12%,rgba(219,234,254,.52),transparent_40%)]"/>
-  <div className="mx-auto max-w-[1500px] space-y-5">
-   <nav aria-label="Dashboard navigation" className={surface+" flex flex-wrap items-center justify-between gap-3 px-4 py-3"}><div className="flex flex-wrap items-center gap-5 text-xs font-semibold text-slate-600"><Link to="/dashboard" className="text-slate-950">Overview</Link>{role==="student"?<><Link to="/student/profile">Profile</Link><Link to="/student/applications">Applications</Link><Link to="/internships/during">Internship</Link></>:<><Link to="/faculty/dashboard">Supervision</Link><Link to="/faculty/progress">Reviews</Link></>}</div><span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">KAIROS v2 · Live</span></nav>
-   <header className="flex flex-wrap items-end justify-between gap-4 px-1"><div><p className="text-[11px] font-semibold uppercase tracking-[.12em] text-slate-500">{role==="student"?"Student":"Faculty"} workspace · KAIROS v2</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Good to see you, {firstName}</h1><p className="mt-1 text-sm text-slate-500">Your activity, evaluation and progress at a glance.</p></div><div className="flex items-center gap-2"><div className="relative"><button type="button" onClick={()=>setPersonalize((v)=>!v)} aria-expanded={personalize} className="rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold shadow-sm">Personalize view</button>{personalize&&<div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"><p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Visible widgets</p>{(["trends","pipeline","queue"] as const).map((key)=><label key={key} className="flex items-center gap-2 py-2 text-sm capitalize"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)}/>{key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold shadow-sm"><RefreshCw className={"size-3.5 "+(busy?"animate-spin":"")}/>Refresh</button></div></header>
-   {error&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
-   <section aria-label="Key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">{cards.map((card)=>{const Icon=card.icon;return <Link key={card.label} to={card.href} className={surface+" group min-h-[142px] p-4 transition hover:-translate-y-0.5 hover:shadow-md"}><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-semibold tracking-[.06em] text-slate-500">{card.label}</p><span className="rounded-lg bg-slate-100 p-2 text-slate-600"><Icon className="size-4"/></span></div><p className="mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-950">{busy?"…":card.value}</p><p className="mt-1 text-[11px] text-slate-500">{card.note}</p><span className="float-right text-xs text-slate-400 group-hover:text-slate-700">↗</span></Link>;})}</section>
-   {visible.trends&&<section className={surface+" p-5"}><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-base font-semibold">Activity & Evaluation Trends</h2><p className="mt-1 text-xs text-slate-500">Monthly work-log activity and submitted report milestones.</p><button type="button" onClick={()=>setPreview((value)=>!value)} className="mt-2 text-[11px] font-semibold text-blue-700">{preview?"Show live data":"Preview sample data"}</button></div><div className="flex gap-1 rounded-xl bg-slate-100 p-1">{(["30 days","6 months","12 months"] as const).map((item)=><button key={item} type="button" onClick={()=>setRange(item)} className={"rounded-lg px-3 py-1.5 text-[11px] font-semibold "+(range===item?"bg-white text-slate-900 shadow-sm":"text-slate-500")}>{item}</button>)}</div></div><div className="mt-4 h-[270px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={sample?sampleTrend:trend} margin={{top:12,right:12,left:-20,bottom:0}}><defs><linearGradient id="kairosAmber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#D97706" stopOpacity={.2}/><stop offset="100%" stopColor="#D97706" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="period" tick={{fontSize:11,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis tick={{fontSize:11,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"rgba(255,255,255,.94)",backdropFilter:"blur(16px)",border:"1px solid #e2e8f0",borderRadius:12}}/><Legend/><Area type="monotone" dataKey="primary" name="Work logs" stroke="#D97706" fill="url(#kairosAmber)" strokeWidth={2.5}/><Line type="monotone" dataKey="secondary" name="Report milestones" stroke="#E11D48" strokeWidth={2.5} dot={false}/></AreaChart></ResponsiveContainer></div>{sample&&<p className="text-[10px] text-slate-400">Illustrative preview · live records replace sample values when available.</p>}</section>}
-   <section className="grid gap-4 lg:grid-cols-2">
-    {visible.pipeline&&<article className={surface+" p-5"}><div className="flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold">Pipeline & stage distribution</h2><p className="mt-1 text-xs text-slate-500">Select a stage to filter the opportunity queue.</p></div>{filter&&<button type="button" onClick={()=>setFilter(null)} className="text-xs font-semibold text-rose-700">Clear filter</button>}</div><div className="mt-4 h-[250px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={sample?samplePipeline:pipeline} onClick={(state)=>{const stage=state?.activeLabel;if(typeof stage==="string")setFilter((current)=>current===stage?null:stage);}} margin={{top:10,right:8,left:-20,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip/><Bar dataKey="count" fill="#E11D48" radius={[8,8,0,0]} maxBarSize={42}/></BarChart></ResponsiveContainer></div><p className="text-[11px] text-slate-500">{filter?"Filtered stage: "+filter:"Click a bar to select its stage."}</p></article>}
-    {visible.queue&&<article className={surface+" p-5"}><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Live action queue</h2><p className="mt-1 text-xs text-slate-500">Role-scoped next steps and module telemetry.</p></div><ShieldCheck className="size-5 text-emerald-600"/></div><div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2">{(["Action Required","Recent Reports & Griffin","3-Way Weekly Feedback"] as const).map((item)=><button type="button" key={item} onClick={()=>setTab(item)} className={"rounded-lg px-2.5 py-1.5 text-[10px] font-semibold "+(tab===item?"bg-slate-900 text-white":"text-slate-500 hover:bg-slate-100")}>{item}</button>)}</div><div className="mt-3 space-y-2">{(tab==="Action Required"?actions:tab==="Recent Reports & Griffin"?[{title:"Report and evaluation records",detail:(reports?.length??0)+" report record(s) available",to:role==="student"?"/griffin/core":"/faculty/progress"},{title:"Latest published score",detail:results?.[0]?.total_score?results[0].total_score+" points":"No published score available",to:"/student/performance"}]:[{title:"Weekly feedback workspace",detail:"Open the three-reviewer feedback workflow",to:role==="student"?"/internships/during":"/faculty/dashboard"}]).map((item)=><Link key={item.title} to={item.to} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white/65 p-3 transition hover:bg-white"><span><span className="block text-xs font-semibold text-slate-800">{item.title}</span><span className="mt-1 block text-[11px] text-slate-500">{item.detail}</span></span><span className="text-slate-400">↗</span></Link>)}</div></article>}
-   </section>
-   <footer className="flex items-center justify-between px-1 text-[10px] text-slate-400"><span>KAIROS v2 · {role==="student"?"Student analytics":"Faculty supervision"}</span><span>{busy?"Syncing live modules":"Data reflects available connected records"}</span></footer>
-  </div>
- </main>;
+  const {account}=useAuth();
+  const isStudent=role==="student";
+  const isFaculty=role==="faculty";
+  const [summary,setSummary]=useState<Summary|null>(null);
+  const [applications,setApplications]=useState<Row[]|null>(null);
+  const [reports,setReports]=useState<Row[]|null>(null);
+  const [logs,setLogs]=useState<Row[]|null>(null);
+  const [placements,setPlacements]=useState<Row[]|null>(null);
+  const [results,setResults]=useState<Row[]|null>(null);
+  const [feedback,setFeedback]=useState<Row[]|null>(null);
+  const [mentees,setMentees]=useState<Row[]|null>(null);
+  const [busy,setBusy]=useState(true);
+  const [refreshing,setRefreshing]=useState(false);
+  const [error,setError]=useState("");
+  const [range,setRange]=useState<Period>("6 months");
+  const [showPrimary,setShowPrimary]=useState(true);
+  const [showSecondary,setShowSecondary]=useState(true);
+  const [tab,setTab]=useState<Tab>("Action Required");
+  const [stageFilter,setStageFilter]=useState<string|null>(null);
+  const [personalize,setPersonalize]=useState(false);
+  const [visible,setVisible]=useState({kpis:true,trends:true,pipeline:true,queue:true});
+  const [kpiVisibility,setKpiVisibility]=useState<Record<string,boolean>>({});
+  const [preview,setPreview]=useState(false);
+
+  const load=useCallback(async()=>{
+    if(!account){setBusy(false);return;}
+    setRefreshing(true);setBusy(true);setError("");
+    const optional=async<T,>(url:string)=>{try{return await apiRequest<{items:T[]}>(url);}catch{return null;}};
+    try {
+      if(isStudent){
+        const [overview,a,r,l,p,s,f]=await Promise.all([
+          getRoleDashboard(account) as Promise<Summary>,
+          optional<Row>("/modules/applications/tracker/me"),
+          optional<Row>("/reports/me"),
+          optional<Row>("/modules/internships/work-logs/me"),
+          optional<Row>("/modules/internships/placements/me"),
+          optional<Row>("/academic-results/me"),
+          optional<Row>("/internship-feedback/participations")
+        ]);
+        setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
+        setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(f?.items??null);setMentees(null);
+      } else if(isFaculty) {
+        const [dashboard,reportData,logData,feedbackData]=await Promise.all([
+          optional<Row>("/faculty/dashboard"),
+          optional<Row>("/reports/faculty/me"),
+          optional<Row>("/modules/internships/work-logs/supervised"),
+          optional<Row>("/internship-feedback/participations")
+        ]);
+        const payload=dashboard as unknown as {kpis?:Summary;mentees?:Row[]}|null;
+        setSummary(payload?.kpis??null);setMentees(payload?.mentees??null);setReports(reportData?.items??null);
+        setLogs(logData?.items??null);setFeedback(feedbackData?.items??null);setApplications(null);setPlacements(null);setResults(null);
+      } else {
+        const [overview,placementData,reportData]=await Promise.all([
+          getRoleDashboard(account) as Promise<Summary>,
+          optional<Row>("/modules/internships/placements/pending-confirmation"),
+          optional<Row>("/reports")
+        ]);
+        setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);
+      }
+    } catch(cause) {
+      setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
+    } finally {setBusy(false);setRefreshing(false);}
+  },[account,isStudent,isFaculty]);
+
+  useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    try {
+      const raw=window.localStorage.getItem("kairos.dashboard.widgets.v3");
+      if(raw){const saved=JSON.parse(raw) as Partial<typeof visible>;setVisible(current=>({...current,...saved}));}
+      const rawKpis=window.localStorage.getItem("kairos.dashboard.kpis.v1");
+      if(rawKpis)setKpiVisibility(JSON.parse(rawKpis) as Record<string,boolean>);
+    } catch { /* private browsing may deny persistent storage */ }
+  },[]);
+
+  const toggle=(key:keyof typeof visible)=>{
+    setVisible(current=>{
+      const next={...current,[key]:!current[key]};
+      try{window.localStorage.setItem("kairos.dashboard.widgets.v3",JSON.stringify(next));}catch{/* preferences remain usable in memory */}
+      return next;
+    });
+  };
+  const trend=useMemo(()=>{
+    const length=range==="30 days"?30:range==="6 months"?6:12;
+    const now=new Date();
+    const points:TrendPoint[]=Array.from({length},(_,index)=>{
+      const d=range==="30 days"?new Date(now.getFullYear(),now.getMonth(),now.getDate()-29+index):new Date(now.getFullYear(),now.getMonth()-length+1+index,1);
+      const label=range==="30 days"?d.toLocaleDateString(undefined,{day:"numeric",month:"short"}):d.toLocaleDateString(undefined,{month:"short",year:"2-digit"});
+      return{dateKey:range==="30 days"?d.toISOString().slice(0,10):d.toISOString().slice(0,7),period:label,primary:0,secondary:0};
+    });
+    const lookup=new Map(points.map(point=>[point.dateKey,point]));
+    const add=(rows:Row[]|null,keyOf:(row:Row)=>string|undefined,field:"primary"|"secondary")=>{
+      (rows??[]).forEach(row=>{const time=parseTime(keyOf(row));if(!Number.isFinite(time))return;const date=new Date(time);const key=range==="30 days"?date.toISOString().slice(0,10):date.toISOString().slice(0,7);const point=lookup.get(key);if(point)point[field]+=1;});
+    };
+    if(isStudent){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(reports,row=>row.created_at,"secondary");}
+    else if(isFaculty){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(feedback,row=>row.created_at,"secondary");}
+    else {add(applications,row=>row.created_at,"primary");add(placements,row=>row.created_at,"secondary");}
+    return points;
+  },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements]);
+
+  const pipeline=useMemo(()=>{
+    if(isStudent){
+      const stages=["APPLIED","SHORTLISTED","INTERVIEW","SELECTED","ACTIVE"];
+      return stages.map(stage=>({stage:stage[0]+stage.slice(1).toLowerCase(),count:applications?.filter(row=>status(row)===stage).length??0}));
+    }
+    if(isFaculty)return [
+      {stage:"Logs",count:logs?.length??0},{stage:"Self",count:feedback?.filter(row=>row.reviewer_type==="student_self").length??0},
+      {stage:"Faculty",count:feedback?.filter(row=>row.reviewer_type==="faculty_mentor").length??0},
+      {stage:"Industry",count:feedback?.filter(row=>row.reviewer_type==="industry_mentor").length??0},
+      {stage:"Reports",count:reports?.length??0}
+    ];
+    return [
+      {stage:"Students",count:summary?.students??0},{stage:"Placements",count:summary?.placements??0},
+      {stage:"Pending",count:placements?.length??0},{stage:"Reports",count:reports?.length??0},
+      {stage:"Evaluations",count:summary?.reports?.completed_evaluations??0}
+    ];
+  },[isStudent,isFaculty,applications,logs,feedback,reports,summary,placements]);
+
+  const activeApplications=count(applications,["PLANNED","APPLIED","ENQUIRY","REFERRAL","ASSESSMENT","SHORTLISTED","INTERVIEW"]);
+  const submittedLogs=logs===null?"—":String(logs.filter(row=>["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"].includes(status(row))).length);
+  const pendingReviews=feedback===null?(reports===null?"—":count(reports,["SUBMITTED","UNDER_EVALUATION","REVISION_REQUIRED"])):String(feedback.filter(row=>row.reviewer_type==="faculty_mentor"&&status(row)!=="SUBMITTED").length);
+  const griffinScore=results?.[0]?.total_score==null?"—":String(results[0].total_score);
+  const activePlacements=placements===null?"—":String(placements.filter(row=>["ACTIVE","ONGOING"].includes(status(row))).length);
+
+  const kpis:Metric[]=isStudent?[
+    {label:"PROFILE READINESS",value:summary?.portfolio?.completeness?.percentage==null?"—":Math.round(summary.portfolio.completeness.percentage)+"%",note:"Verified profile completion",icon:GraduationCap,href:"/student/profile"},
+    {label:"ACTIVE APPLICATIONS",value:activeApplications,note:"Applications in your pipeline",icon:BriefcaseBusiness,href:"/student/applications"},
+    {label:"LOGGED HOURS",value:submittedLogs,note:"Submitted work-log entries",icon:Clock3,href:"/internships/during"},
+    {label:"WEEKLY REVIEWS",value:pendingReviews,note:"Feedback review records",icon:CalendarCheck,href:"/internships/feedback"},
+    {label:"GRIFFIN SCORE",value:griffinScore,note:"Latest published evaluation",icon:Award,href:"/griffin/core"}
+  ]:isFaculty?[
+    {label:"ASSIGNED MENTEES",value:summary?.active_mentees==null?"—":String(summary.active_mentees),note:"Active supervision relationships",icon:Users,href:"/faculty/progress"},
+    {label:"ACTIVE INTERNSHIPS",value:summary?.active_internships==null?"—":String(summary.active_internships),note:"Assigned live placements",icon:BriefcaseBusiness,href:"/faculty/progress"},
+    {label:"PENDING REVIEWS",value:summary?.pending_weekly_reviews==null?"—":String(summary.pending_weekly_reviews),note:"Weekly faculty feedback due",icon:CalendarCheck,href:"/faculty/progress"},
+    {label:"SUBMITTED REPORTS",value:summary?.reports_ready_for_review==null?"—":String(summary.reports_ready_for_review),note:"Reports ready for evaluation",icon:FileCheck2,href:"/faculty/progress"},
+    {label:"COHORT GRIFFIN AVG",value:summary?.latest_griffin_average==null?"—":Number(summary.latest_griffin_average).toFixed(1),note:"Published cohort score",icon:Award,href:"/faculty/progress"}
+  ]:[
+    {label:"TOTAL STUDENTS",value:summary?.students==null?"—":String(summary.students),note:"Institution-scoped records",icon:GraduationCap,href:"/institution/dashboard"},
+    {label:"ACTIVE INTERNSHIPS",value:activePlacements,note:"Live internship placements",icon:BriefcaseBusiness,href:"/institution/dashboard"},
+    {label:"PENDING MENTORSHIPS",value:placements==null?"—":String(placements.length),note:"Placements awaiting supervisor",icon:Users,href:"/institution/dashboard"},
+    {label:"GRIFFIN EVALUATIONS",value:summary?.reports?.completed_evaluations==null?"—":String(summary.reports.completed_evaluations),note:"Completed evaluations",icon:Award,href:"/institution/dashboard"},
+    {label:"BLIND QA PASS RATE",value:"—",note:"QA summary not available",icon:ShieldCheck,href:"/institution/dashboard"}
+  ];
+
+  const [stageFilter,setStageFilter]=useState<string|null>(null);
+  const [previewTrend,setPreviewTrend]=useState(false);
+  const [previewPipeline,setPreviewPipeline]=useState(false);
+  const hasTrend=trend.some(point=>point.primary>0||point.secondary>0);
+  const hasPipeline=pipeline.some(point=>point.count>0);
+  const useTrendSample=previewTrend&&!hasTrend;
+  const usePipelineSample=previewPipeline&&!hasPipeline;
+  const filteredPipeline=stageFilter?pipeline.filter(item=>item.stage===stageFilter):pipeline;
+  const queue:QueueItem[]=isStudent?[
+    {title:"Log today's internship work",detail:"Keep your participation log current",to:"/internships/during",action:"Log Today's Work"},
+    {title:"Submit your weekly review",detail:"Complete your student self-review",to:"/internships/feedback",action:"Submit Week Review"},
+    {title:"Inspect latest Griffin report",detail:griffinScore==="—"?"No published score yet":"Latest published score: "+griffinScore,to:"/griffin/core",action:"Inspect SHA-256 Report"}
+  ]:isFaculty?[
+    {title:"Review assigned mentees",detail:(mentees?.length??0)+" mentee records",to:"/faculty/progress",action:"Review Mentees"},
+    {title:"Submit outstanding weekly feedback",detail:pendingReviews+" pending review record(s)",to:"/internships/feedback",action:"Submit Reviews"},
+    {title:"Open report evaluation queue",detail:(reports?.length??0)+" report record(s)",to:"/faculty/progress",action:"Review Reports"}
+  ]:[
+    {title:"Confirm pending internship placements",detail:(placements?.length??0)+" placements waiting",to:"/institution/dashboard",action:"Assign Primary Mentor"},
+    {title:"Review institution reports",detail:(reports?.length??0)+" available report record(s)",to:"/institution/dashboard",action:"Review Reports"},
+    {title:"Inspect institution audit trail",detail:"View administrative event history",to:"/institution/dashboard",action:"Open Audit Trail"}
+  ];
+  const activeQueue=tab==="Action Required"?queue:tab==="Recent Reports & Griffin"?[
+    {title:"Reports in scope",detail:reports===null?"Report data unavailable":reports.length+" report record(s)",to:isStudent?"/griffin/core":isFaculty?"/faculty/progress":"/institution/dashboard",action:"Open Reports"},
+    {title:"Published Griffin score",detail:griffinScore==="—"?"No published score available":griffinScore+" points",to:isStudent?"/griffin/core":"/faculty/progress",action:"Inspect Report"}
+  ]:[
+    {title:"Student self feedback",detail:"Student self-review records",to:"/internships/feedback",action:"Open Self Reviews"},
+    {title:"Faculty mentor feedback",detail:"Faculty mentor review records",to:isFaculty?"/internships/feedback":"/faculty/dashboard",action:"Open Faculty Reviews"},
+    {title:"Industry mentor feedback",detail:"Industry mentor review records",to:"/internships/feedback",action:"Open Industry Reviews"}
+  ];
+  const tabs=useMemo(()=>isStudent?[
+    {label:"Overview",to:"/dashboard"},{label:"Internship Hub",to:"/internships/hub"},{label:"My Participation",to:"/internships/during"},{label:"Reports & Griffin",to:"/griffin/core"},{label:"Profile",to:"/student/profile"}
+  ]:isFaculty?[
+    {label:"Overview",to:"/dashboard"},{label:"Supervision",to:"/faculty/dashboard"},{label:"Assigned Mentees",to:"/faculty/progress"},{label:"Weekly Reviews",to:"/internships/feedback"},{label:"Reports & Griffin",to:"/faculty/progress"}
+  ]:[
+    {label:"Overview",to:"/dashboard"},{label:"Institution",to:"/institution/dashboard"},{label:"Placements",to:"/institution/dashboard"},{label:"Reports",to:"/institution/dashboard"},{label:"Audit",to:"/institution/dashboard"}
+  ],[isStudent,isFaculty]);
+
+  return <main className="relative min-h-screen overflow-x-clip bg-[#F6F7F9] px-4 pb-10 pt-4 text-slate-900 sm:px-6 lg:px-8">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(220,230,215,.35),transparent_38%),radial-gradient(ellipse_at_88%_12%,rgba(219,234,254,.42),transparent_42%)]"/>
+    <div className="mx-auto max-w-[1560px] space-y-5">
+      <nav aria-label="Dashboard utility bar" className={surface+" flex min-h-12 flex-wrap items-center justify-between gap-3 px-3 py-2"}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600">{tabs.map(item=><Link key={item.label} to={item.to} className={item.label==="Overview"?"text-slate-950":"transition hover:text-slate-950"}>{item.label}</Link>)}</div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><QuickSearch role={role}/><span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[10px] font-semibold text-emerald-700 sm:inline-flex">KAIROS v2 · LIVE</span><button type="button" aria-label="Notifications" className="relative flex size-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/75 text-slate-600"><Bell className="size-4"/><span className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500"/></button></div>
+      </nav>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Workspace / {isStudent?"Student":isFaculty?"Faculty":"Administration"}</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Good to see you, {firstName(account)}</h1><p className="mt-1 text-xs text-slate-500">KAIROS WORKSPACE <span className="mx-1">·</span><span className="capitalize">{role}</span><span className="mx-1">·</span>Light analytics workspace</p></div>
+        <div className="flex items-center gap-2"><div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-3 text-xs font-semibold text-slate-700 shadow-sm">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/75 text-slate-700 shadow-sm"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button><span className="flex size-9 items-center justify-center rounded-full border border-white bg-slate-900 text-xs font-semibold text-white">{firstName(account).slice(0,1).toUpperCase()}</span></div>
+      </header>
+      {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
+      {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric}/>)}</section>}
+      {visible.trends&&<section className={surface+" p-4 sm:p-5"}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold tracking-tight text-slate-900">Activity & Evaluation Trends</h2><p className="mt-1 text-xs text-slate-500">Live role-scoped activity and review milestones across the selected period.</p></div>
+          <div className="flex flex-wrap items-center gap-2"><MetricLegend color={AMBER} label={isStudent?"Logged Hours / Activity":isFaculty?"Mentee Logs":"Applications & Placements"} enabled={showPrimary} onClick={()=>setShowPrimary(value=>!value)}/><MetricLegend color={CORAL} label={isStudent?"Reviews & Milestones":isFaculty?"Faculty Reviews / Griffin":"Griffin / Blind QA"} enabled={showSecondary} onClick={()=>setShowSecondary(value=>!value)}/><div className="flex rounded-lg border border-slate-200 bg-white/80 p-0.5">{(["30 days","6 months","12 months"] as const).map(item=><button key={item} type="button" aria-pressed={range===item} onClick={()=>setRange(item)} className={"rounded-md px-2.5 py-1.5 text-[10px] font-semibold "+(range===item?"bg-slate-900 text-white":"text-slate-500 hover:bg-slate-100")}>{item}</button>)}</div></div>
+        </div>
+        <div className="mt-4 h-[280px]">{hasTrend||useTrendSample?<ResponsiveContainer width="100%" height="100%"><AreaChart data={useTrendSample?SAMPLE_TREND:trend} margin={{top:12,right:12,left:-20,bottom:0}}><defs><linearGradient id="kairosAmberFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={AMBER} stopOpacity={.18}/><stop offset="100%" stopColor={AMBER} stopOpacity={0}/></linearGradient><linearGradient id="kairosCoralFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={CORAL} stopOpacity={.15}/><stop offset="100%" stopColor={CORAL} stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false} minTickGap={16}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/>{showPrimary&&<Area type="monotone" dataKey="primary" name={isStudent?"Logged hours / work logs":isFaculty?"Mentee log submissions":"Applications / placements"} stroke={AMBER} strokeWidth={2.6} fill="url(#kairosAmberFill)" activeDot={{r:4}}/>}{showSecondary&&<Area type="monotone" dataKey="secondary" name={isStudent?"Feedback & report milestones":isFaculty?"Faculty reviews & Griffin":"Griffin & blind QA"} stroke={CORAL} strokeWidth={2.6} fill="url(#kairosCoralFill)" activeDot={{r:4}}/></AreaChart></ResponsiveContainer>:<div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center"><Activity className="size-6 text-slate-300"/><p className="mt-2 text-sm font-medium text-slate-600">No activity in this period</p><p className="mt-1 text-xs text-slate-400">The curve will populate when new records are submitted.</p><button type="button" onClick={()=>setPreviewTrend(true)} className="mt-2 text-xs font-semibold text-blue-700">Preview sample trend</button></div>}</div>
+        {useTrendSample&&<p className="mt-2 text-[10px] text-amber-700">Sample Preview · illustrative values, not stored KAIROS records.</p>}
+      </section>}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {visible.pipeline&&<article className={surface+" p-4 lg:col-span-6"}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">{isStudent?"Application pipeline & stage distribution":isFaculty?"Supervision activity distribution":"Institution operations pipeline"}</h2><p className="mt-1 text-xs text-slate-500">Choose a stage to focus the stage queue.</p></div>{stageFilter&&<button type="button" onClick={()=>setStageFilter(null)} className="text-xs font-semibold text-rose-700">Clear filter</button>}</div>
+          {hasPipeline||usePipelineSample?<div className="mt-3 h-[265px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={usePipelineSample?SAMPLE_PIPELINE:filteredPipeline} onClick={state=>{const label=state?.activeLabel;if(typeof label==="string")setStageFilter(current=>current===label?null:label);}} margin={{top:12,right:8,left:-18,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="count" name="Records" radius={[8,8,0,0]} maxBarSize={52}>{(usePipelineSample?SAMPLE_PIPELINE:filteredPipeline).map((_,index)=><Cell key={index} fill={index===0?"#E11D48":index===1?"#FB7185":index===2?"#F59E0B":GREEN}/>)}</Bar></BarChart></ResponsiveContainer></div>:<div className="mt-3 flex h-[265px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500"><div className="text-center"><p>No stage records are available yet.</p><button type="button" onClick={()=>setPreviewPipeline(true)} className="mt-2 font-semibold text-blue-700">Preview sample pipeline</button></div></div>}
+          <p className="mt-1 text-[10px] text-slate-400">{stageFilter?"Filtered to "+stageFilter:"Click any bar to filter the pipeline."}</p>
+        </article>}
+        {visible.queue&&<article className={surface+" p-4 lg:col-span-6"}><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">Live action queue & module telemetry</h2><p className="mt-1 text-xs text-slate-500">Role-scoped next steps and recent activity.</p></div><ShieldCheck className="size-5 text-emerald-700"/></div>
+          <div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2">{(["Action Required","Recent Reports & Griffin","3-Way Weekly Feedback"] as const).map(item=><button type="button" key={item} onClick={()=>setTab(item)} aria-pressed={tab===item} className={"rounded-lg px-2.5 py-1.5 text-[10px] font-semibold "+(tab===item?"bg-slate-900 text-white":"text-slate-500 hover:bg-slate-100")}>{item}</button>)}</div>
+          <div className="mt-3 space-y-2">{activeQueue.map(item=><Link key={item.title} to={item.to} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/75 bg-white/75 p-3 transition hover:bg-white"><span className="min-w-0"><span className="block text-xs font-semibold text-slate-800">{item.title}</span><span className="mt-1 block text-[11px] text-slate-500">{item.detail}</span></span><span className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-700">{item.action} ↗</span></Link>)}</div>
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">{[{label:"Logs",value:logs?.length??"—"},{label:"Reports",value:reports?.length??"—"},{label:"Reviews",value:feedback?.length??"—"}].map(item=><div key={item.label} className="rounded-lg bg-slate-50 px-2 py-2"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">{item.label}</p><p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-700">{item.value}</p></div>)}</div>
+        </article>}
+      </section>
+      {isFaculty&&<section className={surface+" overflow-hidden"}><div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3"><div><h2 className="text-sm font-semibold">Assigned mentees supervision</h2><p className="mt-0.5 text-[11px] text-slate-500">Live faculty roster and per-mentee progress</p></div><Link to="/faculty/progress" className="text-xs font-semibold text-blue-700">Open roster ↗</Link></div><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-[10px] uppercase tracking-wide text-slate-400"><th className="px-4 py-3">Mentee</th><th className="px-4 py-3">Placement</th><th className="px-4 py-3">Log completion</th><th className="px-4 py-3">Pending reviews</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody>{(mentees??[]).map(item=><tr key={item.id} className="border-b border-slate-100 last:border-0"><td className="px-4 py-3 font-semibold text-slate-800">{item.student_name??item.name??"Assigned mentee"}</td><td className="px-4 py-3 text-slate-600">{item.status??"Assigned"}</td><td className="px-4 py-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600" style={{width:String(Math.max(0,Math.min(100,Number(item.log_completion_rate)||0)))+"%"}}/></div></td><td className="px-4 py-3 tabular-nums">{item.pending_weekly_feedback_count??"—"}</td><td className="px-4 py-3 text-right"><Link to={"/faculty/mentees/"+item.id+"/workspace"} className="font-semibold text-blue-700">Review Mentee</Link></td></tr>)}</tbody></table>{!mentees?.length&&<p className="px-4 py-7 text-center text-xs text-slate-500">No assigned mentees returned by the supervision API.</p>}</div></section>}
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-slate-400"><span>KAIROS v2 · {role==="student"?"Student analytics":role==="faculty"?"Faculty supervision":"Institution operations"}</span><span>{busy?"Syncing connected modules":"Metrics reflect currently available authorized records"}</span></footer>
+    </div>
+  </main>;
 }
