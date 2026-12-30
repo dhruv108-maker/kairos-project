@@ -79,9 +79,11 @@ export default function ExternalApplicationsPage(){
   await mutate(endpoint+"/"+reminderFor+"/reminders","POST",{title:reminderTitle,reminder_type:"follow_up",remind_at:new Date(reminderAt).toISOString()});
   setReminderFor(null);setReminderTitle("");setReminderAt("");
  };
- const dueToday=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).toDateString()===new Date().toDateString());
- const overdue=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()<Date.now());
- const next=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()>=Date.now()&&new Date(x.remind_at).getTime()<=Date.now()+7*86400000);
+ const currentTime=new Date().getTime();
+ const today=new Date(currentTime).toDateString();
+ const dueToday=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).toDateString()===today);
+ const overdue=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()<currentTime);
+ const next=reminders.items.filter(x=>!x.is_completed&&new Date(x.remind_at).getTime()>=currentTime&&new Date(x.remind_at).getTime()<=currentTime+7*86400000);
  const reminderRow=(item:Reminder)=> <article key={item.id} className="rounded-2xl border border-white/80 bg-white/55 p-3">
   <div className="flex items-start gap-2"><button type="button" aria-label={item.is_completed?"Reopen reminder":"Complete reminder"} onClick={()=>void mutate(endpoint+"/reminders/"+item.id,"PATCH",{is_completed:!item.is_completed})} className={"mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border "+(item.is_completed?"border-emerald-500 bg-emerald-500 text-white":"border-slate-300 bg-white")}><Check className="size-3"/></button>
    <div className="min-w-0 flex-1"><p className={"text-sm font-semibold "+(item.is_completed?"text-slate-400 line-through":"text-slate-800")}>{item.title}</p><p className="mt-1 text-[11px] text-slate-500">{new Date(item.remind_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</p>
