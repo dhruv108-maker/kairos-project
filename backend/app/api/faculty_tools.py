@@ -70,7 +70,7 @@ class RepositoryIn(BaseModel):
     external_link: str | None = Field(default=None, max_length=2048)
     storage_file_id: str | None = None
 
-@router.get("/api/v1/faculty/mentees/{student_id}/complete-profile")
+@router.get("/faculty/mentees/{student_id}/complete-profile")
 async def complete_profile(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant)
     student, profile, owner = await assigned(db, f.id, student_id, tenant.institution_id)
@@ -102,7 +102,7 @@ async def complete_profile(student_id: int, account: CurrentAccount, db: DbSessi
         "overall_weighted_score": x.overall_weighted_score, "grade_recommendation": x.grade_recommendation,
         "is_finalized": x.is_finalized} for x in evaluations], "repository_counts": dict(counts)}
 
-@router.get("/api/v1/faculty/mentees/{student_id}/mentoring-sessions")
+@router.get("/faculty/mentees/{student_id}/mentoring-sessions")
 async def list_sessions(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
     rows = (await db.scalars(select(FacultyMentoringSession).where(FacultyMentoringSession.institution_id == tenant.institution_id,
@@ -111,7 +111,7 @@ async def list_sessions(student_id: int, account: CurrentAccount, db: DbSession,
         "agenda_topics": x.agenda_topics, "discussion_summary": x.discussion_summary, "action_items": x.action_items_json,
         "next_checkin_date": x.next_checkin_date.isoformat() if x.next_checkin_date else None} for x in rows]}
 
-@router.post("/api/v1/faculty/mentees/{student_id}/mentoring-sessions", status_code=201)
+@router.post("/faculty/mentees/{student_id}/mentoring-sessions", status_code=201)
 async def add_session(student_id: int, payload: SessionIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
     if payload.mode not in {"in_person", "video_call", "async_review"}: raise HTTPException(422, "Invalid session mode")
@@ -127,7 +127,7 @@ async def add_session(student_id: int, payload: SessionIn, account: CurrentAccou
         "faculty_mentoring_session", row.id, {"student_id": student_id}); await db.commit()
     return {"id": row.id, "created": True}
 
-@router.patch("/api/v1/faculty/mentoring-sessions/{session_id}/action-items")
+@router.patch("/faculty/mentoring-sessions/{session_id}/action-items")
 async def patch_actions(session_id: str, action_items: list[dict], account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant)
     row = await db.scalar(select(FacultyMentoringSession).where(FacultyMentoringSession.id == session_id,
@@ -137,7 +137,7 @@ async def patch_actions(session_id: str, action_items: list[dict], account: Curr
     row.action_items_json = [{"task": x["task"].strip(), "due_date": x.get("due_date"), "is_done": bool(x.get("is_done", False))} for x in action_items]
     await db.commit(); return {"updated": True}
 
-@router.get("/api/v1/faculty/mentees/{student_id}/evaluations")
+@router.get("/faculty/mentees/{student_id}/evaluations")
 async def list_evaluations(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
     rows = (await db.scalars(select(FacultyStudentEvaluation).where(FacultyStudentEvaluation.institution_id == tenant.institution_id,
@@ -148,7 +148,7 @@ async def list_evaluations(student_id: int, account: CurrentAccount, db: DbSessi
         "overall_weighted_score": x.overall_weighted_score, "grade_recommendation": x.grade_recommendation,
         "strengths_notes": x.strengths_notes, "improvement_plan": x.improvement_plan, "is_finalized": x.is_finalized} for x in rows]}
 
-@router.post("/api/v1/faculty/mentees/{student_id}/evaluations", status_code=201)
+@router.post("/faculty/mentees/{student_id}/evaluations", status_code=201)
 async def add_evaluation(student_id: int, payload: EvaluationIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
     if payload.evaluation_period not in PERIODS or (payload.grade_recommendation and payload.grade_recommendation not in GRADES):
@@ -178,7 +178,7 @@ async def repository_role(student_id, account, db, tenant):
         return "institute_admin"
     raise HTTPException(403, "Repository access denied")
 
-@router.get("/api/v1/students/{student_id}/repository")
+@router.get("/students/{student_id}/repository")
 async def get_repository(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep, folder: str | None = Query(default=None)):
     await repository_role(student_id, account, db, tenant)
     if folder and folder not in FOLDERS: raise HTTPException(422, "Unknown repository folder")
@@ -191,7 +191,7 @@ async def get_repository(student_id: int, account: CurrentAccount, db: DbSession
         "is_verified_by_faculty": x.is_verified_by_faculty, "created_at": x.created_at.isoformat(),
         "file_name": file.original_name if file else None, "file_path": file.file_path if file else None} for x, file in rows]}
 
-@router.post("/api/v1/students/{student_id}/repository", status_code=201)
+@router.post("/students/{student_id}/repository", status_code=201)
 async def add_repository_item(student_id: int, payload: RepositoryIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     role = await repository_role(student_id, account, db, tenant)
     if role == "institute_admin": raise HTTPException(403, "Administrators have read-only repository access")
@@ -209,7 +209,7 @@ async def add_repository_item(student_id: int, payload: RepositoryIn, account: C
         external_link=payload.external_link, sha256_hash=digest)
     db.add(row); await db.commit(); return {"id": row.id, "created": True}
 
-@router.patch("/api/v1/students/{student_id}/repository/{item_id}/verify")
+@router.patch("/students/{student_id}/repository/{item_id}/verify")
 async def verify_repository_item(student_id: int, item_id: str, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     role = await repository_role(student_id, account, db, tenant)
     if role != "faculty_mentor": raise HTTPException(403, "Assigned faculty mentor access required")
@@ -220,7 +220,7 @@ async def verify_repository_item(student_id: int, item_id: str, account: Current
     AuditService(db).record(str(account.id), tenant.institution_id, "faculty.repository_item_verified",
         "student_repository_item", item.id, {"student_id": student_id}); await db.commit(); return {"verified": True}
 
-@router.get("/api/v1/student/mentoring-sessions")
+@router.get("/student/mentoring-sessions")
 async def student_sessions(account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     if tenant.role != "STUDENT" or "STUDENT" not in {r.upper() for r in await account_roles(db, str(account.id))}: raise HTTPException(403, "Student access required")
     student = await db.scalar(select(Student).where(Student.account_id == account.id))
@@ -230,7 +230,7 @@ async def student_sessions(account: CurrentAccount, db: DbSession, tenant: Tenan
     return {"items": [{"id": x.id, "session_date": x.session_date.isoformat(), "agenda_topics": x.agenda_topics,
         "discussion_summary": x.discussion_summary, "action_items": x.action_items_json} for x in rows]}
 
-@router.get("/api/v1/student/evaluations")
+@router.get("/student/evaluations")
 async def student_evaluations(account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
     if tenant.role != "STUDENT" or "STUDENT" not in {r.upper() for r in await account_roles(db, str(account.id))}: raise HTTPException(403, "Student access required")
     student = await db.scalar(select(Student).where(Student.account_id == account.id))
