@@ -126,7 +126,7 @@ export default function DuringInternshipPage() {
         setSupervisedLogs({ loading: false, value: r.items || [], error: null });
       } catch (e) { setSupervisedLogs({ loading: false, value: null, error: errorMessage(e) }); }
     }
-  }, [isStudent, isFaculty, isIndustryMentor, logPlacementId]);
+  }, [isStudent, isFaculty, logPlacementId]);
   useEffect(() => { void loadLogs(); }, [loadLogs, reloadKey]);
   useEffect(() => { if (requestedLogId) setView("activity"); }, [requestedLogId]);
 
