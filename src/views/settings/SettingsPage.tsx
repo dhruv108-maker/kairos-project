@@ -98,6 +98,7 @@ export default function SettingsPage() {
           portfolio_url: data.student?.portfolio_url ?? "",
           skills: data.student?.skills?.join(", ") ?? "",
           designation: data.faculty_mentor?.designation ?? "",
+          specialization: data.faculty_mentor?.specialization ?? "",
           office_hours: data.faculty_mentor?.office_hours ?? "",
         });
       })
