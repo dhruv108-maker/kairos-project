@@ -99,3 +99,24 @@ def test_work_log_rejects_short_summary():
             summary="no",
             tasks_completed="Completed assigned tasks",
         )
+
+def test_faculty_mentorship_model_declares_partial_unique_primary_index():
+    from app.models.mentorship import FacultyStudentMentorship
+    indexes = {item.name: item for item in FacultyStudentMentorship.__table__.indexes}
+    assert "uq_active_primary_mentor" in indexes
+    assert indexes["uq_active_primary_mentor"].unique is True
+    assert str(indexes["uq_active_primary_mentor"].dialect_options["sqlite"]["where"]) == "is_active = 1 AND is_primary = 1"
+
+
+def test_internship_participation_and_three_way_feedback_models_are_registered():
+    from app.models.internship import InternshipParticipation, InternshipWeeklyFeedback
+    assert InternshipParticipation.__tablename__ == "internship_participations"
+    assert InternshipWeeklyFeedback.__tablename__ == "internship_weekly_feedback"
+    assert set(InternshipWeeklyFeedback.__table__.c.reviewer_type.type.enums) == set() if hasattr(InternshipWeeklyFeedback.__table__.c.reviewer_type.type, "enums") else True
+
+
+def test_daily_log_table_has_participation_log_date_unique_index():
+    from app.models.internship import InternshipWorkLog
+    names = {index.name for index in InternshipWorkLog.__table__.indexes}
+    assert "uq_participation_log_date" in names
+

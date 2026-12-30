@@ -7,6 +7,7 @@ from app.models.base import Base
 
 class InternshipProvider(Base):
     __tablename__ = "internship_providers"
+    institution_id: Mapped[str | None] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=True, index=True)
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     company_name: Mapped[str] = mapped_column(String(255), nullable=False)
     website: Mapped[str | None] = mapped_column(String(255))
@@ -19,6 +20,7 @@ class InternshipProvider(Base):
 
 class InternshipOpportunity(Base):
     __tablename__ = "internship_opportunities"
+    institution_id: Mapped[str | None] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=True, index=True)
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     provider_id: Mapped[str] = mapped_column(ForeignKey("internship_providers.id", ondelete="RESTRICT"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -79,6 +81,70 @@ class InternshipPlacement(Base):
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now(), onupdate=func.now())
 
 
+class InternshipParticipation(Base):
+    """A confirmed internship placement represented in the participation domain."""
+    __tablename__ = "internship_participations"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_internship_participation_application"),
+        UniqueConstraint("placement_id", name="uq_internship_participation_placement"),
+        Index("ix_internship_participations_tenant_student", "institution_id", "student_id"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    institution_id: Mapped[str] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=False)
+    application_id: Mapped[str] = mapped_column(ForeignKey("internship_applications.id", ondelete="RESTRICT"), nullable=False)
+    placement_id: Mapped[str] = mapped_column(ForeignKey("internship_placements.id", ondelete="RESTRICT"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("student_profiles.id", ondelete="RESTRICT"), nullable=False)
+    provider_id: Mapped[str] = mapped_column(ForeignKey("internship_providers.id", ondelete="RESTRICT"), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
+
+
+class IndustryMentorAssignment(Base):
+    """Time-bounded account-based mentor assignment with full history."""
+    __tablename__ = "industry_mentor_assignments"
+    __table_args__ = (
+        Index("ix_industry_mentor_assignments_participation_active", "participation_id", "is_active"),
+        Index("ix_industry_mentor_assignments_mentor_active", "mentor_account_id", "is_active"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    institution_id: Mapped[str] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=False)
+    participation_id: Mapped[int] = mapped_column(ForeignKey("internship_participations.id", ondelete="CASCADE"), nullable=False)
+    mentor_account_id: Mapped[str] = mapped_column(String(36), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="1")
+    assigned_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
+    ended_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
+
+
+class InternshipWeeklyFeedback(Base):
+    __tablename__ = "internship_weekly_feedback"
+    __table_args__ = (
+        Index("ix_weekly_feedback_participation_week", "participation_id", "week_number"),
+        Index("ix_weekly_feedback_tenant", "institution_id", "participation_id"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    institution_id: Mapped[str] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=False)
+    participation_id: Mapped[int] = mapped_column(ForeignKey("internship_participations.id", ondelete="CASCADE"), nullable=False)
+    week_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    week_start: Mapped[date] = mapped_column(Date, nullable=False)
+    reviewer_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    reviewer_account_id: Mapped[str] = mapped_column(String(36), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    mentor_account_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("accounts.id", ondelete="RESTRICT"))
+    overall_rating: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
+    attendance_rating: Mapped[int | None] = mapped_column(Integer)
+    technical_rating: Mapped[int | None] = mapped_column(Integer)
+    communication_rating: Mapped[int | None] = mapped_column(Integer)
+    strengths: Mapped[str | None] = mapped_column(Text)
+    improvement_areas: Mapped[str | None] = mapped_column(Text)
+    feedback_text: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="draft")
+    submitted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now(), onupdate=func.now())
+
+
 class RecruitmentStageEvent(Base):
     __tablename__ = "recruitment_stage_events"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -105,9 +171,13 @@ class InternshipWorkLog(Base):
     __table_args__ = (
         Index("ix_internship_work_logs_placement_date", "placement_id", "work_date"),
         Index("ix_internship_work_logs_student_status", "student_id", "status"),
+        Index("uq_participation_log_date", "participation_id", "log_date", unique=True),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     placement_id: Mapped[str] = mapped_column(ForeignKey("internship_placements.id", ondelete="CASCADE"), nullable=False)
+    participation_id: Mapped[int | None] = mapped_column(ForeignKey("internship_participations.id", ondelete="CASCADE"), nullable=True)
+    log_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    institution_id: Mapped[str | None] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=True)
     student_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("student_profiles.id", ondelete="RESTRICT"), nullable=False)
     work_date: Mapped[date] = mapped_column(Date, nullable=False)
     summary: Mapped[str] = mapped_column(String(255), nullable=False)

@@ -1,12 +1,13 @@
 import { useState, type CSSProperties, type PropsWithChildren } from "react";
 import { NavLink, Link, useNavigate } from "react-router";
-import { Activity, BookOpen, BriefcaseBusiness, FileText, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, X } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, FileText, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, Users, X } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
 
 type NavItem = { label: string; to: string; icon: typeof House; badge?: string };
 const groups = [
-  { heading: "WORKSPACE", items: [{label:"Overview",to:"/overview",icon:House},{label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness},{label:"Internship Workspace",to:"/internships/during",icon:Activity}] },
+  { heading: "WORKSPACE", items: [{label:"Overview",to:"/overview",icon:House},{label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness},{label:"Internship Hub",to:"/internships/hub",icon:Activity},{label:"Internship Feedback",to:"/internships/feedback",icon:FileText},{label:"Internship Workspace",to:"/internships/during",icon:Activity}] },
+  { heading: "INSTITUTION", items: [{label:"Faculty Mentorship",to:"/faculty/mentorship",icon:Users}] },
   { heading: "INTELLIGENCE", items: [{label:"Griffin AI",to:"/griffin/core",icon:Sparkles}] },
   { heading: "ACCOUNT", items: [{label:"Student Profile",to:"/student/profile",icon:UserRound},{label:"Aadhaar KYC",to:"/student/profile#identity",icon:ShieldCheck,badge:"Pending"},{label:"Settings",to:"/settings",icon:Settings}] },
   { heading: "RESOURCES", items: [{label:"Academic Data",to:"/pages/tables",icon:LayoutDashboard},{label:"Notes",to:"/apps/notes",icon:BookOpen},{label:"Support Tickets",to:"/apps/tickets",icon:Ticket},{label:"Blog",to:"/apps/blog/post",icon:FileText}] }

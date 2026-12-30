@@ -105,3 +105,22 @@ async def require_tenant_role(
         institution_id=institution_id,
         allowed_roles=allowed_roles,
     )
+
+
+
+async def require_tenant_permission(
+    db: AsyncSession,
+    account: Account,
+    institution_id: str,
+    *roles: str,
+) -> TenantContext:
+    """Resolve and enforce institution-scoped roles, retaining global platform administration."""
+    from app.modules.shared.tenant_context import require_permission
+
+    context = await resolve_tenant_context(
+        db,
+        account_id=str(account.id),
+        institution_id=institution_id,
+    )
+    require_permission(context, *roles)
+    return context

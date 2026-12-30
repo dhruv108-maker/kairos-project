@@ -1,15 +1,21 @@
 """Institution-scoped faculty administration endpoints."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.api.dependencies import CurrentAccount, DbSession, require_tenant_role
+from app.api.dependencies import CurrentAccount, DbSession, require_tenant_role, require_tenant_permission, TenantContextDep
 from app.models.academic import Account, Department, FacultyProfile, School
 from app.models.institutions import InstitutionMembership
+from app.models.mentorship import FacultyStudentMentorship
+from app.models.academic import Student
 from app.modules.identity.service import IdentityService
+from app.modules.audit.service import AuditService
+from app.modules.shared.tenant_context import require_permission
+from sqlalchemy import text
 
 router = APIRouter(prefix="/faculty-management", tags=["faculty-management"])
 ADMIN_ROLES = {"INSTITUTION_ADMIN", "PLATFORM_ADMIN"}
@@ -65,7 +71,157 @@ def _faculty_payload(profile: FacultyProfile, person: Account) -> dict:
 
 
 async def _tenant_admin(db, account, institution_id: str) -> None:
-    await require_tenant_role(db, account, institution_id, ADMIN_ROLES)
+    await require_tenant_permission(db, account, institution_id, "INSTITUTE_ADMIN")
+
+
+
+class MentorshipAssign(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    student_id: int = Field(gt=0)
+    faculty_id: int = Field(gt=0)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+@router.post("/faculty-mentorships/assign", status_code=201)
+async def assign_primary_mentor(
+    payload: MentorshipAssign,
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+) -> dict:
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+    from app.models.academic import Department, School
+
+    if tenant.role != "INSTITUTE_ADMIN" and not tenant.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Institute administrator permission required")
+    student = await db.scalar(
+        select(Student)
+        .join(StudentProfile, StudentProfile.student_id == Student.id)
+        .where(Student.id == payload.student_id)
+    )
+    faculty_profile = await db.get(FacultyProfile, payload.faculty_id)
+    if student is None or faculty_profile is None:
+        raise HTTPException(status_code=404, detail="Student or faculty record not found")
+    student_account = await db.get(Account, student.account_id)
+    faculty_membership = await db.scalar(select(InstitutionMembership).where(
+        InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.account_id == faculty_profile.account_id,
+        InstitutionMembership.role == "FACULTY",
+        InstitutionMembership.status == "ACTIVE",
+    ))
+    if student_account is None or faculty_membership is None:
+        raise HTTPException(status_code=404, detail="Student or faculty record not found in this institution")
+    student_tenant = await db.scalar(
+        select(School.institution_id)
+        .join(Department, Department.school_id == School.id)
+        .join(StudentProfile, StudentProfile.department_id == Department.id)
+        .where(StudentProfile.student_id == student.id)
+    )
+    if student_tenant != tenant.institution_id:
+        raise HTTPException(status_code=404, detail="Student not found in this institution")
+
+    # BEGIN IMMEDIATE is SQLite's write lock. In a normal request transaction, acquire
+    # the same lock before closing the previous active primary row.
+    bind = db.get_bind()
+    if bind.dialect.name == "sqlite":
+        await db.execute(text("UPDATE faculty_mentorships SET is_active=is_active WHERE 1=0"))
+    current = (await db.scalars(select(FacultyStudentMentorship).where(
+        FacultyStudentMentorship.institution_id == tenant.institution_id,
+        FacultyStudentMentorship.student_id == student.id,
+        FacultyStudentMentorship.is_primary.is_(True),
+        FacultyStudentMentorship.is_active.is_(True),
+    ).with_for_update())).all()
+    now = datetime.now(timezone.utc)
+    for row in current:
+        row.is_active = False
+        row.ended_at = now
+    assignment = FacultyStudentMentorship(
+        institution_id=tenant.institution_id,
+        faculty_id=faculty_profile.id,
+        student_id=student.id,
+        is_primary=True,
+        is_active=True,
+        assigned_at=now,
+        assigned_by_account_id=account.id,
+        notes=payload.notes,
+    )
+    db.add(assignment)
+    AuditService(db).record(str(account.id), tenant.institution_id, "mentorship.assigned",
+        "faculty_mentorship", None, {"student_id": student.id, "faculty_id": faculty_profile.id})
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Student already has an active primary mentor") from None
+    await db.refresh(assignment)
+    return {"id": assignment.id, "institution_id": assignment.institution_id,
+        "student_id": assignment.student_id, "faculty_id": assignment.faculty_id,
+        "is_primary": assignment.is_primary, "is_active": assignment.is_active,
+        "assigned_at": assignment.assigned_at.isoformat(), "ended_at": None}
+
+
+@router.get("/students/{student_id}/mentorship-history")
+async def mentorship_history(
+    student_id: int,
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+) -> dict:
+    roles = {r.upper() for r in await IdentityService(db).roles_for(str(account.id))}
+    student = await db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    if "STUDENT" in roles:
+        if str(student.account_id) != str(account.id):
+            raise HTTPException(status_code=404, detail="Student not found")
+    elif "FACULTY" in roles:
+        faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
+        assigned = await db.scalar(select(FacultyStudentMentorship.id).where(
+            FacultyStudentMentorship.institution_id == tenant.institution_id,
+            FacultyStudentMentorship.student_id == student_id,
+            FacultyStudentMentorship.faculty_id == faculty.id if faculty else False,
+        ).limit(1))
+        if assigned is None:
+            raise HTTPException(status_code=404, detail="Student not found")
+    elif tenant.role != "INSTITUTE_ADMIN" and not tenant.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Insufficient institution permission")
+    items = (await db.scalars(select(FacultyStudentMentorship).where(
+        FacultyStudentMentorship.institution_id == tenant.institution_id,
+        FacultyStudentMentorship.student_id == student_id,
+    ).order_by(FacultyStudentMentorship.assigned_at.desc()))).all()
+    return {"items": [{
+        "id": item.id, "student_id": item.student_id, "faculty_id": item.faculty_id,
+        "is_primary": item.is_primary, "is_active": item.is_active,
+        "assigned_at": item.assigned_at.isoformat(), "ended_at": item.ended_at.isoformat() if item.ended_at else None,
+        "assigned_by_account_id": item.assigned_by_account_id, "notes": item.notes,
+    } for item in items]}
+
+
+@router.get("/faculty")
+async def faculty_roster(
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+    search: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=100, ge=1, le=250),
+    offset: int = Query(default=0, ge=0),
+) -> dict:
+    require_permission(tenant, "INSTITUTE_ADMIN")
+    stmt = select(FacultyProfile, Account).join(Account, Account.id == FacultyProfile.account_id).join(
+        InstitutionMembership, InstitutionMembership.account_id == FacultyProfile.account_id
+    ).where(
+        InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.role == "FACULTY",
+        InstitutionMembership.status == "ACTIVE",
+        FacultyProfile.employment_status == "active",
+        Account.is_active.is_(True),
+    )
+    if search:
+        stmt = stmt.where(Account.full_name.ilike(f"%{search.strip()}%") | Account.email.ilike(f"%{search.strip()}%"))
+    rows = (await db.execute(stmt.order_by(FacultyProfile.display_name).limit(limit).offset(offset))).all()
+    return {"items": [_faculty_payload(profile, person) for profile, person in rows], "limit": limit, "offset": offset}
+
 
 
 @router.get("")

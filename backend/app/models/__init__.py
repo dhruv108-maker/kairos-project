@@ -4,7 +4,7 @@ from app.models.identity_verification import IdentityVerification
 from app.models.identity_details import IdentityDetails
 from app.models.academic import School, Department, Programme, AcademicYear, Cohort, Account, Role, AccountRole, Student, StudentProfile, FacultyProfile
 from app.models.storage import StorageFile
-from app.models.internship import InternshipProvider, InternshipOpportunity, InternshipApplication, InternshipPlacement, InternshipWorkLog, InternshipWorkLogReview, RecruitmentStageEvent, RecruitmentNote
+from app.models.internship import InternshipProvider, InternshipOpportunity, InternshipApplication, InternshipPlacement, InternshipParticipation, IndustryMentorAssignment, InternshipWeeklyFeedback, InternshipWorkLog, InternshipWorkLogReview, RecruitmentStageEvent, RecruitmentNote
 from app.models.evaluation import ReportRequirement, ReportSubmission, ReportVersion, GriffinEvaluation, GriffinEvaluationAttempt, GriffinResultSnapshot, EvaluationWorkflow, EvaluationStageResult, FinalEvaluationOutcome
 from app.models.organizations import Team, TeamMembership, AssessmentCampaign, FacultyAssessmentAssignment
 from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, StudentResume
@@ -26,7 +26,7 @@ __all__ = [
     "Base", "AuthSession", "GriffinWorkspaceRecord", "IdentityVerification", "IdentityDetails", "School", "Department", "Programme", "AcademicYear", "Cohort",
     "Account", "Role", "AccountRole", "Student", "StudentProfile", "FacultyProfile",
     "StorageFile", "InternshipProvider", "InternshipOpportunity",
-    "InternshipApplication", "InternshipPlacement", "InternshipWorkLog", "InternshipWorkLogReview", "RecruitmentStageEvent", "RecruitmentNote", "ReportRequirement", "ReportSubmission",
+    "InternshipApplication", "InternshipPlacement", "InternshipParticipation", "IndustryMentorAssignment", "InternshipWeeklyFeedback", "InternshipWorkLog", "InternshipWorkLogReview", "RecruitmentStageEvent", "RecruitmentNote", "ReportRequirement", "ReportSubmission",
     "ReportVersion", "GriffinEvaluation", "GriffinEvaluationAttempt",
     "GriffinResultSnapshot", "EvaluationWorkflow", "EvaluationStageResult",
     "FinalEvaluationOutcome", "LearningOutcome", "CurriculumMappingVersion", "CurriculumMappingItem", "AssessmentRubric", "AssessmentRubricCriterion", "BlindAssessmentAssignment", "BlindAssessmentScore", "BlindAssessmentScoreRevision", "InternshipGradingPolicy", "OfficialInternshipResult", "OfficialInternshipResultHistory", "Team", "TeamMembership", "AssessmentCampaign",

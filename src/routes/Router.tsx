@@ -49,6 +49,9 @@ const UserProfilePage = Loadable(lazy(() => import('../views/pages/user-profile'
 const StudentProfilePage = Loadable(lazy(() => import('../views/pages/student-profile')));
 const StudentPerformancePage = Loadable(lazy(() => import('../views/pages/StudentPerformancePage')));
 const DuringInternshipPage = Loadable(lazy(() => import('../views/internships/DuringInternshipPage')));
+const FacultyMentorshipPage = Loadable(lazy(() => import('../views/faculty/FacultyMentorshipPage')));
+const InternshipHubPage = Loadable(lazy(() => import('../views/internships/InternshipHubPage')));
+const ParticipationFeedbackWorkspace = Loadable(lazy(() => import('../views/internships/ParticipationFeedbackWorkspace')));
 const SettingsPage = Loadable(lazy(() => import('../views/settings/SettingsPage')));
 const GriffinWorkspace = Loadable(lazy(() => import('../views/griffin/GriffinWorkspace')));
 const GriffinCoreWorkspace = Loadable(lazy(() => import("../views/griffin/GriffinCoreWorkspace")));
@@ -76,6 +79,9 @@ const Router = [
       { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
       { path: '/faculty/progress', element: <FacultyProgressPage /> },
+      { path: '/faculty/mentorship', element: <FacultyMentorshipPage /> },
+      { path: '/internships/hub', element: <InternshipHubPage /> },
+      { path: '/internships/feedback', element: <ParticipationFeedbackWorkspace /> },
       { path: '/faculty/blind-assessments', element: <BlindAssessmentPage /> },
       { path: '/institution/dashboard', element: <InstitutionDashboard /> },
       { path: '/apps/blog/post', element: <Blog /> },

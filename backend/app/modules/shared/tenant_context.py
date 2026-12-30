@@ -2,13 +2,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import FrozenSet
 
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.academic import AccountRole, Role
 from app.models.institutions import Institution, InstitutionMembership
 from app.modules.identity.service import IdentityService
+
+ROLE_ALIASES = {
+    "STUDENT": "STUDENT",
+    "FACULTY": "FACULTY_MENTOR",
+    "FACULTY_MENTOR": "FACULTY_MENTOR",
+    "INDUSTRY_MENTOR": "INDUSTRY_MENTOR",
+    "INSTITUTION_ADMIN": "INSTITUTE_ADMIN",
+    "INSTITUTE_ADMIN": "INSTITUTE_ADMIN",
+    "PLATFORM_ADMIN": "PLATFORM_ADMIN",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,70 +38,69 @@ async def resolve_tenant_context(
     institution_id: str,
     allowed_roles: set[str] | frozenset[str] | None = None,
 ) -> TenantContext:
-    """Verify tenant existence and the account's active membership or platform role."""
+    """Resolve a tenant from active membership and authorize normalized Kairos roles."""
     tenant_id = institution_id.strip()
     if not tenant_id:
         raise HTTPException(status_code=400, detail="X-Institution-ID cannot be blank")
 
-    institution_exists = await db.scalar(
-        select(Institution.id).where(Institution.id == tenant_id)
-    )
-    if institution_exists is None:
+    institution = await db.scalar(select(Institution).where(Institution.id == tenant_id))
+    if institution is None:
         raise HTTPException(status_code=404, detail="Institution not found")
 
-    from app.models.academic import AccountRole, Role
-    membership_roles = {
-        str(role).upper()
-        for role in (
-            await db.execute(
-                select(InstitutionMembership.role).where(
-                    InstitutionMembership.account_id == account_id,
-                    InstitutionMembership.institution_id == tenant_id,
-                    InstitutionMembership.status == "ACTIVE",
-                )
+    memberships = (
+        await db.scalars(
+            select(InstitutionMembership.role).where(
+                InstitutionMembership.institution_id == tenant_id,
+                InstitutionMembership.account_id == account_id,
+                InstitutionMembership.status == "ACTIVE",
             )
-        ).scalars().all()
-    }
-    # Global account roles remain authoritative for platform-wide administration.
-    # Institution-scoped AccountRole assignments are also recognized for deployments
-    # that keep per-tenant grants in account_roles.
-    tenant_roles = {
-        str(role).upper()
-        for role in (
-            await db.execute(
-                select(Role.name).join(AccountRole, AccountRole.role_id == Role.id).where(
-                    AccountRole.account_id == account_id,
-                    AccountRole.institution_id == tenant_id,
-                )
+        )
+    ).all()
+    tenant_roles = (
+        await db.scalars(
+            select(Role.name)
+            .join(AccountRole, AccountRole.role_id == Role.id)
+            .where(
+                AccountRole.account_id == account_id,
+                AccountRole.institution_id == tenant_id,
             )
-        ).scalars().all()
-    }
-    membership_roles.update(tenant_roles)
-    global_roles = {
-        str(role).upper()
-        for role in await IdentityService(db).roles_for(account_id)
-    }
-    is_platform_admin = "PLATFORM_ADMIN" in global_roles
+        )
+    ).all()
+    global_roles = await IdentityService(db).roles_for(account_id)
 
-    if not membership_roles and not is_platform_admin:
+    normalized = {
+        ROLE_ALIASES.get(str(role).upper(), str(role).upper())
+        for role in (*memberships, *tenant_roles, *global_roles)
+    }
+    is_platform_admin = "PLATFORM_ADMIN" in normalized
+    if not memberships and not tenant_roles and not is_platform_admin:
         raise HTTPException(status_code=403, detail="No active membership in this institution")
+    if institution.status != "ACTIVE" and not is_platform_admin:
+        raise HTTPException(status_code=403, detail="Institution is not active")
 
     allowed = (
-        {role.upper() for role in allowed_roles}
-        if allowed_roles is not None
-        else None
+        {ROLE_ALIASES.get(role.upper(), role.upper()) for role in allowed_roles}
+        if allowed_roles is not None else None
     )
-    if allowed is not None and not is_platform_admin and not membership_roles.intersection(allowed):
+    if allowed is not None and not is_platform_admin and not normalized.intersection(allowed):
         raise HTTPException(status_code=403, detail="Insufficient institution role")
 
-    effective_role = (
-        "PLATFORM_ADMIN"
-        if is_platform_admin
-        else sorted(membership_roles.intersection(allowed) or membership_roles)[0]
-    )
+    role = "PLATFORM_ADMIN" if is_platform_admin else sorted(normalized.intersection(allowed) if allowed else normalized)[0]
     return TenantContext(
         institution_id=tenant_id,
-        account_id=account_id,
-        role=effective_role,
+        account_id=str(account_id),
+        role=role,
         is_platform_admin=is_platform_admin,
     )
+
+
+def require_permission(context: TenantContext, *roles: str) -> None:
+    allowed = {ROLE_ALIASES.get(role.upper(), role.upper()) for role in roles}
+    if context.is_platform_admin:
+        return
+    if context.role not in allowed:
+        raise HTTPException(status_code=403, detail="Insufficient institution permission")
+
+
+def require_role(context: TenantContext, role: str) -> None:
+    require_permission(context, role)
