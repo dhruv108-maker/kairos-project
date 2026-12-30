@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 
 from alembic import context
-from sqlalchemy import create_engine, event
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
@@ -62,6 +64,16 @@ def run_migrations_online() -> None:
     if url.get_backend_name() == "sqlite":
         event.listen(connectable, "connect", _enable_sqlite_foreign_keys)
     with connectable.connect() as connection:
+        # Historical revisions assume the original Kairos core schema was
+        # provisioned before Alembic adoption. A brand-new local SQLite file
+        # has no such base schema, so materialize the current ORM contract and
+        # stamp all existing migration heads as its baseline. Existing databases
+        # are never bootstrapped or stamped by this path.
+        if url.get_backend_name() == "sqlite" and not inspect(connection).get_table_names():
+            Base.metadata.create_all(bind=connection)
+            script = ScriptDirectory.from_config(config)
+            MigrationContext.configure(connection).stamp(script, script.get_heads())
+            return
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
