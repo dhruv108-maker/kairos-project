@@ -62,7 +62,7 @@ const sidebarItems: MenuItem[] = [
     { id: "internship-feedback", name: "Weekly Feedback", icon: ClipboardList, roles: [...studentRoles, ...facultyRoles, "INDUSTRY_MENTOR"], url: "/internships/feedback" },
   ] },
   { heading: "Recruitment", items: [
-    { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: studentRoles, items: [
+    { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: nonStudentRoles, items: [
       { id: "job-discovery", name: "Discover Jobs", icon: BriefcaseBusiness, url: "/jobs", roles: studentRoles },
       { id: "my-applications", name: "My Applications", icon: FileText, url: "/student/applications", roles: studentRoles },
       { id: "saved-jobs", name: "Saved Jobs", icon: Bookmark, url: "/jobs/saved", roles: studentRoles },
@@ -77,13 +77,13 @@ const sidebarItems: MenuItem[] = [
   { heading: "Account", items: [
     { id: "account-profile", name: "Profile & Resume", icon: UserRound, url: "/student/profile", roles: studentRoles },
     { id: "account-general-profile", name: "My Profile", icon: UserRound, url: "/pages/user-profile", roles: [...facultyRoles, ...adminRoles, "INDUSTRY_MENTOR", "EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN"] },
-    { id: "settings", name: "Settings", icon: Settings, url: "/settings", roles: everyoneRoles },
+    { id: "settings", name: "Settings", icon: Settings, url: "/settings", roles: nonStudentRoles },
     
   ] },
   { heading: "Workspace Tools", items: [
     { id: "notes", name: "Notes", icon: BookOpen, url: "/apps/notes", roles: nonStudentRoles },
     { id: "support-tickets", name: "Support Tickets", icon: Ticket, url: "/apps/tickets", roles: nonStudentRoles },
-    { id: "blog", name: "Blog", icon: FileText, roles: [...studentRoles, ...facultyRoles, ...adminRoles], items: [
+    { id: "blog", name: "Blog", icon: FileText, roles: nonStudentRoles, items: [
       { id: "blog-posts", name: "Browse Posts", icon: BookOpen, url: "/apps/blog/post", roles: everyoneRoles },
       { id: "blog-manage", name: "Manage Posts", icon: Settings2, url: "/apps/blog/manage-blog", roles: [...facultyRoles, ...adminRoles] },
     ] },
