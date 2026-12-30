@@ -32,6 +32,7 @@ const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/Faculty
 const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));
 const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
 const FacultyMenteesListPage = Loadable(lazy(() => import('../views/faculty/FacultyMenteesListPage')));
+const FacultyReviewsPage = Loadable(lazy(() => import('../views/faculty/FacultyReviewsPage')));
 const ExternalApplicationsPage = Loadable(lazy(() => import('../views/student/ExternalApplicationsPage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
@@ -92,6 +93,7 @@ const Router = [
       { path: '/faculty/progress', element: <Navigate to="/faculty/mentees" replace /> },
       { path: '/faculty', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyDashboardPage /></RoleGuardBoundary> },
       { path: '/faculty/mentees', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteesListPage /></RoleGuardBoundary> },
+      { path: '/faculty/reviews', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyReviewsPage /></RoleGuardBoundary> },
       { path: '/faculty/dashboard', element: <Navigate to="/faculty" replace /> },
       { path: '/faculty/mentees/:studentId', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteeWorkspacePage /></RoleGuardBoundary> },
       { path: '/faculty/mentorship', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMentorshipPage /></RoleGuardBoundary> },
