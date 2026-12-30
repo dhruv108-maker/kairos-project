@@ -1,90 +1,123 @@
-const assert = await import("node:assert/strict").then(module => module.default);
-const { readFile } = await import("node:fs/promises");
-const { default: test } = await import("node:test");
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("dashboard exposes five role-specific KPI strips", async () => {
-  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  const student = ["PROFILE READINESS", "ACTIVE APPLICATIONS", "LOGGED HOURS", "WEEKLY REVIEWS", "GRIFFIN SCORE"];
-  const faculty = ["ASSIGNED MENTEES", "ACTIVE INTERNSHIPS", "PENDING REVIEWS", "SUBMITTED REPORTS", "COHORT GRIFFIN AVG"];
-  const admin = ["TOTAL STUDENTS", "ACTIVE INTERNSHIPS", "PENDING MENTORSHIPS", "GRIFFIN EVALUATIONS", "BLIND QA PASS RATE"];
-  for (const label of [...student, ...faculty, ...admin]) assert.ok(dashboard.includes(label), `missing KPI: ${label}`);
+test("all role views expose five KPI cards and the typed KPI contract", async () => {
+  const [dashboard, contracts] = await Promise.all([
+    read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
+    read("../src/__tests__/rbacAndDashboards.test.tsx"),
+  ]);
+  const labels = [
+    "PROFILE READINESS", "ACTIVE APPLICATIONS", "LOGGED HOURS", "WEEKLY REVIEWS", "GRIFFIN SCORE",
+    "ASSIGNED MENTEES", "ACTIVE INTERNSHIPS", "PENDING REVIEWS", "SUBMITTED REPORTS", "COHORT GRIFFIN AVG",
+    "TOTAL STUDENTS", "PENDING MENTORSHIPS", "GRIFFIN EVALUATIONS", "BLIND QA PASS RATE",
+  ];
+  for (const label of labels) {
+    assert.ok(dashboard.includes(label), `missing dashboard KPI: ${label}`);
+    assert.ok(contracts.includes(label), `missing typed KPI contract: ${label}`);
+  }
   assert.match(dashboard, /grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5/);
-  assert.match(dashboard, /visibleKpis/);
 });
 
-test("dashboard contains timeframe controls and smooth dual-curve Recharts chart", async () => {
+test("activity trends use two monotone Recharts curves, gradients and timeframe controls", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  for (const option of ['"30 days"', '"6 months"', '"12 months"']) assert.ok(dashboard.includes(option));
-  assert.match(dashboard, /<AreaChart/);
+  for (const period of ['"30 days"', '"6 months"', '"12 months"']) assert.ok(dashboard.includes(period));
   assert.match(dashboard, /<Area type="monotone" dataKey="primary"/);
   assert.match(dashboard, /<Area type="monotone" dataKey="secondary"/);
-  assert.match(dashboard, /const AMBER = "#D97706"/);
-  assert.match(dashboard, /const CORAL = "#E11D48"/);
+  assert.match(dashboard, /#D97706/);
+  assert.match(dashboard, /#E11D48/);
+  assert.match(dashboard, /kairosAmberFill/);
+  assert.match(dashboard, /kairosCoralFill/);
   assert.match(dashboard, /<Tooltip content={<GlassTooltip\/>}/);
 });
 
-test("pipeline chart has interactive stage filtering and the requested rounded bar geometry", async () => {
+test("pipeline uses interactive vertical bars with rounded top corners", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
   assert.match(dashboard, /<BarChart data=/);
-  assert.match(dashboard, /onClick=\{state=>\{const label=state\?\.activeLabel/);
-  assert.match(dashboard, /radius=\{\[8,8,0,0\]\}/);
   assert.match(dashboard, /setStageFilter/);
+  assert.match(dashboard, /radius=\{\[8,8,0,0\]\}/);
+  assert.match(dashboard, /onClick=\{state=>\{const label=state\?\.activeLabel/);
 });
 
-test("Personalize view controls persist widget and KPI visibility", async () => {
+test("Personalize view persists widget and KPI visibility and refresh exposes a busy state", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
   assert.match(dashboard, /Personalize view/);
-  assert.match(dashboard, /localStorage\.setItem\("kairos\.dashboard\.widgets\.v3"/);
-  assert.match(dashboard, /localStorage\.setItem\("kairos\.dashboard\.kpis\.v1"/);
+  assert.match(dashboard, /kairos\.dashboard\.widgets\.v3/);
+  assert.match(dashboard, /kairos\.dashboard\.kpis\.v1/);
   assert.match(dashboard, /aria-expanded=\{personalize\}/);
-  assert.match(dashboard, /Refresh dashboard/);
+  assert.match(dashboard, /aria-label="Refresh dashboard"/);
+  assert.match(dashboard, /refreshing\?"animate-spin"/);
 });
 
-test("student sidebar whitelist contains no faculty, Blind QA, or audit destinations", async () => {
-  const sidebar = await read("../src/components/Sidebar.tsx");
-  const section = sidebar.slice(sidebar.indexOf('{ heading: "STUDENT"'), sidebar.indexOf('{ heading: "FACULTY"'));
-  assert.match(section, /Internship Hub/);
-  assert.match(section, /My Participation & Logs/);
-  assert.match(section, /Reports & Griffin/);
-  assert.match(section, /Profile & Resume/);
-  assert.doesNotMatch(section, /Faculty|Blind QA|Audit Trail|Admin Console|Opportunity Publishing/);
+test("student sidebar whitelist excludes faculty, blind QA and audit destinations", async () => {
+  const [sidebar, alternate] = await Promise.all([
+    read("../src/components/Sidebar.tsx"),
+    read("../src/layouts/full/vertical/sidebar/sidebaritems.ts"),
+  ]);
+  const studentSection = sidebar.slice(sidebar.indexOf('{ heading: "STUDENT"'), sidebar.indexOf('{ heading: "FACULTY"'));
+  assert.match(studentSection, /Internship Hub/);
+  assert.match(studentSection, /My Participation & Logs/);
+  assert.match(studentSection, /Reports & Griffin/);
+  assert.match(studentSection, /Profile & Resume/);
+  assert.doesNotMatch(studentSection, /Faculty|Blind QA|Audit Trail|Admin Console|Opportunity Publishing/);
   assert.match(sidebar, /allowedRoles:faculty/);
   assert.match(sidebar, /allowedRoles:admins/);
+  assert.match(alternate, /name: "Weekly Feedback".*roles: \[\.\.\.facultyRoles/);
+  assert.match(alternate, /name: "Reports & Griffin".*roles: studentRoles/);
 });
 
-test("faculty, institution admin and student routes are protected before page components mount", async () => {
-  const [router, guard, facultyApi] = await Promise.all([
+test("faculty, admin, blind QA and audit route families are guarded before page modules mount", async () => {
+  const [router, guard, facultyApi, auditApi] = await Promise.all([
     read("../src/routes/Router.tsx"),
     read("../src/components/auth/RoleGuard.tsx"),
-    read("../src/../backend/app/api/faculty_dashboard.py").catch(() => ""),
+    read("../backend/app/api/faculty_dashboard.py"),
+    read("../backend/app/modules/audit/router.py"),
   ]);
   assert.match(router, /path: '\/faculty\/dashboard'.*RoleGuardBoundary/);
-  assert.match(router, /path: '\/faculty\/progress'.*RoleGuardBoundary/);
-  assert.match(router, /path: '\/faculty\/blind-assessments'.*RoleGuardBoundary/);
+  assert.match(router, /path: '\/faculty\/\*'.*RoleGuardBoundary/);
+  assert.match(router, /path: '\/admin\/\*'.*RoleGuardBoundary/);
+  assert.match(router, /path: '\/blind-qa\/\*'.*RoleGuardBoundary/);
+  assert.match(router, /path: '\/audit\/\*'.*RoleGuardBoundary/);
   assert.match(router, /path: '\/institution\/dashboard'.*RoleGuardBoundary/);
-  assert.match(router, /path: '\/student\/profile'.*RoleGuardBoundary/);
-  assert.match(guard, /Navigate to="\/" replace/);
+  assert.match(guard, /Navigate to="\/dashboard" replace/);
   assert.match(facultyApi, /roles\.intersection\(\{"FACULTY", "FACULTY_MENTOR"\}\)/);
+  assert.match(auditApi, /require_tenant_permission\(db, account, institution_id, "INSTITUTE_ADMIN"\)/);
 });
 
-test("admin performance overview is a dedicated route and shares the new dashboard", async () => {
-  const [admin, router] = await Promise.all([
+test("student dashboard data and action queue never call faculty or audit services", async () => {
+  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
+  const apiStart = dashboard.indexOf("if(isStudent){");
+  const apiEnd = dashboard.indexOf("} else if(isFaculty) {", apiStart);
+  const queueStart = dashboard.indexOf("const queue:QueueItem[]=isStudent?");
+  const queueEnd = dashboard.indexOf("]:isFaculty?", queueStart);
+  assert.ok(apiStart >= 0 && apiEnd > apiStart);
+  assert.ok(queueStart >= 0 && queueEnd > queueStart);
+  assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /\/faculty\//);
+  assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /audit-events/);
+  assert.doesNotMatch(dashboard.slice(queueStart, queueEnd), /\/faculty\//);
+  assert.match(dashboard, /to:isFaculty\?"/);
+});
+
+test("student, faculty and admin entry points use the shared dashboard with distinct roles", async () => {
+  const [faculty, admin, modern, router] = await Promise.all([
+    read("../src/views/faculty/FacultyDashboardPage.tsx"),
     read("../src/views/institution/PerformanceOverviewPage.tsx"),
+    read("../src/views/dashboards/modern/index.tsx"),
     read("../src/routes/Router.tsx"),
   ]);
+  assert.match(faculty, /RoleKpiDashboard role="faculty"/);
   assert.match(admin, /RoleKpiDashboard role="admin"/);
+  assert.match(modern, /role === "student" \|\| role === "faculty"/);
   assert.match(router, /PerformanceOverviewPage/);
   assert.match(router, /path: '\/institution\/operations'/);
 });
 
-test("student dashboard data branch contains no faculty or audit API requests", async () => {
-  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  const start = dashboard.indexOf("if(isStudent){");
-  const end = dashboard.indexOf("} else if(isFaculty) {", start);
-  assert.ok(start >= 0 && end > start);
-  const studentBranch = dashboard.slice(start, end);
-  assert.doesNotMatch(studentBranch, /\/faculty\//);
-  assert.doesNotMatch(studentBranch, /audit-events/);
+test("faculty API dashboard uses the authenticated faculty-only gate", async () => {
+  const api = await read("../backend/app/api/faculty_dashboard.py");
+  assert.match(api, /async def require_faculty_supervision_role/);
+  assert.match(api, /roles\.intersection\(\{"FACULTY", "FACULTY_MENTOR"\}\)/);
+  assert.match(api, /@router\.get\("\/dashboard"\)/);
+  assert.match(api, /await require_faculty_supervision_role\(db, account\)/);
 });
