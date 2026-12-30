@@ -33,6 +33,7 @@ const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/Facult
 const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
+const PerformanceOverviewPage = Loadable(lazy(() => import('../views/institution/PerformanceOverviewPage')));
 const Error = Loadable(lazy(() => import('../views/auth/error')));
 
 // apps
@@ -93,7 +94,8 @@ const Router = [
       { path: '/internships/hub', element: <InternshipHubPage /> },
       { path: '/internships/feedback', element: <ParticipationFeedbackWorkspace /> },
       { path: '/faculty/blind-assessments', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><BlindAssessmentPage /></RoleGuardBoundary> },
-      { path: '/institution/dashboard', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><InstitutionDashboard /></RoleGuardBoundary> },
+      { path: '/institution/dashboard', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><PerformanceOverviewPage /></RoleGuardBoundary> },
+      { path: '/institution/operations', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><InstitutionDashboard /></RoleGuardBoundary> },
       { path: '/apps/blog/post', element: <Blog /> },
       { path: '/apps/blog/detail/:id', element: <BlogDetail /> },
       { path: '/apps/blog/create', element: <BlogAdd /> },
