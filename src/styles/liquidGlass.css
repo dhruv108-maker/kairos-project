@@ -284,3 +284,35 @@ html, body, #root {
   overflow-x: hidden !important;
   overflow-y: auto !important;
 }
+
+
+/* Full-height corner-anchored desktop navigation rail. */
+.kairos-desktop-sidebar {
+  position: fixed !important;
+  inset: 0 auto 0 0 !important;
+  display: none !important;
+  width: 16rem !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  z-index: 50 !important;
+}
+@media (min-width: 768px) {
+  .kairos-desktop-sidebar { display: block !important; }
+  .kairos-main-scroll {
+    margin-left: 17.25rem !important;
+    min-height: 100vh !important;
+  }
+}
+.kairos-desktop-sidebar > aside {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  border-radius: 0 24px 24px 0 !important;
+}
