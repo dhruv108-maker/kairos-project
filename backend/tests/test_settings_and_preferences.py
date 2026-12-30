@@ -8,6 +8,7 @@ from app.api.settings import (
     PreferencesPatch,
     ProfilePatch,
     change_settings_password,
+    PasswordChange,
     get_settings_me,
     patch_settings_preferences,
     patch_settings_profile,
@@ -108,7 +109,7 @@ def test_settings_profile_rejects_privilege_and_identity_fields(payload):
 async def test_settings_password_change_hashes_and_revokes_existing_tokens(settings_db):
     db, first, _ = settings_db
     result = await change_settings_password(
-        __import__("app.api.settings", fromlist=["PasswordChange"]).PasswordChange(
+        PasswordChange(
             current_password="CurrentPassword!234",
             new_password="NewSecurePassword!567",
         ),
