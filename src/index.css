@@ -551,5 +551,5 @@ html[data-kairos-reduce-motion="true"] *,
 html[data-kairos-reduce-motion="true"] *::before,
 html[data-kairos-reduce-motion="true"] *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
 html[data-theme="light"] #root [data-slot="card"],
-html[data-theme="light"] #root .liquid-glass-card { background-color: rgba(255,255,255,.46) !important; }
+html[data-theme="light"] #root .liquid-glass-card { background: rgba(255,255,255,.46) !important; }
 html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,255,255,.76) !important; }
