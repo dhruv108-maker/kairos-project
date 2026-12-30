@@ -79,6 +79,7 @@ const WorkspaceAppearanceContext = createContext<WorkspaceAppearanceContextValue
 export function WorkspaceAppearanceProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useTheme();
   const { account } = useAuth();
+  const accountId = account?.id;
   const [appearance, setAppearanceState] = useState<WorkspaceAppearance>(readWorkspaceAppearance);
   const appearanceRef = useRef(appearance);
 
@@ -103,7 +104,6 @@ export function WorkspaceAppearanceProvider({ children }: { children: React.Reac
   const resetAppearance = useCallback(() => replaceAppearance(DEFAULT_WORKSPACE_APPEARANCE), [replaceAppearance]);
 
   useEffect(() => {
-    const accountId = account?.id;
     if (!accountId) return;
     let active = true;
     apiRequest<{ preferences: Partial<WorkspaceAppearance> }>("/settings/me")
@@ -114,7 +114,7 @@ export function WorkspaceAppearanceProvider({ children }: { children: React.Reac
         // Local appearance remains available when the account preferences service is offline.
       });
     return () => { active = false; };
-  }, [account?.id, replaceAppearance]);
+  }, [accountId, replaceAppearance]);
 
   useEffect(() => {
     applyWorkspaceAppearance(appearance);
