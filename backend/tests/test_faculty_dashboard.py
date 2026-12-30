@@ -63,3 +63,13 @@ def test_audit_listing_enforces_institute_admin_permission():
     code = audit_route.endpoint.__code__
     assert "require_tenant_permission" in code.co_names
     assert "INSTITUTE_ADMIN" in code.co_consts
+
+def test_faculty_supervision_role_allowlist_excludes_students_and_admins():
+    import inspect
+    from app.api.faculty_dashboard import require_faculty_supervision_role
+
+    source = inspect.getsource(require_faculty_supervision_role)
+    assert '{"FACULTY", "FACULTY_MENTOR"}' in source
+    assert '"STUDENT"' not in source
+    assert '"INSTITUTION_ADMIN"' not in source
+    assert '"PLATFORM_ADMIN"' not in source
