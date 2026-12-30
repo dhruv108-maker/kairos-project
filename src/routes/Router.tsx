@@ -28,7 +28,6 @@ const JobsLayoutSwitch = () => <FullLayout allowAnonymous />;
 
 // dashboards
 const ModernDashboard = Loadable(lazy(() => import('../pages/Overview')));
-const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));
 const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));
 const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
 const FacultyMenteesListPage = Loadable(lazy(() => import('../views/faculty/FacultyMenteesListPage')));
