@@ -41,6 +41,10 @@ class FacultyStudentMentorship(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="1")
     assigned_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
+    # Compatibility fields retained for existing academic-admin and dashboard readers.
+    starts_on: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    ends_on: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
     assigned_by_account_id: Mapped[int | str | None] = mapped_column(
         MYSQL_BIGINT(unsigned=True).with_variant(String(36), "sqlite"),
         ForeignKey("accounts.id", ondelete="RESTRICT"),
