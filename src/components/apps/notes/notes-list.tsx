@@ -1,5 +1,4 @@
-
-import { Trash2 } from "lucide-react";
+import { Trash2, Search as SearchIcon } from "lucide-react";
 import { useState, useContext, useEffect } from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
@@ -12,33 +11,26 @@ import { NotesContext } from "@/context/notes-context/index";
 import AnimatedItem from "../../animated-components/list-animation";
 import PlaceholdersInput from "@/components/animated-components/animatedinput-placeholder";
 import { Button } from "@/components/ui/button";
-import { SearchIcon } from "lucide-react";
 import { notesType } from "src/types/apps/notes";
 
 const Notelist = () => {
   const { notes, selectNote, deleteNote } = useContext(NotesContext);
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [activeNoteId, setActiveNoteId] = useState<any | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeNoteId, setActiveNoteId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (notes.length > 0) {
-      // Set the first note as active
+    if (notes.length > 0 && activeNoteId === null) {
       const firstNoteId = notes[0].id;
       setActiveNoteId(firstNoteId);
     }
-  }, [notes]);
+  }, [notes, activeNoteId]);
 
-  const filterNotes = (notes: notesType[], nSearch: string) => {
-    if (nSearch !== "")
-      return notes.filter(
-        (t) =>
-          !t.deleted &&
-          (t.title ?? "")
-            .toLocaleLowerCase()
-            .concat(" ")
-            .includes(nSearch.toLocaleLowerCase())
-      );
-    return notes.filter((t) => !t.deleted);
+  const filterNotes = (items: notesType[], search: string) => {
+    if (search !== "") {
+      return items.filter((note) => !note.deleted &&
+        (note.title ?? "").toLocaleLowerCase().concat(" ").includes(search.toLocaleLowerCase()));
+    }
+    return items.filter((note) => !note.deleted);
   };
 
   const filteredNotes = filterNotes(notes, searchTerm);
@@ -47,101 +39,55 @@ const Notelist = () => {
     selectNote(noteId);
   };
 
-  type NoteColor =
-    | "primary"
-    | "destructive"
-    | "chart-3"
-    | "chart-4"
-    | "chart-2"
-    | "secondary";
-
-
-
+  type NoteColor = "primary" | "destructive" | "chart-3" | "chart-4" | "chart-2" | "secondary";
   const colorClasses: Record<NoteColor, string> = {
-    primary: "bg-primary/5  text-primary border border-primary/20",
-    destructive: "bg-destructive/5  text-primary border border-destructive/20",
-    "chart-3": "bg-chart-3/5  text-primary  border border-chart-3/20",
+    primary: "bg-primary/5 text-primary border border-primary/20",
+    destructive: "bg-destructive/5 text-primary border border-destructive/20",
+    "chart-3": "bg-chart-3/5 text-primary border border-chart-3/20",
     "chart-4": "bg-chart-4/5 text-primary border border-chart-4/20",
-    "chart-2": "bg-chart-2/5 text-primary  border border-chart-2/20",
-    secondary: "bg-secondary/5 text-primary  border border-secondary/20",
+    "chart-2": "bg-chart-2/5 text-primary border border-chart-2/20",
+    secondary: "bg-secondary/5 text-primary border border-secondary/20",
   };
 
   return (
-    <>
-      <div className="overflow-hidden">
-        <div className="relative w-full">
-
-          <SearchIcon size={16} className="absolute left-2 top-1/2 -translate-y-1/2  text-muted-foreground" />
-
-          <PlaceholdersInput
-            value={searchTerm}
-            className="pl-9!"
-            onChange={setSearchTerm}
-            placeholders={[
-              "Search Notes...",
-              "Find Your Notes...",
-              "Look up Notes...",
-            ]}
-          />
-        </div>
-        <h6 className="text-base mt-6">All Notes</h6>
-        <div className="flex flex-col gap-3 mt-4">
-          {filteredNotes && filteredNotes.length ? (
-            filteredNotes.map((note, index) => (
-              <div key={note.id}>
-                <AnimatedItem index={index}>
-                  <div
-                    className={`cursor-pointer relative p-4 rounded-xl   ${colorClasses[note.color as NoteColor] ||
-                      "bg-chart-5/5"
-                      } 
-                  ${activeNoteId === note.id ? "scale-100" : "scale-95"
-                      } transition-transform duration-200`}
-                    onClick={() => handleNoteClick(note.id)}
-                  >
-                    <h6 className={`text-base truncate text-primary`}>
-                      {note.title}
-                    </h6>
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs">
-                        {new Date(note.datef ?? "").toLocaleDateString()}
-                      </p>
-                      <div>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  className="text-foreground hover:bg-destructive/10 hover:text-destructive"
-                                  size="icon"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    deleteNote(note.id);
-                                  }}
-                                  aria-label="Delete note"
-                                />
-                              }
-                            >
-                              <Trash2 size={18} />
-                            </TooltipTrigger>
-                            <TooltipContent>Delete</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                    </div>
-                  </div>
-                </AnimatedItem>
-              </div>
-            ))
-          ) : (
-            <Alert variant="destructive">
-              <AlertTitle>No Notes Found!</AlertTitle>
-            </Alert>
-          )}
-        </div>
+    <div className="overflow-hidden">
+      <div className="relative w-full">
+        <SearchIcon size={16} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <PlaceholdersInput value={searchTerm} className="pl-9!" onChange={setSearchTerm} placeholders={["Search Notes...", "Find Your Notes...", "Look up Notes..."]} />
       </div>
-    </>
+      <h6 className="text-base mt-6">All Notes</h6>
+      <div className="flex flex-col gap-3 mt-4">
+        {filteredNotes.length ? filteredNotes.map((note, index) => (
+          <div key={note.id}>
+            <AnimatedItem index={index}>
+              <div
+                className={`cursor-pointer relative p-4 rounded-xl ${colorClasses[note.color as NoteColor] || "bg-chart-5/5"} ${activeNoteId === note.id ? "scale-100" : "scale-95"} transition-transform duration-200`}
+                onClick={() => handleNoteClick(note.id)}
+              >
+                <h6 className="text-base truncate text-primary">{note.title}</h6>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs">{new Date(note.datef ?? "").toLocaleDateString()}</p>
+                  <div>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger render={
+                          <Button type="button" variant="ghost" className="text-foreground hover:bg-destructive/10 hover:text-destructive" size="icon" onClick={(event) => { event.stopPropagation(); deleteNote(note.id); }} aria-label="Delete note" />
+                        }>
+                          <Trash2 size={18} />
+                        </TooltipTrigger>
+                        <TooltipContent>Delete</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                </div>
+              </div>
+            </AnimatedItem>
+          </div>
+        )) : (
+          <Alert variant="destructive"><AlertTitle>No Notes Found!</AlertTitle></Alert>
+        )}
+      </div>
+    </div>
   );
 };
 export default Notelist;
