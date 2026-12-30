@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import NotesSidebar from "@/components/apps/notes/notes-sidebar";
@@ -9,89 +8,52 @@ import { Button } from "@/components/ui/button";
 import { NotesProvider } from "@/context/notes-context/index";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
-interface colorsType {
+interface ColorsType {
   lineColor: string;
-  disp: string | any;
+  disp: string;
   id: number;
 }
 
+const colorVariation: ColorsType[] = [
+  { id: 1, lineColor: "chart-4", disp: "chart-4" },
+  { id: 2, lineColor: "primary", disp: "primary" },
+  { id: 3, lineColor: "destructive", disp: "destructive" },
+  { id: 4, lineColor: "chart-2", disp: "chart-2" },
+  { id: 5, lineColor: "chart-3", disp: "chart-3" },
+];
+
 const NotesApp = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const handleClose = () => setIsOpen(false);
-
-  
-
-  const colorvariation: colorsType[] = [
-    {
-      id: 1,
-      lineColor: "chart-4",
-      disp: "chart-4",
-    },
-    {
-      id: 2,
-      lineColor: "primary",
-      disp: "primary",
-    },
-    {
-      id: 3,
-      lineColor: "destructive",
-      disp: "destructive",
-    },
-    {
-      id: 4,
-      lineColor: "chart-2",
-      disp: "chart-2",
-    },
-    {
-      id: 5,
-      lineColor: "chart-3",
-      disp: "chart-3",
-    },
-  ];
 
   return (
-    <>
-      <NotesProvider>
-        <Card className="py-0! overflow-hidden">
-          <div className="flex min-h-[600px] h-[calc(100vh-300px)]">
-            {/* NOTES SIDEBAR */}
-            <div>
-              <Sheet open={isOpen} onOpenChange={handleClose}>
-                <SheetContent
-                                   side="left"
-
-                  showCloseButton={false}
-                  className="!max-w-[320px] !sm:max-w-[320px] w-full h-full lg:z-0 lg:hidden block"
-                >
-                  <NotesSidebar />
-                </SheetContent>
-              </Sheet>
-              <div className="w-full h-full lg:block hidden">
+    <NotesProvider>
+      <Card className="py-0! overflow-hidden">
+        <div className="flex min-h-[600px] h-[calc(100vh-300px)]">
+          <div>
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+              <SheetContent side="left" showCloseButton={false} className="!max-w-[320px] !sm:max-w-[320px] w-full h-full lg:z-0 lg:hidden block">
                 <NotesSidebar />
-              </div>
-            </div>
-
-            {/* NOTES CONTENT */}
-            <div className="w-full">
-              <div className="flex justify-between items-center border-b border-border py-4 px-6">
-                <div className="flex gap-3 items-center">
-                  <Button
-                    variant="ghost"
-                    onClick={() => setIsOpen(true)}
-                    className="!h-8 !w-8 !rounded-md  justify-center items-center  p-0 lg:!hidden flex  border border-border"
-                  >
-                    <Menu size={18} />
-                  </Button>
-                  <h6 className="text-base"> Edit Note</h6>
-                </div>
-                <AddNotes colors={colorvariation} />
-              </div>
-              <NoteContent />
+              </SheetContent>
+            </Sheet>
+            <div className="w-full h-full lg:block hidden">
+              <NotesSidebar />
             </div>
           </div>
-        </Card>
-      </NotesProvider>
-    </>
+          <div className="w-full">
+            <div className="flex justify-between items-center border-b border-border py-4 px-6">
+              <div className="flex gap-3 items-center">
+                <Button variant="ghost" onClick={() => setIsOpen(true)} className="!h-8 !w-8 !rounded-md justify-center items-center p-0 lg:!hidden flex border border-border">
+                  <Menu size={18} />
+                </Button>
+                <h6 className="text-base">Edit Note</h6>
+              </div>
+              <AddNotes colors={colorVariation} />
+            </div>
+            <NoteContent />
+          </div>
+        </div>
+      </Card>
+    </NotesProvider>
   );
 };
 
