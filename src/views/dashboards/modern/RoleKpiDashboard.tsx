@@ -244,7 +244,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       });
     }
     return points;
-  },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements,summary]);
+  },[range,isStudent,isFaculty,logs,reports,feedback,summary]);
 
   const pipeline=useMemo(()=>{
     if(isStudent){
@@ -266,7 +266,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       {stage:"Selected",count:stageCount("SELECTED","ACCEPTED","OFFERED")},
       {stage:"Active",count:summary?.active_internships??0}
     ];
-  },[isStudent,isFaculty,applications,logs,feedback,reports,summary,placements]);
+  },[isStudent,isFaculty,applications,logs,feedback,reports,summary]);
 
   const activeApplications=count(applications,["PLANNED","APPLIED","ENQUIRY","REFERRAL","ASSESSMENT","SHORTLISTED","INTERVIEW"]);
   const submittedLogs=logs===null?"—":String(logs.filter(row=>["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"].includes(status(row))).length);
