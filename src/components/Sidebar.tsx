@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type PropsWithChildren } from "react";
 import { NavLink, Link, useNavigate } from "react-router";
-import { Activity, BookOpen, BriefcaseBusiness, FileText, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, Users, X, GraduationCap, ClipboardList } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, FileText, House, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Sparkles, Ticket, UserRound, Users, X, GraduationCap, ClipboardList, CalendarDays } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
 
@@ -16,6 +16,7 @@ const groups: NavGroup[] = [
   { heading: "STUDENT", items: [
     {label:"Internship Hub",to:"/internships/hub",icon:BriefcaseBusiness,allowedRoles:student},
     {label:"My Participation & Logs",to:"/internships/during",icon:Activity,allowedRoles:student},
+    {label:"External Applications",to:"/student/external-applications",icon:CalendarDays,allowedRoles:student},
     {label:"Reports & Griffin",to:"/griffin/core",icon:Sparkles,allowedRoles:student},
     {label:"Profile & Resume",to:"/student/profile",icon:UserRound,allowedRoles:student},
   ]},
