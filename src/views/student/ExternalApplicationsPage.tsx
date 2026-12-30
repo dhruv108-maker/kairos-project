@@ -43,7 +43,7 @@ export default function ExternalApplicationsPage(){
    if(status!=="all")params.set("status",status);
    if(search.trim())params.set("search",search.trim());
    const [apps,upcoming]=await Promise.all([
-    apiRequest<{items:Application[]}>(endpoint+(params.size?"?"+params.toString():"")),
+    apiRequest<{items:Application[]}>(endpoint+(params.toString()?"?"+params.toString():"")),
     apiRequest<ReminderResponse>(endpoint+"/reminders/upcoming")
    ]);
    setItems(apps.items);setReminders(upcoming);
