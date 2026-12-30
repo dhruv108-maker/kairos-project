@@ -86,7 +86,7 @@ export function MobileSidebar(){const[open,setOpen]=useState(false);return <><bu
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
   return <div className={"relative isolate min-h-screen w-full overflow-hidden text-slate-900 "+className}>
-    <img aria-hidden="true" alt="" draggable={false} src="https://www.invesco.com/content/dam/invesco/emea/en/images/esg-etfs/desktop/Climate-objectives-esg-etfs.jpg" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
+    <img aria-hidden="true" alt="" draggable={false} src="https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
     <div aria-hidden="true" className="kairos-landscape-scrim pointer-events-none fixed inset-0 z-0"/>
     <div className="relative z-10 flex min-h-screen gap-4 p-3 md:p-5">
       <DesktopSidebar/>
