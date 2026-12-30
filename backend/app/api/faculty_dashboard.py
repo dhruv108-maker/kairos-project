@@ -134,3 +134,75 @@ async def mentee_external_applications(
             "reminders": reminders_by_app.get(row.id, []),
         })
     return {"student_id": student_id, "items": items, "read_only": True}
+
+
+@router.get("/reviews/pending")
+async def pending_reviews(
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    """Return weeks awaiting this faculty member's review across active mentees."""
+    from sqlalchemy import exists, and_
+    from app.models.academic import Student as StudentModel, StudentProfile as StudentProfileModel
+
+    await require_faculty_supervision_role(db, account)
+    profile = await faculty(db, account, tenant)
+    faculty_feedback_exists = exists(
+        select(InternshipWeeklyFeedback.id).where(
+            InternshipWeeklyFeedback.institution_id == tenant.institution_id,
+            InternshipWeeklyFeedback.participation_id == InternshipWeeklyFeedback.participation_id,
+            InternshipWeeklyFeedback.week_number == InternshipWeeklyFeedback.week_number,
+            InternshipWeeklyFeedback.reviewer_type == "faculty_mentor",
+            InternshipWeeklyFeedback.reviewer_account_id == str(account.id),
+            InternshipWeeklyFeedback.status == "submitted",
+        )
+    )
+    rows = (await db.execute(
+        select(
+            InternshipWeeklyFeedback,
+            InternshipParticipation,
+            StudentModel,
+            Account,
+        )
+        .join(InternshipParticipation, InternshipParticipation.id == InternshipWeeklyFeedback.participation_id)
+        .join(FacultyStudentMentorship, and_(
+            FacultyStudentMentorship.student_id == StudentProfileModel.student_id,
+            FacultyStudentMentorship.institution_id == tenant.institution_id,
+            FacultyStudentMentorship.faculty_id == profile.id,
+            FacultyStudentMentorship.is_active.is_(True),
+        ))
+        .join(StudentProfileModel, StudentProfileModel.id == InternshipParticipation.student_id)
+        .join(StudentModel, StudentModel.id == StudentProfileModel.student_id)
+        .join(Account, Account.id == StudentModel.account_id)
+        .where(
+            InternshipParticipation.institution_id == tenant.institution_id,
+            InternshipWeeklyFeedback.institution_id == tenant.institution_id,
+            InternshipWeeklyFeedback.reviewer_type.in_(["student_self", "industry_mentor"]),
+            ~exists(select(InternshipWeeklyFeedback.id).where(
+                InternshipWeeklyFeedback.institution_id == tenant.institution_id,
+                InternshipWeeklyFeedback.participation_id == InternshipWeeklyFeedback.participation_id,
+                InternshipWeeklyFeedback.week_number == InternshipWeeklyFeedback.week_number,
+                InternshipWeeklyFeedback.reviewer_type == "faculty_mentor",
+                InternshipWeeklyFeedback.reviewer_account_id == str(account.id),
+                InternshipWeeklyFeedback.status == "submitted",
+            )),
+        )
+        .order_by(InternshipWeeklyFeedback.week_number.desc())
+    )).all()
+    unique = {}
+    for feedback_row, participation, student, person in rows:
+        key = (participation.id, feedback_row.week_number)
+        unique[key] = {
+            "participation_id": participation.id,
+            "student_id": student.id,
+            "student_name": person.full_name,
+            "internship_title": participation.title,
+            "week_number": feedback_row.week_number,
+            "week_start": feedback_row.week_start.isoformat(),
+            "source_reviewers": sorted({
+                row.reviewer_type for row in rows
+                if row[1].id == participation.id and row[0].week_number == feedback_row.week_number
+            }),
+        }
+    return {"items": list(unique.values()), "total": len(unique)}
