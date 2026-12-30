@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { X, Mail, ExternalLink, ShieldCheck } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, apiRequest } from "@/api/kairos-client";
@@ -13,11 +13,11 @@ export default function StudentProfilePopupModal({studentId,onClose,onOpenWorksp
  const [agenda,setAgenda]=useState(""); const [notes,setNotes]=useState(""); const [actions,setActions]=useState("");
  const [scores,setScores]=useState([75,75,75,75]); const [period,setPeriod]=useState("mid_term");
  const [error,setError]=useState(""); const [busy,setBusy]=useState(true);
- const load=async()=>{setBusy(true);setError("");try{const [p,r]=await Promise.all([
+ const load=useCallback(async()=>{setBusy(true);setError("");try{const [p,r]=await Promise.all([
   apiRequest<Profile>("/faculty/mentees/"+studentId+"/complete-profile"),
   apiRequest<{items:RepoItem[]}>("/students/"+studentId+"/repository")]);setData(p);setItems(r.items);
- }catch(e){setError(e instanceof ApiError?e.message:"Unable to load student dossier.");}finally{setBusy(false);}};
- useEffect(()=>{void load();},[studentId]);
+ }catch(e){setError(e instanceof ApiError?e.message:"Unable to load student dossier.");}finally{setBusy(false);}},[studentId]);
+ useEffect(()=>{void load();},[load]);
  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",fn);return()=>window.removeEventListener("keydown",fn);},[onClose]);
  const saveSession=async()=>{try{await apiRequest("/faculty/mentees/"+studentId+"/mentoring-sessions",{method:"POST",body:JSON.stringify({session_date:new Date().toISOString(),mode:"video_call",duration_minutes:30,agenda_topics:agenda,discussion_summary:notes,action_items:actions.split("\n").filter(Boolean).map(task=>({task,is_done:false}))})});setAgenda("");setNotes("");setActions("");await load();}catch(e){setError(e instanceof ApiError?e.message:"Unable to save session.");}};
  const weighted=scores[0]*.4+scores[1]*.2+scores[2]*.15+scores[3]*.25;
