@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, ShieldCheck, FileText, ChevronRight, Send, TrendingUp } from "lucide-react";
+import { Activity, ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, GraduationCap, Users, AlertCircle, Building2, FileText, ChevronRight, Send, TrendingUp } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Link } from "react-router";
