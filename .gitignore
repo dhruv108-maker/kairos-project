@@ -253,3 +253,8 @@ __marimo__/
 .env
 .env.*
 !.env.example
+
+# Local Kairos SQLite databases
+backend/data/*.sqlite3
+backend/data/*.sqlite3-shm
+backend/data/*.sqlite3-wal

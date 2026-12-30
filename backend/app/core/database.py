@@ -1,65 +1,147 @@
-from collections.abc import AsyncIterator
-import ssl
 
-from sqlalchemy.engine import URL
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+"""
+Kairos asynchronous database configuration.
 
-from app.core.config import settings
-from app.models.base import Base
+Local development database:
+    backend/data/kairos.sqlite3
 
-DATABASE_URL = URL.create(
-    drivername="mysql+aiomysql",
-    username=settings.DB_USER,
-    password=settings.DB_PASSWORD.get_secret_value(),
-    host=settings.DB_HOST,
-    port=settings.DB_PORT,
-    database=settings.DB_NAME,
+The database path is resolved relative to this file, never the
+terminal's current working directory.
+"""
+
+import os
+from pathlib import Path
+from typing import AsyncGenerator
+
+from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
 )
 
-# TiDB Cloud requires TLS. Keep local MySQL development connections unchanged.
-ssl_context = (
-    ssl.create_default_context()
-    if settings.DB_HOST and settings.DB_HOST.endswith("tidbcloud.com")
-    else None
+# ---------------------------------------------------------
+# Paths and environment
+# ---------------------------------------------------------
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = BACKEND_DIR / "data"
+ENV_FILE = BACKEND_DIR / ".env"
+SQLITE_DATABASE = DATA_DIR / "kairos.sqlite3"
+
+# Load backend/.env without overriding explicitly supplied environment variables.
+load_dotenv(dotenv_path=ENV_FILE, override=False)
+
+# ---------------------------------------------------------
+# Database URL
+# ---------------------------------------------------------
+
+DEFAULT_DATABASE_URL = (
+    f"sqlite+aiosqlite:///{SQLITE_DATABASE.as_posix()}"
 )
 
-# aiomysql supports connect_timeout, but not read_timeout/write_timeout.
-# Passing unsupported arguments prevents SQLAlchemy from opening any connection.
-connect_args = {
-    "connect_timeout": settings.DB_CONNECT_TIMEOUT_SECONDS,
-}
-if ssl_context is not None:
-    connect_args["ssl"] = ssl_context
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    DEFAULT_DATABASE_URL,
+).strip()
+
+if not DATABASE_URL:
+    DATABASE_URL = DEFAULT_DATABASE_URL
+
+try:
+    DATABASE_CONFIG = make_url(DATABASE_URL)
+except Exception as exc:
+    raise RuntimeError(
+        "Invalid DATABASE_URL configuration. "
+        "Check backend/.env."
+    ) from exc
+
+# Kairos local development must use SQLite.
+if DATABASE_CONFIG.drivername != "sqlite+aiosqlite":
+    raise RuntimeError(
+        f"Unsupported database driver: {DATABASE_CONFIG.drivername}. "
+        "Kairos local development requires "
+        "sqlite+aiosqlite:///backend/data/kairos.sqlite3. "
+        "Check backend/.env and exported environment variables."
+    )
+
+# ---------------------------------------------------------
+# SQLite directory and connection configuration
+# ---------------------------------------------------------
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+# Ensure SQLite points to the canonical Kairos database.
+# Do not create or overwrite a different database silently.
+configured_path = Path(DATABASE_CONFIG.database or "").expanduser()
+
+if not configured_path.is_absolute():
+    configured_path = (Path.cwd() / configured_path).resolve()
+
+if configured_path != SQLITE_DATABASE.resolve():
+    raise RuntimeError(
+        "DATABASE_URL points to an unexpected SQLite database.\n"
+        f"Expected: {SQLITE_DATABASE.resolve()}\n"
+        f"Received: {configured_path.resolve()}\n"
+        "Correct DATABASE_URL in backend/.env."
+    )
+
+# ---------------------------------------------------------
+# Async SQLAlchemy engine
+# ---------------------------------------------------------
 
 engine = create_async_engine(
     DATABASE_URL,
-    connect_args=connect_args,
-    echo=settings.SQL_ECHO,
-    # SQLAlchemy's async aiomysql adapter in the currently pinned dependency
-    # set exposes ping(reconnect=...), while the pre-ping dialect calls ping()
-    # without that argument. Disable pre-ping to avoid a TypeError on reused
-    # connections; pool_recycle still limits the lifetime of pooled connections.
-    pool_pre_ping=False,
-    pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
-    pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
-    pool_size=settings.DB_POOL_SIZE,
-    max_overflow=settings.DB_MAX_OVERFLOW,
+    echo=False,
+    pool_pre_ping=True,
+    connect_args={
+        "timeout": 30,
+    },
 )
-AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
 
+# ---------------------------------------------------------
+# Session factory
+# ---------------------------------------------------------
 
-async def get_db_session() -> AsyncIterator[AsyncSession]:
+AsyncSessionLocal = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    autoflush=False,
+    autocommit=False,
+)
+
+# ---------------------------------------------------------
+# FastAPI database dependencies
+# ---------------------------------------------------------
+
+async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Provide an asynchronous database session to FastAPI dependencies.
+    """
     async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        except Exception:
+            await session.rollback()
+            raise
+
+
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Backward-compatible database dependency.
+    """
+    async for session in get_db_session():
         yield session
 
 
-async def init_db() -> None:
-    """Development/CI bootstrap only; production schema changes should use Alembic."""
-    import app.models  # noqa: F401
+# ---------------------------------------------------------
+# Database lifecycle
+# ---------------------------------------------------------
 
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-
-
-async def dispose_db() -> None:
+async def close_database() -> None:
+    """
+    Dispose of the asynchronous SQLAlchemy connection pool.
+    """
     await engine.dispose()
