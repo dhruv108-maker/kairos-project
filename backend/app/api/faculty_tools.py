@@ -359,10 +359,29 @@ async def add_repository_item(student_id: int, payload: RepositoryIn, account: C
         raise HTTPException(422, "Provide either an uploaded file or an external link, not both")
     digest = None
     if payload.storage_file_id:
-        file = await db.scalar(select(StorageFile).where(StorageFile.id == payload.storage_file_id,
-            StorageFile.uploaded_by_account_id == str(account.id)))
+        file = await db.scalar(select(StorageFile).where(
+            StorageFile.id == payload.storage_file_id,
+            StorageFile.uploaded_by_account_id == str(account.id),
+        ))
         if file is None:
             raise HTTPException(404, "Uploaded file not found")
+        file_institution = await db.scalar(
+            select(School.institution_id)
+            .join(Department, Department.school_id == School.id)
+            .join(StudentProfile, StudentProfile.department_id == Department.id)
+            .where(StudentProfile.account_id == str(account.id))
+        )
+        if role == "faculty_mentor":
+            membership = await db.scalar(select(InstitutionMembership.account_id).where(
+                InstitutionMembership.account_id == account.id,
+                InstitutionMembership.institution_id == tenant.institution_id,
+                InstitutionMembership.status == "ACTIVE",
+                InstitutionMembership.role.in_({"FACULTY", "FACULTY_MENTOR"}),
+            ))
+            if membership is None:
+                raise HTTPException(403, "Active faculty membership required")
+        if file_institution is not None and file_institution != tenant.institution_id:
+            raise HTTPException(403, "Uploaded file belongs to another institution")
         digest = file.sha256_hash
     elif not payload.external_link.startswith(("https://", "http://")):
         raise HTTPException(422, "Link must use HTTP or HTTPS")
