@@ -39,6 +39,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchIcon } from "lucide-react";
 import { BlogContext } from "src/context/blog-context";
 import { BlogPostType } from "src/types/apps/blog";
+import type { FilterFn } from "@tanstack/react-table";
 import { useNavigate } from "react-router";
 import PlaceholdersInput from "src/components/animated-components/animatedinput-placeholder";
 
@@ -252,15 +253,9 @@ const ManageBlogTable = () => {
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
-    globalFilterFn: (
-      row: { getValue: (arg0: any) => any },
-      columnId: any,
-      filterValue: string
-    ) => {
-      return String(row.getValue(columnId))
-        .toLowerCase()
-        .includes(filterValue.toLowerCase());
-    },
+    globalFilterFn: ((row, columnId, filterValue) =>
+      String(row.getValue(columnId)).toLowerCase().includes(String(filterValue).toLowerCase())
+    ) as FilterFn<BlogPostType>,
   });
 
   const handleDelete = () => {
