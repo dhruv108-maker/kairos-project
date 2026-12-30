@@ -7,7 +7,7 @@ import ProfileAvatar from "@/components/ProfileAvatar";
 type NavItem = { label: string; to: string; icon: typeof House; badge?: string };
 const groups = [
   { heading: "WORKSPACE", items: [{label:"Overview",to:"/overview",icon:House},{label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness},{label:"Internship Hub",to:"/internships/hub",icon:Activity},{label:"Internship Feedback",to:"/internships/feedback",icon:FileText},{label:"Internship Workspace",to:"/internships/during",icon:Activity}] },
-  { heading: "INSTITUTION", items: [{label:"Faculty Mentorship",to:"/faculty/mentorship",icon:Users}] },
+  { heading: "INSTITUTION", items: [{label:"Faculty Dashboard",to:"/faculty/dashboard",icon:Users},{label:"Faculty Mentees",to:"/faculty/mentees",icon:Users},{label:"Faculty Mentorship",to:"/faculty/mentorship",icon:Users}] },
   { heading: "INTELLIGENCE", items: [{label:"Griffin AI",to:"/griffin/core",icon:Sparkles}] },
   { heading: "ACCOUNT", items: [{label:"Student Profile",to:"/student/profile",icon:UserRound},{label:"Aadhaar KYC",to:"/student/profile#identity",icon:ShieldCheck,badge:"Pending"},{label:"Settings",to:"/settings",icon:Settings}] },
   { heading: "RESOURCES", items: [{label:"Academic Data",to:"/pages/tables",icon:LayoutDashboard},{label:"Notes",to:"/apps/notes",icon:BookOpen},{label:"Support Tickets",to:"/apps/tickets",icon:Ticket},{label:"Blog",to:"/apps/blog/post",icon:FileText}] }
