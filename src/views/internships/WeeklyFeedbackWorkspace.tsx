@@ -50,7 +50,7 @@ export default function WeeklyFeedbackWorkspace() {
     const result: string[] = [];
     for (const d = new Date(`${start}T12:00:00`); iso(d) <= end; d.setDate(d.getDate() + 7)) result.push(iso(d));
     return result;
-  }, [selectedId, selectedStartsOn, selectedEndsOn]);
+  }, [selectedStartsOn, selectedEndsOn]);
   const own = items.find((item) => item.reviewer_type === reviewerType);
   const editable = !own || own.status === "draft" || own.status === "returned";
 
