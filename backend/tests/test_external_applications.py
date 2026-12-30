@@ -141,8 +141,10 @@ async def test_only_active_assigned_faculty_can_read_and_never_mutate(external_a
     result = await mentee_external_applications(101, faculty, db, tenant_faculty)
     assert result["read_only"] is True
     assert result["items"][0]["id"] == created["id"]
-    assert not hasattr(__import__("app.api.faculty_dashboard", fromlist=["router"]).router, "post")
-    assert not hasattr(__import__("app.api.faculty_dashboard", fromlist=["router"]).router, "delete")
+    from app.api.faculty_dashboard import router as faculty_router
+    external_routes = [route for route in faculty_router.routes if "external-applications" in route.path]
+    assert len(external_routes) == 1
+    assert external_routes[0].methods == {"GET"}
 
 
 @pytest.mark.asyncio
