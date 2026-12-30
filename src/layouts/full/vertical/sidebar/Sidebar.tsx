@@ -16,7 +16,7 @@ const DESKTOP_COLLAPSED = 64;
 const DESKTOP_EXPANDED = 280;
 
 function filterItem(item: ChildItem, roles: Set<string>): ChildItem | null {
-  if (item.roles && !item.roles.some((role) => roles.has(role))) return null;
+  if (!item.roles.some((role) => roles.has(role))) return null;
   if (!item.items) return item;
   const items = item.items.map((child) => filterItem(child, roles)).filter((child): child is ChildItem => child !== null);
   return items.length ? { ...item, items } : null;
