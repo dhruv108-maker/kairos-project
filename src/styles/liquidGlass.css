@@ -18,11 +18,6 @@
   inset: 0;
   pointer-events: none;
   content: "";
-  background:
-    radial-gradient(ellipse 38rem 30rem at 0% 0%, rgba(13,148,136,.34), transparent 72%),
-    radial-gradient(ellipse 34rem 28rem at 100% 0%, rgba(202,138,4,.30), transparent 72%),
-    radial-gradient(ellipse 42rem 32rem at 52% 100%, rgba(59,130,246,.25), transparent 76%),
-    linear-gradient(135deg, #d8eee8 0%, #dce9e8 42%, #eee9d4 100%);
 }
 .liquid-glass-base {
   background: rgba(255,255,255,.15);
