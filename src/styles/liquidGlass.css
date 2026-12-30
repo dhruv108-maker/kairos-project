@@ -2,15 +2,15 @@
 :root {
   --kairos-glass-canvas: #F8FAFC;
   --kairos-glass-base: rgba(255,255,255,.15);
-  --kairos-glass-card: rgba(255,255,255,.42);
-  --kairos-glass-highlight: rgba(255,255,255,.68);
-  --kairos-glass-card-shadow: 0 8px 28px rgba(15,23,42,.045), inset 0 1.5px 0 rgba(255,255,255,.95), inset 1px 0 0 rgba(255,255,255,.65);
+  --kairos-glass-card: rgba(255,255,255,.46);
+  --kairos-glass-highlight: rgba(255,255,255,.76);
+  --kairos-glass-card-shadow: 0 10px 30px rgba(15,23,42,.06), inset 0 1.5px 0 rgba(255,255,255,.95), inset 1px 0 0 rgba(255,255,255,.6);
   --kairos-glass-highlight-shadow: 0 6px 20px rgba(15,23,42,.07), inset 0 1px 0 rgba(255,255,255,1);
 }
 .kairos-glass-canvas {
   position: relative;
   isolation: isolate;
-  background: var(--kairos-glass-canvas);
+  background: transparent !important;
 }
 .kairos-glass-canvas::before {
   position: fixed;
@@ -19,9 +19,9 @@
   pointer-events: none;
   content: "";
   background:
-    radial-gradient(ellipse 34rem 26rem at 8% 4%, rgba(254,243,199,.45), transparent 72%),
-    radial-gradient(ellipse 38rem 28rem at 92% 9%, rgba(224,242,254,.5), transparent 72%),
-    radial-gradient(ellipse 34rem 30rem at 48% 100%, rgba(220,252,231,.4), transparent 75%);
+    radial-gradient(ellipse 44rem 32rem at 8% 4%, rgba(209,250,229,.58), transparent 72%),
+    radial-gradient(ellipse 40rem 30rem at 88% 10%, rgba(253,230,138,.48), transparent 72%),
+    radial-gradient(ellipse 46rem 34rem at 52% 100%, rgba(219,234,254,.52), transparent 75%);
 }
 .liquid-glass-base {
   background: rgba(255,255,255,.15);
@@ -50,7 +50,7 @@
 .liquid-glass-card:hover {
   transform: translateY(-2px);
   border-color: rgba(255,255,255,.95);
-  background: rgba(255,255,255,.54);
+  background: rgba(255,255,255,.64);
 }
 .liquid-glass-highlight {
   border: 1px solid rgba(255,255,255,.95);
@@ -84,3 +84,7 @@
   .liquid-glass-card { transition: none; }
   .liquid-glass-card:hover { transform: none; }
 }
+
+.liquid-glass-card { overflow: visible; }
+.liquid-glass-highlight { background: rgba(255,255,255,.76); }
+.liquid-glass-tooltip { background: rgba(255,255,255,.82); }
