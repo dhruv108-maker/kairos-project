@@ -6,6 +6,8 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.dialects.mysql import insert as mysql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import CurrentAccount, DbSession
 from app.models.user_preferences import UserPreferences
@@ -69,10 +71,31 @@ async def _get_or_create(db, account_id: str) -> UserPreferences:
     record = await db.get(UserPreferences, account_id)
     if record is not None:
         return record
-    # Insert-or-ignore is safe when simultaneous first requests initialize the row.
-    statement = mysql_insert(UserPreferences).values(account_id=account_id, notification_preferences={}).on_duplicate_key_update(account_id=account_id)
-    await db.execute(statement)
-    await db.commit()
+    # Use the active database dialect. MySQL's ON DUPLICATE KEY UPDATE
+    # construct cannot be compiled by SQLite's SQL compiler.
+    values = {"account_id": account_id, "notification_preferences": {}}
+    dialect_name = db.get_bind().dialect.name
+    if dialect_name == "sqlite":
+        statement = sqlite_insert(UserPreferences).values(**values).on_conflict_do_nothing(
+            index_elements=[UserPreferences.account_id]
+        )
+    elif dialect_name == "mysql":
+        statement = mysql_insert(UserPreferences).values(**values).on_duplicate_key_update(
+            account_id=account_id
+        )
+    else:
+        statement = None
+
+    try:
+        if statement is not None:
+            await db.execute(statement)
+        else:
+            db.add(UserPreferences(**values))
+        await db.commit()
+    except IntegrityError:
+        # Another concurrent request may have created the preference row first.
+        await db.rollback()
+
     record = await db.get(UserPreferences, account_id)
     if record is None:
         raise RuntimeError("Unable to initialize preferences")
