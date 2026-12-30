@@ -1,74 +1,51 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon } from "lucide-react";
 import { useTheme } from "src/context/shadcntheme/ThemeContext";
 
+type ViewTransitionHandle = { ready: Promise<void> };
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => ViewTransitionHandle;
+};
+
 const LightDark = () => {
-  const { theme: activeMode, setTheme: setActiveMode } = useTheme();
+  const { setTheme } = useTheme();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
+    setTheme("light");
+  }, [setTheme]);
 
   const toggleTheme = async () => {
-    const toggleMode = () => {
-      setActiveMode(activeMode === "light" ? "dark" : "light");
-    };
-
-    if (!(document as any).startViewTransition) {
-      toggleMode();
+    // Kairos runs in strict light mode. Keep this control from switching the
+    // application into an unsupported dark palette.
+    const doc = document as ViewTransitionDocument;
+    if (!doc.startViewTransition) {
+      setTheme("light");
       return;
     }
-
-    const transition = (document as any).startViewTransition(() => {
-      toggleMode();
-    });
-
+    const transition = doc.startViewTransition(() => setTheme("light"));
     await transition.ready;
-
     document.documentElement.animate(
-      {
-        clipPath: ["inset(0 0 100% 0)", "inset(0)"],
-      },
-      {
-        duration: 800,
-        easing: "ease-in-out",
-        pseudoElement: "::view-transition-new(root)",
-      }
+      { clipPath: ["inset(0 0 100% 0)", "inset(0)"] },
+      { duration: 500, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
     );
   };
 
-  if (!isMounted) {
-    // Render nothing on the server to avoid hydration mismatch
-    return null;
-  }
+  if (!isMounted) return null;
 
   return (
-    <div>
-      {/* Theme Toggle */}
-      {activeMode === "light" ? (
-        <Button
-          variant="ghost"
-          className=" h-10 w-10  hover:bg-primary/5  rounded-full cursor-pointer"
-          onClick={toggleTheme}
-        >
-          <Moon className="size-5" />
-        </Button>
-      ) : (
-        // Dark Mode Button
-        <Button
-          variant="ghost"
-          className=" h-10 w-10  hover:bg-primary/5  rounded-full cursor-pointer"
-          onClick={toggleTheme}
-        >
-          <Sun className="size-5" />
-        </Button>
-      )}
-    </div>
+    <Button
+      variant="ghost"
+      aria-label="Light appearance is enabled"
+      title="Light appearance"
+      className="h-10 w-10 rounded-full cursor-pointer hover:bg-primary/5"
+      onClick={toggleTheme}
+    >
+      <Moon className="size-5" />
+    </Button>
   );
 };
 
 export default LightDark;
-
-
