@@ -12,6 +12,7 @@ from app.models.institutions import Institution, InstitutionMembership, Institut
 from app.models.institution_domains import InstitutionDomain
 from app.models.mentorship import FacultyStudentMentorship
 from app.models.student_application_tracker import StudentApplicationTracker
+from app.models.faculty_tools import FacultyMentoringSession, FacultyStudentEvaluation, StudentRepositoryItem
 from app.models.audit import AuditEvent
 from app.models.employers import EmployerOrganization, EmployerMembership, EmployerInvitation, RecruitmentInterview, RecruitmentOffer
 from app.models.recruitment import RecruitmentDrive, RecruitmentDriveProgrammeTarget, RecruitmentDriveCohortTarget, RecruitmentDriveGraduationYearTarget, RecruitmentDriveParticipation, RecruitmentDriveOpportunity
@@ -36,5 +37,5 @@ __all__ = [
     "EmployerOrganization", "EmployerMembership", "EmployerInvitation", "RecruitmentInterview", "RecruitmentOffer",
     "RecruitmentDrive", "RecruitmentDriveProgrammeTarget", "RecruitmentDriveCohortTarget",
     "RecruitmentDriveGraduationYearTarget", "RecruitmentDriveParticipation", "RecruitmentDriveOpportunity", "UserPreferences", "SavedJob",
-    "StudentExternalApplication", "StudentApplicationReminder",
+    "StudentExternalApplication", "StudentApplicationReminder", "FacultyMentoringSession", "FacultyStudentEvaluation", "StudentRepositoryItem",
 ]
