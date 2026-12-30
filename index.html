@@ -9,6 +9,40 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <meta name="theme-color" content="#08090b" />
     <title>Kairos — Your academic workspace</title>
+    <script>
+      (() => {
+        const defaults = { theme: "light", wallpaper: "botanical-mist", font_size: "default", ui_zoom: 100, accent_color: "emerald", glass_frost: "balanced-milky", reduce_motion: false };
+        const root = document.documentElement;
+        try {
+          const raw = localStorage.getItem("kairos.workspace-appearance.v1") || localStorage.getItem("kairos.preferences.cache");
+          const saved = raw ? JSON.parse(raw) : {};
+          const p = { ...defaults, ...saved, theme: saved.theme || saved.theme_mode || defaults.theme };
+          const dark = p.theme === "dark" || (p.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          const accents = { emerald: ["#047857", "rgba(16,185,129,.13)", "rgba(5,150,105,.38)"], cobalt: ["#2563EB", "rgba(59,130,246,.13)", "rgba(37,99,235,.38)"], amber: ["#B45309", "rgba(245,158,11,.15)", "rgba(217,119,6,.4)"], violet: ["#7C3AED", "rgba(139,92,246,.14)", "rgba(124,58,237,.38)"], coral: ["#E11D48", "rgba(244,63,94,.13)", "rgba(225,29,72,.38)"] };
+          const a = accents[p.accent_color] || accents.emerald;
+          root.dataset.theme = dark ? "dark" : "light";
+          root.dataset.kairosThemeMode = p.theme;
+          root.dataset.kairosWallpaper = p.wallpaper;
+          root.dataset.kairosFontSize = p.font_size;
+          root.dataset.kairosAccent = p.accent_color;
+          root.dataset.kairosGlassFrost = p.glass_frost;
+          root.dataset.kairosReduceMotion = String(Boolean(p.reduce_motion));
+          root.style.fontSize = ({ compact: "14px", default: "16px", comfortable: "17.5px", large: "19px" })[p.font_size] || "16px";
+          root.style.zoom = String(Math.min(120, Math.max(85, Number(p.ui_zoom) || 100)) / 100);
+          root.style.setProperty("--accent-primary", a[0]);
+          root.style.setProperty("--accent-soft", a[1]);
+          root.style.setProperty("--accent-border", a[2]);
+          root.style.setProperty("--accent-contrast", "#FFFFFF");
+          root.style.setProperty("--primary", a[0]);
+          root.style.setProperty("--primary-foreground", "#FFFFFF");
+          root.style.setProperty("--ring", a[0]);
+          root.classList.toggle("dark", dark);
+          root.classList.toggle("light", !dark);
+          root.style.colorScheme = dark ? "dark" : "light";
+        } catch { root.dataset.theme = "light"; root.classList.add("light"); }
+      })();
+    </script>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.fog.min.js"></script>
   </head>
