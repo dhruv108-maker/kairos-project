@@ -97,6 +97,7 @@ class Account(TimestampMixin, Base):
         String(20), nullable=False, default="active", server_default="active"
     )
     phone_number: Mapped[str | None] = mapped_column(String(32))
+    timezone: Mapped[str | None] = mapped_column(String(64))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="1")
     # Email verification only; authentication continues to depend on this field.
     is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="0")
@@ -200,6 +201,7 @@ class StudentProfile(Base):
     )
     enrollment_number: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
     profile_photo_url: Mapped[str | None] = mapped_column(String(500))
+    skills: Mapped[list[str] | None] = mapped_column(__import__("sqlalchemy").JSON, nullable=True)
     bio: Mapped[str | None] = mapped_column(Text)
     linkedin_url: Mapped[str | None] = mapped_column(String(500))
     github_url: Mapped[str | None] = mapped_column(String(500))
@@ -242,5 +244,6 @@ class FacultyProfile(Base):
         String(36), ForeignKey("departments.id", ondelete="RESTRICT"), nullable=True
     )
     designation: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    office_hours: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     account: Mapped[Account] = relationship(back_populates="faculty_profile")
