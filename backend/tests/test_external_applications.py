@@ -152,9 +152,17 @@ async def test_unassigned_faculty_and_other_students_are_denied(external_applica
     with pytest.raises(HTTPException) as unassigned:
         await mentee_external_applications(101, await db.get(Account, "faculty-unassigned"), db, tenant)
     assert unassigned.value.status_code == 403
+    owner = await db.get(Account, "student-a")
+    owned = await create_external_application(
+        ExternalApplicationCreate(organization_name="Oxford", program_or_role_title="DPhil"),
+        owner, db, TenantContext("inst-a", "student-a", "STUDENT"),
+    )
     with pytest.raises(HTTPException) as other_student:
-        await list_external_applications(await db.get(Account, "student-b"), db, TenantContext("inst-a", "student-b", "STUDENT"))
-    assert other_student.value.status_code == 200
+        await update_external_application(
+            owned["id"], ExternalApplicationUpdate(status="offer"),
+            await db.get(Account, "student-b"), db, TenantContext("inst-a", "student-b", "STUDENT"),
+        )
+    assert other_student.value.status_code == 404
     rows = (await db.scalars(select(StudentExternalApplication).where(StudentExternalApplication.student_id == 102))).all()
     assert rows == []
 
@@ -187,3 +195,20 @@ async def test_deactivating_mentorship_revokes_faculty_read_access(external_appl
             101, await db.get(Account, "faculty-a"), db, TenantContext("inst-a", "faculty-a", "FACULTY_MENTOR")
         )
     assert revoked.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_deleting_owned_application_cascades_its_reminders(external_application_env):
+    db = external_application_env
+    student = await db.get(Account, "student-a")
+    tenant = TenantContext("inst-a", "student-a", "STUDENT")
+    application = await create_external_application(
+        ExternalApplicationCreate(
+            organization_name="TU Munich", program_or_role_title="Research MSc",
+            deadline_date=date.today()+timedelta(days=10),
+        ), student, db, tenant,
+    )
+    reminder_id = application["reminders"][0]["id"]
+    await delete_external_application(application["id"], student, db, tenant)
+    assert await db.get(StudentExternalApplication, application["id"]) is None
+    assert await db.get(StudentApplicationReminder, reminder_id) is None
