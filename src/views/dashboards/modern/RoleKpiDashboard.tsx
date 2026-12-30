@@ -19,6 +19,7 @@ type Row = {
   created_at?: string | null;
   work_date?: string | null;
   log_date?: string | null;
+  internship_status?: string;
   student_id?: number | string;
   total_score?: string | number;
   reviewer_type?: string;
@@ -131,7 +132,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [personalize,setPersonalize]=useState(false);
   const [visible,setVisible]=useState({kpis:true,trends:true,pipeline:true,queue:true});
   const [kpiVisibility,setKpiVisibility]=useState<Record<string,boolean>>({});
-  const [preview,setPreview]=useState(false);
+  
 
   const load=useCallback(async()=>{
     if(!account){setBusy(false);return;}
@@ -203,9 +204,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     const add=(rows:Row[]|null,keyOf:(row:Row)=>string|undefined,field:"primary"|"secondary")=>{
       (rows??[]).forEach(row=>{const time=parseTime(keyOf(row));if(!Number.isFinite(time))return;const date=new Date(time);const key=range==="30 days"?localDateKey(date):[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0")].join("-");const point=lookup.get(key);if(point)point[field]+=1;});
     };
-    if(isStudent){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(reports,row=>row.created_at,"secondary");}
-    else if(isFaculty){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(feedback,row=>row.created_at,"secondary");}
-    else {add(applications,row=>row.created_at,"primary");add(placements,row=>row.created_at,"secondary");}
+    if(isStudent){add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");add(reports,row=>row.created_at??undefined,"secondary");}
+    else if(isFaculty){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(feedback,row=>row.created_at??undefined,"secondary");}
+    else {add(applications,row=>row.created_at??undefined,"primary");add(placements,row=>row.created_at??undefined,"secondary");}
     return points;
   },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements]);
 
