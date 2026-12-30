@@ -150,31 +150,36 @@ function CompanyMark({ name }: { name?: string | null }) {
 function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger = 8 }: { job: Opportunity; selected: boolean; saved: boolean; onSelect: () => void; onToggleSave: (job: Opportunity) => void; stagger?: number }) {
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
+  const skills = job.required_skills || [];
   return (
-    <article className={`apple-glass group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border transition-all hover:-translate-y-0.5 hover:border-white hover:shadow-xl ${selected ? "ring-2 ring-[#007AFF]/25" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
-      <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative block aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-slate-900">
-        <img src={jobImageUrl(job)} alt={`${company} workplace`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" onError={(event) => { event.currentTarget.src = JOB_IMAGE_URLS[0]; }} />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/5 to-transparent" />
-        <div className="absolute bottom-3 left-3 flex max-w-[75%] items-center gap-2">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-white/90 text-xs font-bold tracking-wide text-slate-800 shadow-lg">{companyInitials(company)}</span>
-          <span className="truncate text-sm font-semibold text-white drop-shadow">{company}</span>
+    <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/[0.46] shadow-[0_8px_28px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.74] hover:shadow-[0_14px_34px_rgba(15,23,42,0.10)] ${selected ? "ring-2 ring-emerald-500/50 bg-white/[0.68]" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
+      <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative block h-20 shrink-0 overflow-hidden bg-slate-200 dark:bg-slate-900">
+        <img src={jobImageUrl(job)} alt={`${company} workplace`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.src = JOB_IMAGE_URLS[0]; }} />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/25 to-transparent" />
+        <div className="absolute inset-y-0 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2.5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/50 bg-white/90 text-xs font-bold tracking-wide text-slate-800 shadow-lg">{companyInitials(company)}</span>
+          <span className="min-w-0 truncate text-sm font-semibold text-white drop-shadow">{company}</span>
         </div>
-        <Badge variant="secondary" className="absolute right-3 top-3 max-w-[45%] truncate border border-white/40 bg-white/90 capitalize text-slate-800">{opportunityKind(job)}</Badge>
+        <Badge variant="secondary" className="absolute right-2.5 top-2.5 max-w-[44%] truncate border border-white/50 bg-white/90 text-[10px] capitalize text-slate-800">{opportunityKind(job)}</Badge>
       </Link>
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="line-clamp-2 text-base font-semibold leading-6 text-slate-950 underline-offset-4 hover:text-teal-800 hover:underline dark:text-slate-100">{job.title}</Link>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-          {job.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location}</span>}
-          {job.work_mode && <span className="inline-flex items-center gap-1"><Building2 className="size-3.5" />{job.work_mode.toLowerCase()}</span>}
+      <div className="flex flex-1 flex-col p-4">
+        <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="line-clamp-1 text-[15px] font-semibold leading-snug text-slate-900 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-100">{job.title}</Link>
+        <div className="mt-2 flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
+          {job.location && <span className="min-w-0 truncate">{job.location}</span>}
+          {job.location && job.work_mode && <span aria-hidden="true">•</span>}
+          {job.work_mode && <span className="shrink-0 capitalize">{job.work_mode.toLowerCase().replace(/_/g, " ")}</span>}
         </div>
-        {salary && <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">{salary}</p>}
-        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-5 text-slate-600 dark:text-slate-400">{job.summary || job.description || "Open the opportunity to review the full role details and application instructions."}</p>
-        {(job.required_skills || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{(job.required_skills || []).slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="rounded-md font-normal text-slate-600 dark:text-slate-400">{skill}</Badge>)}</div>}
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-3 dark:border-slate-800">
-          <div className="min-w-0 text-xs text-slate-500 dark:text-slate-400">{job.application_deadline ? <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />Closes {dateLabel(job.application_deadline)}</span> : job.created_at ? `Posted ${dateLabel(job.created_at)}` : "Open opportunity"}</div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-4 ${saved ? "fill-current text-primary" : ""}`} /></Button>
-            <Button variant="ghost" size="sm" className="h-8 px-2 text-primary hover:bg-accent" onClick={onSelect}>Details <ArrowUpRight className="size-3.5" /></Button>
+        {salary && <p className="mt-1.5 whitespace-nowrap text-xs font-medium tabular-nums text-slate-800 dark:text-slate-200">{salary}</p>}
+        <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-slate-500 dark:text-slate-400">{job.summary || job.description || "Open the opportunity to review the full role details and application instructions."}</p>
+        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-1.5">
+          {skills.slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="rounded-md px-2 py-0.5 text-[11px] font-normal">{skill}</Badge>)}
+          {skills.length > 3 && <Badge variant="outline" className="rounded-md px-2 py-0.5 text-[11px] tabular-nums">+{skills.length - 3}</Badge>}
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-2 whitespace-nowrap border-t border-slate-900/10 pt-3 text-xs dark:border-white/10">
+          <span className="min-w-0 truncate tabular-nums text-slate-500">{job.application_deadline ? `Closes ${dateLabel(job.application_deadline)}` : job.created_at ? `Posted ${dateLabel(job.created_at)}` : "Open opportunity"}</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-3.5 ${saved ? "fill-current text-emerald-700" : ""}`} /></Button>
+            <Button variant="ghost" size="sm" className="h-7 px-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50" onClick={onSelect}>Details <ArrowUpRight className="size-3.5" /></Button>
           </div>
         </div>
       </div>
@@ -197,58 +202,54 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
     catch { return false; }
   })();
   return (
-    <div className="apple-glass overflow-hidden rounded-[26px] p-6">
-      <div className="border-b border-slate-100 dark:border-slate-800 p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <CompanyMark name={company} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{company}</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-950 dark:text-slate-100">{job.title}</h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
-              {job.location && <span className="inline-flex items-center gap-1"><MapPin className="size-4" />{job.location}</span>}
-              {job.work_mode && <span>{job.work_mode.toLowerCase()}</span>}
-            </p>
-          </div>
+    <div className="overflow-y-auto rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
+      <header className="flex items-start gap-3">
+        <CompanyMark name={company} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-slate-600 dark:text-slate-400">{company}</p>
+          <h2 className="mt-1 text-xl font-bold leading-tight tracking-tight text-slate-950 dark:text-slate-100">{job.title}</h2>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+            {job.location && <span>{job.location}</span>}
+            {job.location && job.work_mode && <span aria-hidden="true">•</span>}
+            {job.work_mode && <span className="capitalize">{job.work_mode.toLowerCase().replace(/_/g, " ")}</span>}
+          </p>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Badge variant="secondary" className="capitalize">{opportunityKind(job)}</Badge>
-          {job.lifecycle_status && <Badge variant="outline">{job.lifecycle_status.toLowerCase().replace(/_/g, " ")}</Badge>}
-          {salaryLabel(job) && <Badge variant="outline">{salaryLabel(job)}</Badge>}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-4 ${saved ? "fill-current" : ""}`} />{saved ? "Saved" : "Save job"}</Button></div>
-        <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          {validExternal && !expired ? (
-            <a className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2" href={externalUrl!} target="_blank" rel="noopener noreferrer">Apply on company website <ExternalLink className="size-4" /></a>
-          ) : !account && !expired ? (
-            <Button className="w-full bg-teal-700 text-white hover:bg-teal-800" onClick={() => window.location.assign("/auth/auth2/login")}>Sign in to apply</Button>
-          ) : account && !canApply && !expired ? (
-            <Button className="w-full" disabled>Student account required</Button>
-          ) : canApply && !validExternal && !applied && !expired ? (
-            <Button className="w-full bg-teal-700 text-white hover:bg-teal-800" disabled={applying === job.id} onClick={() => onApply(job)}>
-              {applying === job.id ? "Applying…" : "Apply through Kairos"}
-            </Button>
-          ) : applied ? (
-            <Button variant="secondary" className="w-full" onClick={() => window.location.assign("/jobs/applications")}><CheckCircle2 className="size-4" />Application submitted · View status</Button>
-          ) : expired ? (
-            <Button className="w-full" disabled>Application deadline passed</Button>
-          ) : null}
-
-        </div>
-        {validExternal && canApply && <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400"><ExternalLink className="mt-0.5 size-3.5 shrink-0" />You’ll leave Kairos to complete your application on the company website.</p>}
-        {!validExternal && job.public_application_url && <p role="status" className="mt-3 text-xs text-amber-700">The stored external link is invalid. You can still apply through Kairos if eligible.</p>}
-        {canApply && !externalUrl && !applied && !expired && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Your application will be submitted to Kairos using the existing student application workflow.</p>}
+      </header>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Badge variant="secondary" className="capitalize">{opportunityKind(job)}</Badge>
+        {job.lifecycle_status && <Badge variant="outline">{job.lifecycle_status.toLowerCase().replace(/_/g, " ")}</Badge>}
+        {salaryLabel(job) && <Badge variant="outline" className="tabular-nums">{salaryLabel(job)}</Badge>}
       </div>
-      <div className="space-y-6 p-5 sm:p-6">
-        <section><h3 className="font-semibold text-slate-900 dark:text-slate-100">About the role</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-400">{job.description || job.summary || "The employer has not supplied a full description."}</p></section>
-        {job.required_skills?.length ? <section><h3 className="font-semibold text-slate-900 dark:text-slate-100">Required skills</h3><div className="mt-2 flex flex-wrap gap-2">{job.required_skills.map((skill) => <Badge variant="secondary" key={skill}>{skill}</Badge>)}</div></section> : null}
-        {job.preferred_skills?.length ? <section><h3 className="font-semibold text-slate-900 dark:text-slate-100">Preferred skills</h3><div className="mt-2 flex flex-wrap gap-2">{job.preferred_skills.map((skill) => <Badge variant="outline" key={skill}>{skill}</Badge>)}</div></section> : null}
-        {job.education_requirements && <section><h3 className="font-semibold text-slate-900 dark:text-slate-100">Education requirements</h3><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">{job.education_requirements}</p></section>}
-        <section className="grid gap-4 border-t border-slate-100 dark:border-slate-800 pt-5 sm:grid-cols-2">
-          {job.application_deadline && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Application deadline</p><p className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{dateLabel(job.application_deadline)}</p></div>}
-          {(job.experience_min_years != null || job.experience_max_years != null) && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Experience</p><p className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{job.experience_min_years ?? 0}{job.experience_max_years != null ? `–${job.experience_max_years}` : "+"} years</p></div>}
-          {job.department && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Team</p><p className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{job.department}</p></div>}
-          {job.starts_on && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Expected start</p><p className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{dateLabel(job.starts_on)}</p></div>}
-        </section>
+      <div className="mt-4 flex items-center gap-2.5">
+        {validExternal && !expired ? (
+          <a className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2" href={externalUrl!} target="_blank" rel="noopener noreferrer">Apply on company website <ExternalLink className="size-4 shrink-0" /></a>
+        ) : !account && !expired ? (
+          <Button className="min-w-0 flex-1 bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => window.location.assign("/auth/auth2/login")}>Sign in to apply</Button>
+        ) : account && !canApply && !expired ? (
+          <Button className="min-w-0 flex-1" disabled>Student account required</Button>
+        ) : canApply && !validExternal && !applied && !expired ? (
+          <Button className="min-w-0 flex-1 bg-emerald-700 text-white hover:bg-emerald-800" disabled={applying === job.id} onClick={() => onApply(job)}>{applying === job.id ? "Applying…" : "Apply through Kairos"}</Button>
+        ) : applied ? (
+          <Button variant="secondary" className="min-w-0 flex-1" onClick={() => window.location.assign("/jobs/applications")}><CheckCircle2 className="size-4" />Application submitted</Button>
+        ) : expired ? (
+          <Button className="min-w-0 flex-1" disabled>Application deadline passed</Button>
+        ) : null}
+        <Button type="button" variant="outline" className="shrink-0 border-white/80 bg-white/[0.74] hover:bg-white" aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-4 ${saved ? "fill-current text-emerald-700" : ""}`} />{saved ? "Saved" : "Save job"}</Button>
+      </div>
+      <section className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/60 bg-white/40 p-3.5">
+        <div className="min-w-0"><p className="text-[10px] font-semibold uppercase leading-4 tracking-wide text-slate-500">Application deadline</p><p className="mt-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100">{dateLabel(job.application_deadline) || "Not specified"}</p></div>
+        <div className="min-w-0"><p className="text-[10px] font-semibold uppercase leading-4 tracking-wide text-slate-500">Expected start</p><p className="mt-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100">{dateLabel(job.starts_on) || "Not specified"}</p></div>
+        <div className="min-w-0"><p className="text-[10px] font-semibold uppercase leading-4 tracking-wide text-slate-500">Department / team</p><p className="mt-1 line-clamp-2 text-xs font-semibold text-slate-900 dark:text-slate-100">{job.department || "Not specified"}</p></div>
+      </section>
+      {validExternal && canApply && <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-slate-500"><ExternalLink className="mt-0.5 size-3.5 shrink-0" />You’ll leave Kairos to complete your application on the company website.</p>}
+      {!validExternal && job.public_application_url && <p role="status" className="mt-3 text-xs text-amber-700">The stored external link is invalid. You can still apply through Kairos if eligible.</p>}
+      {canApply && !externalUrl && !applied && !expired && <p className="mt-2 text-xs text-slate-500">Your application will be submitted to Kairos using the existing student application workflow.</p>}
+      <div className="mt-5 space-y-5 border-t border-slate-900/10 pt-5 dark:border-white/10">
+        <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">About the role</h3><p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-400">{job.description || job.summary || "The employer has not supplied a full description."}</p></section>
+        {job.required_skills?.length ? <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Required skills</h3><div className="mt-2 flex flex-wrap gap-1.5">{job.required_skills.map((skill) => <Badge variant="secondary" key={skill}>{skill}</Badge>)}</div></section> : null}
+        {job.preferred_skills?.length ? <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Preferred skills</h3><div className="mt-2 flex flex-wrap gap-1.5">{job.preferred_skills.map((skill) => <Badge variant="outline" key={skill}>{skill}</Badge>)}</div></section> : null}
+        {job.education_requirements && <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Education requirements</h3><p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{job.education_requirements}</p></section>}
+        {(job.experience_min_years != null || job.experience_max_years != null) && <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Experience</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{job.experience_min_years ?? 0}{job.experience_max_years != null ? `–${job.experience_max_years}` : "+"} years</p></section>}
       </div>
     </div>
   );
