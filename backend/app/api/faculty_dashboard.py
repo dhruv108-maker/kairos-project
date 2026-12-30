@@ -4,7 +4,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, func
-from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep
+from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, require_role
 from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School, Programme
 from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
@@ -34,16 +34,19 @@ async def summary(db,s,p,a,tid):
  return {"id":s.id,"student_profile_id":p.id,"student_number":s.student_number,"name":a.full_name,"email":a.email,"department":await db.scalar(select(Department.name).where(Department.id==p.department_id)) if p.department_id else None,"programme":await db.scalar(select(Programme.name).where(Programme.id==p.programme_id)) if p.programme_id else None,"internship_status":"active" if ps else "none","participations":[{"id":x.id,"title":x.title,"status":x.status,"starts_on":x.starts_on.isoformat(),"ends_on":x.ends_on.isoformat()} for x in ps],"industry_mentor_name":mentor,"log_completion_rate":round(done*100/total,1) if total else 0,"pending_weekly_feedback_count":pending}
 @router.get("/dashboard")
 async def dashboard(account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
+ await require_role(db, account, "FACULTY_MENTOR")
  f=await faculty(db,account,tenant); rows=(await db.execute(select(Student,StudentProfile,Account).join(FacultyStudentMentorship,FacultyStudentMentorship.student_id==Student.id).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.faculty_id==f.id,FacultyStudentMentorship.is_active.is_(True),School.institution_id==tenant.institution_id))).all(); items=[await summary(db,*r,tenant.institution_id) for r in rows]; pending=sum(x["pending_weekly_feedback_count"] for x in items)
  actions=[{"type":"weekly_review","student_id":x["id"],"student_name":x["name"],"count":x["pending_weekly_feedback_count"],"priority":"high"} for x in items if x["pending_weekly_feedback_count"]]
  return {"faculty":{"id":f.id,"name":f.display_name or account.full_name,"department":await db.scalar(select(Department.name).where(Department.id==f.department_id)) if f.department_id else None,"designation":f.designation},"kpis":{"active_mentees":len(items),"active_internships":sum(len(x["participations"]) for x in items),"pending_weekly_reviews":pending,"reports_ready_for_review":0,"latest_griffin_average":None},"needs_faculty_action":actions,"mentees":items}
 @router.get("/mentees")
 async def list_mentees(account:CurrentAccount,db:DbSession,tenant:TenantContextDep,include_history:bool=False):
+ await require_role(db, account, "FACULTY_MENTOR")
  f=await faculty(db,account,tenant); q=select(Student,StudentProfile,Account).join(FacultyStudentMentorship,FacultyStudentMentorship.student_id==Student.id).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.faculty_id==f.id,School.institution_id==tenant.institution_id)
  if not include_history:q=q.where(FacultyStudentMentorship.is_active.is_(True))
  return {"items":[await summary(db,*r,tenant.institution_id) for r in (await db.execute(q.distinct())).all()]}
 @router.get("/mentees/{student_id}/workspace")
 async def workspace(student_id:int,account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
+ await require_role(db, account, "FACULTY_MENTOR")
  f=await faculty(db,account,tenant); s,p,a=await mentee(db,f.id,student_id,tenant.institution_id); base=await summary(db,s,p,a,tenant.institution_id); hist=(await db.scalars(select(FacultyStudentMentorship).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.student_id==student_id).order_by(FacultyStudentMentorship.assigned_at.desc()))).all(); ps=(await db.scalars(select(InternshipParticipation).where(InternshipParticipation.institution_id==tenant.institution_id,InternshipParticipation.student_id==p.id))).all(); ids=[x.id for x in ps]
  logs=(await db.scalars(select(InternshipWorkLog).where(InternshipWorkLog.participation_id.in_(ids)).order_by(InternshipWorkLog.work_date.desc()))).all() if ids else []; fb=(await db.scalars(select(InternshipWeeklyFeedback).where(InternshipWeeklyFeedback.institution_id==tenant.institution_id,InternshipWeeklyFeedback.participation_id.in_(ids)).order_by(InternshipWeeklyFeedback.week_number.desc()))).all() if ids else []
  versions=(await db.execute(select(ReportVersion,StorageFile,GriffinEvaluation,GriffinResultSnapshot).join(ReportSubmission,ReportSubmission.id==ReportVersion.submission_id).join(InternshipParticipation,InternshipParticipation.placement_id==ReportSubmission.placement_id).join(StorageFile,StorageFile.id==ReportVersion.file_id).outerjoin(GriffinEvaluation,GriffinEvaluation.report_version_id==ReportVersion.id).outerjoin(GriffinResultSnapshot,GriffinResultSnapshot.griffin_evaluation_id==GriffinEvaluation.id).where(InternshipParticipation.institution_id==tenant.institution_id,InternshipParticipation.student_id==p.id))).all() if ids else []
@@ -57,6 +60,7 @@ class FeedbackIn(BaseModel):
  week_number:int=Field(ge=1); week_start:__import__("datetime").date; feedback_text:str=Field(min_length=1,max_length=10000); overall_rating:Decimal|None=Field(default=None,ge=0,le=5)
 @router.post("/participations/{participation_id}/weekly-feedback")
 async def feedback(participation_id:int,payload:FeedbackIn,account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
+ await require_role(db, account, "FACULTY_MENTOR")
  f=await faculty(db,account,tenant); part=await db.scalar(select(InternshipParticipation).where(InternshipParticipation.id==participation_id,InternshipParticipation.institution_id==tenant.institution_id))
  if not part:raise HTTPException(404,"Participation not found")
  owner=await db.scalar(select(StudentProfile.student_id).where(StudentProfile.id==part.student_id))
