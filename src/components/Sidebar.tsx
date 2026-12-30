@@ -11,6 +11,7 @@ const student: Role[] = ["STUDENT"];
 const faculty: Role[] = ["FACULTY", "FACULTY_MENTOR"];
 const admins: Role[] = ["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"];
 const allMembers: Role[] = [...student, ...faculty, ...admins, "INDUSTRY_MENTOR", "EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN"];
+const nonStudent: Role[] = [...faculty, ...admins, "INDUSTRY_MENTOR", "EMPLOYER", "RECRUITER", "EMPLOYER_ADMIN"];
 const groups: NavGroup[] = [
   { heading: "WORKSPACE", items: [{label:"Overview",to:"/overview",icon:House,allowedRoles:allMembers}] },
   { heading: "STUDENT", items: [
