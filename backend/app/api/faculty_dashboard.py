@@ -64,7 +64,7 @@ class FeedbackIn(BaseModel):
  week_number:int=Field(ge=1); week_start:__import__("datetime").date; feedback_text:str=Field(min_length=1,max_length=10000); overall_rating:Decimal|None=Field(default=None,ge=0,le=5)
 @router.post("/participations/{participation_id}/weekly-feedback")
 async def feedback(participation_id:int,payload:FeedbackIn,account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
- await require_role(db, account, "FACULTY_MENTOR")
+ await require_faculty_supervision_role(db, account)
  f=await faculty(db,account,tenant); part=await db.scalar(select(InternshipParticipation).where(InternshipParticipation.id==participation_id,InternshipParticipation.institution_id==tenant.institution_id))
  if not part:raise HTTPException(404,"Participation not found")
  owner=await db.scalar(select(StudentProfile.student_id).where(StudentProfile.id==part.student_id))
