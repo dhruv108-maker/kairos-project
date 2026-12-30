@@ -31,6 +31,9 @@ type Row = {
   pending_weekly_feedback_count?: number;
   name?: string;
 };
+type ExternalAppSummary = { items:Array<{id:string;reminders:ReminderSummary[]}> };
+type ReminderSummary = {id:string;title:string;remind_at:string;is_completed:boolean};
+type ExternalReminderSummary = {items:ReminderSummary[];completed:ReminderSummary[]};
 type FeedbackParticipation = { id: number; student_id: number; title: string; starts_on?: string | null; ends_on?: string | null; status?: string };
 type FeedbackParticipationList = { items: FeedbackParticipation[]; reviewer_type: string };
 type FacultyDashboardPayload = { kpis?: Summary; mentees?: Row[]; needs_faculty_action?: Array<{student_id:number;student_name:string;count:number}> };
@@ -124,6 +127,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [results,setResults]=useState<Row[]|null>(null);
   const [feedback,setFeedback]=useState<Row[]|null>(null);
   const [mentees,setMentees]=useState<Row[]|null>(null);
+  const [externalAppCount,setExternalAppCount]=useState<number|null>(null);
+  const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
@@ -151,18 +156,21 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/me"),
           optional<{items:Row[]}>("/modules/internships/placements/me"),
           optional<{items:Row[]}>("/academic-results/me"),
-          optional<FeedbackParticipationList>("/internship-feedback/participations")
+          optional<FeedbackParticipationList>("/internship-feedback/participations"),
+          optional<ExternalAppSummary>("/student/external-applications"),
+          optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);
       } else if(isFaculty) {
         const [dashboard,reportData,logData,feedbackList]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
@@ -172,7 +180,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);
       } else {
         const [overview,placementData,reportData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -180,7 +188,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<{items:Row[]}>("/reports")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
-        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);
       }
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
@@ -236,7 +244,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       });
     }
     return points;
-  },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements]);
+  },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements,summary]);
 
   const pipeline=useMemo(()=>{
     if(isStudent){
@@ -309,7 +317,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const queue:QueueItem[]=isStudent?[
     {title:"Log today's internship work",detail:"Keep your participation log current",to:"/internships/during",action:"Log Today's Work"},
     {title:"Submit your weekly review",detail:"Complete your student self-review",to:"/internships/feedback",action:"Submit Week Review"},
-    {title:"Inspect latest Griffin report",detail:griffinScore==="—"?"No published score yet":"Latest published score: "+griffinScore,to:"/griffin/core",action:"Inspect SHA-256 Report"}
+    {title:"Inspect latest Griffin report",detail:griffinScore==="—"?"No published score yet":"Latest published score: "+griffinScore,to:"/griffin/core",action:"Inspect SHA-256 Report"},
+    {title:"External & Foreign Applications",detail:externalAppCount===null?"Application data unavailable":externalAppCount+" tracked application(s) · "+externalDueReminders.length+" due reminder(s)",to:"/student/external-applications",action:"Manage Applications"}
   ]:isFaculty?[
     {title:"Review assigned mentees",detail:(mentees?.length??0)+" mentee records",to:"/faculty/progress",action:"Review Mentees"},
     {title:"Submit outstanding weekly feedback",detail:pendingReviews+" pending review record(s)",to:"/internships/feedback",action:"Submit Reviews"},
