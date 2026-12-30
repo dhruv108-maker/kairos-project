@@ -14,7 +14,7 @@ const categories: Array<{value:Category|"all";label:string}> = [
   {value:"scholarship",label:"Scholarships"},
 ];
 const stages: Status[]=["drafting","applied","follow_up_sent","interview","offer","rejected","withdrawn"];
-const label=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());
+const label=(value:string)=>value.replace(/_/g," ").replace(/\b\w/g,(x:string)=>x.toUpperCase());
 const dateOnly=(value:string|null)=>value?new Date(value+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"No deadline";
 const dayDistance=(value:string|null)=>value?Math.ceil((new Date(value+"T23:59:59").getTime()-Date.now())/86400000):null;
 const glass="rounded-[22px] border border-white/75 bg-white/[0.42] shadow-[0_12px_32px_rgba(15,23,42,.055),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-2xl";
