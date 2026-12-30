@@ -80,7 +80,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
   </aside>;
 }
 
-export function DesktopSidebar(){return <div className="!hidden h-[calc(100vh-2.5rem)] w-64 shrink-0 opacity-100 md:!sticky md:!top-5 md:!block" style={{"--stagger":0} as CSSProperties}><SidebarBody/></div>;}
+export function DesktopSidebar(){return <div className="kairos-desktop-sidebar h-[calc(100vh-2.5rem)] w-64 shrink-0" style={{"--stagger":0} as CSSProperties}><SidebarBody/></div>;}
 export function MobileSidebar(){const[open,setOpen]=useState(false);return <><button type="button" onClick={()=>setOpen(true)} aria-label="Open navigation" className="fixed left-3 top-3 z-40 flex size-9 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 shadow-sm backdrop-blur-2xl md:hidden"><Menu className="size-4"/></button>{open&&<div className="fixed inset-0 z-50 md:hidden"><button type="button" aria-label="Close navigation overlay" onClick={()=>setOpen(false)} className="absolute inset-0 bg-slate-950/45"/><div className="absolute inset-y-3 left-3"><SidebarBody mobile onNavigate={()=>setOpen(false)}/></div></div>}</>;}
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
