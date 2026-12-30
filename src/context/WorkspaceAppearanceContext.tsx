@@ -43,11 +43,24 @@ export function readWorkspaceAppearance(): WorkspaceAppearance {
   try {
     const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("kairos.preferences.cache");
     if (!saved) return DEFAULT_WORKSPACE_APPEARANCE;
-    const value = JSON.parse(saved) as Partial<WorkspaceAppearance>;
+    const value = JSON.parse(saved) as Partial<WorkspaceAppearance> & { theme_mode?: string };
+    const legacyAccent: Record<string, WorkspaceAccent> = {
+      teal: "emerald", green: "emerald", blue: "cobalt", rose: "coral",
+    };
+    const legacyFont: Record<string, WorkspaceFontSize> = {
+      small: "compact", xlarge: "large",
+    };
+    const theme = value.theme ?? value.theme_mode;
+    const accent = value.accent_color as string | undefined;
+    const font = value.font_size as string | undefined;
     return {
-      ...DEFAULT_WORKSPACE_APPEARANCE,
-      ...value,
+      theme: theme === "dark" || theme === "system" ? theme : "light",
+      wallpaper: value.wallpaper === "alpine-dawn-dusk" || value.wallpaper === "minimal-studio-mesh" ? value.wallpaper : "botanical-mist",
+      font_size: font && ["compact", "default", "comfortable", "large"].includes(font) ? (legacyFont[font] ?? font as WorkspaceFontSize) : "default",
       ui_zoom: typeof value.ui_zoom === "number" ? Math.min(120, Math.max(85, value.ui_zoom)) : 100,
+      accent_color: accent && ["emerald", "cobalt", "amber", "violet", "coral"].includes(accent) ? accent as WorkspaceAccent : legacyAccent[accent ?? ""] ?? "emerald",
+      glass_frost: value.glass_frost === "airy-clear" || value.glass_frost === "high-contrast" ? value.glass_frost : "balanced-milky",
+      reduce_motion: Boolean(value.reduce_motion),
     };
   } catch {
     return DEFAULT_WORKSPACE_APPEARANCE;
