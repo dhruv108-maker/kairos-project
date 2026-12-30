@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest, ApiError } from "@/api/kairos-client";
 import { CalendarDays, MessageSquareText, Send } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -23,7 +23,7 @@ export default function ParticipationFeedbackWorkspace() {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const roles = (account?.roles || []).map(r=>r.toUpperCase());
+  const roles = useMemo(() => (account?.roles || []).map((role) => role.toUpperCase()), [account?.roles]);
   const available = [
     ...(roles.includes("STUDENT") ? ["student_self"] : []),
     ...(roles.includes("FACULTY") ? ["faculty_mentor"] : []),
