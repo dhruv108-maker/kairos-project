@@ -18,7 +18,7 @@ const AppLayout: FC<AppLayoutProps> = ({ allowAnonymous = false }) => {
       <div className="min-h-screen min-w-0 bg-transparent">
         <div className="mx-auto w-full max-w-[1600px] px-1 pb-6 sm:px-2">
           <Topbar />
-          <AadhaarVerificationBanner />
+          {account && !allowAnonymous && account.roles.some(role => role.toLowerCase() === "student") && <AadhaarVerificationBanner />}
           <div className="min-h-[calc(100vh-96px)]">
             <Outlet />
           </div>
