@@ -48,7 +48,7 @@ export default function AadhaarVerificationBanner() {
     let active=true;
     void apiRequest<VerificationStatusResponse | null>("/identity-verification/status")
       .then(result=>{if(active)setStatus(result);})
-      .catch(()=>{if(active)setStatus(null);});
+      .catch(() => {if(active)setStatus(null);});
     return()=>{active=false;};
   },[]);
   if(!status||(status.status==="verified"&&status.identity_verified))return null;
