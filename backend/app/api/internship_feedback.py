@@ -54,7 +54,7 @@ def _json(row) -> dict:
 async def _reviewer(db: AsyncSession, account_id: int, roles: list[str]) -> tuple[str, int | None]:
     normalized = {role.upper() for role in roles}
     if "STUDENT" in normalized: return "student_self", None
-    if "FACULTY" in normalized:
+    if "FACULTY" in normalized or "FACULTY_MENTOR" in normalized:
         profile = await db.scalar(text("SELECT id FROM faculty WHERE account_id=:account_id AND employment_status='active' LIMIT 1"), {"account_id": account_id})
         if profile is None: raise HTTPException(403, "No active faculty profile is linked to this account")
         return "faculty_mentor", int(profile)
