@@ -403,53 +403,21 @@ export default function RoleKpiDashboard({
     );
 
     if (role === "student") {
-      const [summary, appData, reportData, logData, resultData] =
-        await Promise.all([
-          summaryRequest,
-          partial(
-            apiRequest<{ items: Application[] }>(
-              "/modules/applications/tracker/me",
-            ),
-            "Application tracker",
-          ),
-          partial(
-            apiRequest<{ items: Report[] }>("/reports/me"),
-            "Report submissions",
-          ),
-          partial(
-            apiRequest<{ items: WorkLog[] }>(
-              "/modules/internships/work-logs/me",
-            ),
-            "Internship work logs",
-          ),
-          partial(
-            apiRequest<{ items: OfficialResult[] }>(
-              "/academic-results/me",
-            ),
-            "Published results",
-          ),
-        ]);
-
+      const [summary, appData, reportData, logData, resultData] = await Promise.all([
+        summaryRequest,
+        partial(apiRequest<{ items: Application[] }>("/modules/applications/tracker/me"), "Application tracker"),
+        partial(apiRequest<{ items: Report[] }>("/reports/me"), "Report submissions"),
+        partial(apiRequest<{ items: WorkLog[] }>("/modules/internships/work-logs/me"), "Internship work logs"),
+        partial(apiRequest<{ items: OfficialResult[] }>("/academic-results/me"), "Published results"),
+      ]);
       if (summary.value) setDashboard(summary.value);
-
-      setApplications(
-        appData.value?.items ?? (appData.failed ? null : []),
-      );
-      setReports(
-        reportData.value?.items ?? (reportData.failed ? null : []),
-      );
-      setWorkLogs(
-        logData.value?.items ?? (logData.failed ? null : []),
-      );
-      setResults(
-        resultData.value?.items ?? (resultData.failed ? null : []),
-      );
-
-      [summary, appData, reportData, logData, resultData].forEach(
-        (item) => {
-          if (item.failed) failed.push(item.failed);
-        },
-      );
+      setApplications(appData.value?.items ?? (appData.failed ? null : []));
+      setReports(reportData.value?.items ?? (reportData.failed ? null : []));
+      setWorkLogs(logData.value?.items ?? (logData.failed ? null : []));
+      setResults(resultData.value?.items ?? (resultData.failed ? null : []));
+      [summary, appData, reportData, logData, resultData].forEach((item) => {
+        if (item.failed) failed.push(item.failed);
+      });
     } else {
       const [summary, placementData, reportData, logData] =
         await Promise.all([
