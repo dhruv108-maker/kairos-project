@@ -556,7 +556,7 @@ export default function GriffinCoreWorkspace() {
             // Largest-remainder rounding keeps the visible top-N distribution at exactly 100.0%.
             const rawTenths = rankedMappings.map((mapping) => mapping.quality / rankedMappings.reduce((sum, item) => sum + item.quality, 0) * 1000);
             const roundedTenths = rawTenths.map(Math.floor);
-            let remainingTenths = rankedMappings.length ? 1000 - roundedTenths.reduce((sum, value) => sum + value, 0) : 0;
+            const remainingTenths = rankedMappings.length ? 1000 - roundedTenths.reduce((sum, value) => sum + value, 0) : 0;
             const remainderOrder = rawTenths.map((value, index) => ({ index, remainder: value - Math.floor(value) }))
               .sort((a, b) => b.remainder - a.remainder);
             for (let index = 0; index < remainingTenths; index += 1) {
