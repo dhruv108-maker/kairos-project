@@ -11,7 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, account_roles
-from app.models.academic import Student
+from app.models.academic import Student, StudentProfile, Department, School
 from app.models.external_applications import StudentApplicationReminder, StudentExternalApplication
 from app.modules.audit.service import AuditService
 
@@ -143,11 +143,17 @@ class ReminderUpdate(BaseModel):
         return value
 
 
-async def _student_id(db: AsyncSession, account: CurrentAccount) -> int:
+async def _student_id(db: AsyncSession, account: CurrentAccount, institution_id: str) -> int:
     roles = {role.upper() for role in await account_roles(db, str(account.id))}
     if "STUDENT" not in roles:
         raise HTTPException(status_code=403, detail="Student role required")
-    student_id = await db.scalar(select(Student.id).where(Student.account_id == account.id))
+    student_id = await db.scalar(
+        select(Student.id)
+        .join(StudentProfile, StudentProfile.student_id == Student.id)
+        .join(Department, Department.id == StudentProfile.department_id)
+        .join(School, School.id == Department.school_id)
+        .where(Student.account_id == account.id, School.institution_id == institution_id)
+    )
     if student_id is None:
         raise HTTPException(status_code=403, detail="Authenticated account is not linked to a student identity")
     return int(student_id)
@@ -226,7 +232,7 @@ async def list_external_applications(
     status: ApplicationStatus | None = Query(None),
     search: str | None = Query(None, max_length=120),
 ):
-    student_id = await _student_id(db, account)
+    student_id = await _student_id(db, account, tenant.institution_id)
     query = select(StudentExternalApplication).where(
         StudentExternalApplication.institution_id == tenant.institution_id,
         StudentExternalApplication.student_id == student_id,
