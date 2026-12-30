@@ -1,5 +1,43 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 const TOKEN_KEY = "kairos.access_token";
+const INSTITUTION_KEY = "kairos.active_institution_id";
+
+export function getActiveInstitutionId(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(INSTITUTION_KEY);
+}
+
+export function setActiveInstitutionId(institutionId: string): void {
+  const normalized = institutionId.trim();
+  if (!normalized) throw new Error("Institution ID cannot be blank.");
+  window.localStorage.setItem(INSTITUTION_KEY, normalized);
+}
+
+export function clearActiveInstitutionId(): void {
+  if (typeof window !== "undefined") window.localStorage.removeItem(INSTITUTION_KEY);
+}
+
+/**
+ * Resolve the selected institution against the authenticated account's active
+ * memberships. Never select an arbitrary tenant when a user belongs to more
+ * than one institution.
+ */
+export async function ensureActiveInstitutionId(): Promise<string | null> {
+  const current = getActiveInstitutionId();
+  const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string }> }>("/institutions/me");
+  const institutions = response.items ?? [];
+  if (current && institutions.some((item) => item.id === current && item.status.toUpperCase() === "ACTIVE")) {
+    return current;
+  }
+  const active = institutions.filter((item) => item.status.toUpperCase() === "ACTIVE");
+  if (active.length === 1) {
+    setActiveInstitutionId(active[0].id);
+    return active[0].id;
+  }
+  clearActiveInstitutionId();
+  return null;
+}
+
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 
 export interface KairosAccount {
@@ -130,6 +168,10 @@ export async function apiRequest<T>(
     await refreshSession();
   }
   const headers = new Headers(init.headers);
+  const institutionId = getActiveInstitutionId();
+  if (institutionId && !headers.has("X-Institution-ID") && !isSessionEndpoint) {
+    headers.set("X-Institution-ID", institutionId);
+  }
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -192,6 +234,7 @@ export function getCurrentAccount(): Promise<KairosAccount> {
 export function signOut(): void {
   const token = getAccessToken();
   clearAccessToken();
+  clearActiveInstitutionId();
   announceLogout();
 
   // Always clear/revoke the HttpOnly refresh cookie, even if the access token
@@ -209,8 +252,11 @@ export function signOut(): void {
 
 export async function getRoleDashboard(account: KairosAccount): Promise<unknown> {
   const roles = account.roles.map((role) => role.toUpperCase());
-  if (roles.includes("STUDENT")) return apiRequest("/students/me/dashboard");
-  if (roles.includes("FACULTY")) return apiRequest("/faculty/me/dashboard");
+  if (roles.includes("STUDENT") || roles.includes("FACULTY")) {
+    await ensureActiveInstitutionId();
+    if (roles.includes("FACULTY")) return apiRequest("/faculty/me/dashboard");
+    return apiRequest("/students/me/dashboard");
+  }
 
   // The institution ID is resolved from the authenticated user's permitted institutions.
   try {
