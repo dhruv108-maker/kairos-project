@@ -27,7 +27,7 @@ export async function ensureActiveInstitutionId(): Promise<string | null> {
   if (institutionResolutionInFlight) return institutionResolutionInFlight;
   institutionResolutionInFlight = (async () => {
     const current = getActiveInstitutionId();
-    const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string }> }>("/institutions/me");
+    const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string; roles?: string[] }> }>("/institutions/me");
     const institutions = response.items ?? [];
     if (current && institutions.some((item) => item.id === current && item.status.toUpperCase() === "ACTIVE")) return current;
     const active = institutions.filter((item) => item.status.toUpperCase() === "ACTIVE");
