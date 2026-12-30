@@ -18,6 +18,7 @@ from app.models.internship import (
     InternshipApplication,
     InternshipOpportunity,
     InternshipPlacement,
+    InternshipParticipation,
     InternshipProvider,
 )
 
@@ -194,6 +195,48 @@ async def apply_to_opportunity(opportunity_id: str, account: CurrentAccount, db:
         "status": _public_application_status(application),
         "applied_at": application.applied_at.isoformat() if application.applied_at else None,
     }
+
+@router.get("/participations/mine")
+async def list_my_participations(account: CurrentAccount, db: DbSession) -> dict:
+    """List confirmed internship participations belonging to the signed-in student."""
+    await require_role(db, account, "STUDENT")
+    student = await db.scalar(
+        select(StudentProfile).where(StudentProfile.account_id == account.id)
+    )
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+
+    rows = (
+        await db.execute(
+            select(InternshipParticipation, InternshipProvider.company_name)
+            .join(
+                InternshipProvider,
+                InternshipProvider.id == InternshipParticipation.provider_id,
+            )
+            .where(InternshipParticipation.student_id == student.id)
+            .order_by(InternshipParticipation.starts_on.desc())
+        )
+    ).all()
+    return {
+        "items": [
+            {
+                "id": participation.id,
+                "institution_id": participation.institution_id,
+                "application_id": participation.application_id,
+                "placement_id": participation.placement_id,
+                "student_id": participation.student_id,
+                "provider_id": participation.provider_id,
+                "company_name": company_name,
+                "title": participation.title,
+                "starts_on": participation.starts_on.isoformat(),
+                "ends_on": participation.ends_on.isoformat(),
+                "status": participation.status,
+                "created_at": participation.created_at.isoformat() if participation.created_at else None,
+            }
+            for participation, company_name in rows
+        ]
+    }
+
 
 @router.get("/applications/me")
 async def list_my_applications(account: CurrentAccount, db: DbSession) -> dict:
