@@ -14,6 +14,7 @@ import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-c
 import { useAuth } from "@/context/auth/AuthContext";
 import { LiquidGlassCard, LiquidGlassHighlight } from "@/components/ui/LiquidGlass";
 import StudentProfilePopupModal from "@/views/faculty/StudentProfilePopupModal";
+import { facultyDemoData, studentDemoData } from "@/data/dashboardDemoData";
 
 type Role = "student" | "faculty" | "admin";
 type Row = {
@@ -78,6 +79,7 @@ type FacultyDS = {
 };
 
 
+const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
 const surface = "liquid-glass-card";
 const AMBER = "#D97706";
 const CORAL = "#E11D48";
@@ -164,6 +166,19 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const load=useCallback(async()=>{
     if(!account){setBusy(false);return;}
     setRefreshing(true);setBusy(true);setError("");
+    if(DEMO_MODE && (isStudent || isFaculty)){
+      if(isStudent){
+        setSummary(studentDemoData.summary);setApplications(studentDemoData.applications);setReports(studentDemoData.reports);
+        setLogs(studentDemoData.logs);setPlacements(studentDemoData.placements);setResults(studentDemoData.results);
+        setFeedback(studentDemoData.feedback);setMentees(null);setExternalAppCount(studentDemoData.externalAppCount);
+        setExternalDueReminders(studentDemoData.externalDueReminders);setStudentInsights(studentDemoData.insights);setFacultyInsights(null);
+      }else{
+        setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
+        setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
+        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(facultyDemoData.insights);
+      }
+      setBusy(false);setRefreshing(false);return;
+    }
     const optional=async<T,>(url:string):Promise<T|null>=>{try{return await apiRequest<T>(url);}catch{return null;}};
     const feedbackRows=async(participationList:FeedbackParticipationList|null):Promise<Row[]|null>=>{
       if(!participationList)return null;
@@ -361,7 +376,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     <div className="mx-auto max-w-[1560px] space-y-5">
             <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-700">Workspace / {isStudent?"Student":isFaculty?"Faculty":"Administration"}</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,.5)]">{greeting}, {firstName(account)}{greetingMark}</h1><p className="mt-1 text-xs text-slate-600">{isStudent?`${submittedLogs} submitted work-log entries · ${pendingReviews} review items need attention`:isFaculty?`${summary?.active_mentees??"—"} mentees in view · ${pendingReviews} pending reviews`:`${summary?.students??"—"} students in scope · ${placements?.length??"—"} placement actions`}</p></div>
-        <div className="flex items-center gap-2"><div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 liquid-glass-highlight rounded-xl px-3 text-xs font-semibold text-slate-800">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 liquid-glass-highlight rounded-xl p-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-800"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button></div>
+        <div className="flex items-center gap-2">{DEMO_MODE&&<span className="rounded-full border border-amber-300 bg-amber-100/80 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-900">Demo data · local only</span>}<div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 liquid-glass-highlight rounded-xl px-3 text-xs font-semibold text-slate-800">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 liquid-glass-highlight rounded-xl p-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-800"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button></div>
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
       {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric} />)}</section>}
@@ -458,7 +473,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       </section>
       {isFaculty&&<section className={surface+" overflow-hidden"}><div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3"><div><h2 className="text-sm font-semibold">Assigned mentees supervision</h2><p className="mt-0.5 text-[11px] text-slate-500">Live faculty roster and per-mentee progress</p></div><Link to="/faculty/progress" className="text-xs font-semibold text-blue-700">Open roster ↗</Link></div><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-[10px] uppercase tracking-wide text-slate-400"><th className="px-4 py-3">Mentee</th><th className="px-4 py-3">Placement</th><th className="px-4 py-3">Log completion</th><th className="px-4 py-3">Pending reviews</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody>{(mentees??[]).map(item=><tr key={item.id} className="border-b border-slate-100 last:border-0"><td className="px-4 py-3 font-semibold text-slate-800"><button type="button" onClick={()=>setSelectedMenteeId(Number(item.id))} className="text-left hover:text-blue-700 hover:underline">{item.name??item.student_name??"Assigned mentee"}</button></td><td className="px-4 py-3 text-slate-600">{item.internship_status??item.status??"Assigned"}</td><td className="px-4 py-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600" style={{width:String(Math.max(0,Math.min(100,Number(item.log_completion_rate)||0)))+"%"}}/></div></td><td className="px-4 py-3 tabular-nums">{item.pending_weekly_feedback_count??"—"}</td><td className="px-4 py-3 text-right"><Link to={"/faculty/mentees/"+item.id} className="font-semibold text-blue-700">Review Mentee</Link></td></tr>)}</tbody></table>{!mentees?.length&&<p className="px-4 py-7 text-center text-xs text-slate-500">No assigned mentees returned by the supervision API.</p>}</div></section>}
       {selectedMenteeId!==null&&<StudentProfilePopupModal studentId={selectedMenteeId} onClose={()=>setSelectedMenteeId(null)} onOpenWorkspace={()=>{window.location.assign("/faculty/mentees/"+selectedMenteeId);}}/>}
-      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-slate-400"><span>KAIROS v2 · {role==="student"?"Student analytics":role==="faculty"?"Faculty supervision":"Institution operations"}</span><span>{busy?"Syncing connected modules":"Metrics reflect currently available authorized records"}</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-slate-400"><span>KAIROS v2 · {role==="student"?"Student analytics":role==="faculty"?"Faculty supervision":"Institution operations"}</span><span>{DEMO_MODE&&role!=="admin"?"Illustrative TypeScript dataset · not saved to backend":busy?"Syncing connected modules":"Metrics reflect currently available authorized records"}</span></footer>
     </div>
   </main>;
 }
