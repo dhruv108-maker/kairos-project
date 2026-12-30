@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest, ApiError } from "@/api/kairos-client";
+import { apiRequest, ApiError, ensureActiveInstitutionId } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
 import { AlertCircle, ArrowRightLeft, Clock3, Users, X } from "lucide-react";
 
@@ -23,7 +23,9 @@ export default function FacultyMentorshipPage() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const response = await apiRequest<ApiItems<Faculty>>("/faculty");
+      const institutionId = await ensureActiveInstitutionId();
+      if (!institutionId) { setFaculty([]); setError("Select an institution before managing mentorship."); return; }
+      const response = await apiRequest<ApiItems<Faculty>>(`/faculty?institution_id=${encodeURIComponent(institutionId)}`);
       setFaculty(response.items || []);
     } catch (e) { setError(errorMessage(e)); }
   }, []);
@@ -31,6 +33,8 @@ export default function FacultyMentorshipPage() {
   const loadHistory = async (id: string) => {
     setStudentId(id); setHistoryOpen(true); setError("");
     try {
+      const institutionId = await ensureActiveInstitutionId();
+      if (!institutionId) throw new Error("Select an institution before viewing mentorship history.");
       const response = await apiRequest<ApiItems<Mentorship>>(`/students/${encodeURIComponent(id)}/mentorship-history`);
       setHistory(response.items || []);
     } catch (e) { setError(errorMessage(e)); }
@@ -39,6 +43,8 @@ export default function FacultyMentorshipPage() {
     if (!studentId || !facultyId || busy) return;
     setBusy(true); setError("");
     try {
+      const institutionId = await ensureActiveInstitutionId();
+      if (!institutionId) throw new Error("Select an institution before assigning a mentor.");
       await apiRequest("/faculty-mentorships/assign", { method: "POST", body: JSON.stringify({ student_id: Number(studentId), faculty_id: Number(facultyId), notes }) });
       await loadHistory(studentId);
       setNotes("");
