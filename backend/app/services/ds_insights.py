@@ -205,6 +205,40 @@ class DSInsightsService:
             })
         return results
 
+    async def _rubric_benchmark(self, profile: StudentProfile) -> dict[str, Any]:
+        statement = (
+            select(GriffinResultSnapshot)
+            .join(GriffinEvaluation, GriffinEvaluation.id == GriffinResultSnapshot.griffin_evaluation_id)
+            .join(ReportVersion, ReportVersion.id == GriffinEvaluation.report_version_id)
+            .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+            .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+            .join(StudentProfile, StudentProfile.id == InternshipParticipation.student_id)
+            .where(
+                InternshipParticipation.institution_id == self.tenant.institution_id,
+                GriffinEvaluation.current_status == "COMPLETED",
+            )
+        )
+        if profile.cohort_id:
+            statement = statement.where(StudentProfile.cohort_id == profile.cohort_id)
+            scope = "cohort"
+        else:
+            scope = "institution"
+        snapshots = list((await self.db.scalars(statement)).all())
+        values: dict[str, list[float]] = defaultdict(list)
+        for snapshot in snapshots:
+            dimensions = _rubric_scores(snapshot.raw_griffin_result)
+            dimensions.update(_rubric_scores(snapshot.extracted_evidence_summary))
+            for name, score in dimensions.items():
+                values[name].append(score)
+        return {
+            "scope": scope,
+            "sample_size": len(snapshots),
+            "dimensions": {
+                name: round(sum(scores) / len(scores), 2) if scores else None
+                for name, scores in values.items()
+            },
+        }
+
     async def student(self, account: Account) -> dict[str, Any]:
         await require_role(self.db, account, "student")
         profile = await self._student_profile(account)
@@ -321,6 +355,7 @@ class DSInsightsService:
         } for item in score_rows]
         delta = round(score_rows[-1]["score"] - score_rows[0]["score"], 2) if len(score_rows) > 1 else None
         latest_dimensions = score_rows[-1]["dimensions"] if score_rows else {}
+        benchmark = await self._rubric_benchmark(profile)
         dimensions = [
             {"dimension": name, "score": latest_dimensions.get(name)}
             for name in ("Methodology", "Technical Depth", "Evidence", "Reflection", "Clarity")
