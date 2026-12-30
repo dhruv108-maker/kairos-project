@@ -97,7 +97,7 @@ test("student dashboard data and action queue never call faculty or audit servic
   assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /\/faculty\//);
   assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /audit-events/);
   assert.doesNotMatch(dashboard.slice(queueStart, queueEnd), /\/faculty\//);
-  assert.match(dashboard, /to:isFaculty\?"/);
+  assert.match(dashboard, /to:"\/student\/external-applications"/);
 });
 
 test("student, faculty and admin entry points use the shared dashboard with distinct roles", async () => {
@@ -133,7 +133,7 @@ test("student external applications are student-only and mentor view is read-onl
   ]);
   assert.match(router, /path: '\/student\/external-applications'.*allowed=\{\["STUDENT"\]\}/);
   assert.match(sidebar, /External Applications",to:"\/student\/external-applications".*allowedRoles:student/);
-  assert.match(page, /\/student\/external-applications\/reminders\/upcoming/);
+  assert.match(page, /endpoint="\/student\/external-applications"/);\n  assert.match(page, /endpoint\+"\/reminders\/upcoming"/);
   assert.match(page, /snooze_days:days/);
   assert.match(page, /is_completed:!item\.is_completed/);
   assert.match(facultyPage, /Read-Only Mentor View/);
