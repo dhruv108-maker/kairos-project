@@ -38,8 +38,8 @@ export default function WeeklyFeedbackWorkspace() {
   const [saving, setSaving] = useState(false);
   const [transitionBusy, setTransitionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const selected = participations.find((p) => String(p.id) === participationId);
   const weeks = useMemo(() => {
+    const selected = participations.find((p) => String(p.id) === participationId);
     if (!selected) return [];
     const start = monday(selected.starts_on);
     const last = selected.ends_on && selected.ends_on < iso(now) ? selected.ends_on : iso(now);
@@ -48,6 +48,7 @@ export default function WeeklyFeedbackWorkspace() {
     for (const d = new Date(`${start}T12:00:00`); iso(d) <= end; d.setDate(d.getDate() + 7)) result.push(iso(d));
     return result;
   }, [participations, participationId]);
+  const selected = participations.find((p) => String(p.id) === participationId);
   const own = items.find((item) => item.reviewer_type === reviewerType);
   const editable = !own || own.status === "draft" || own.status === "returned";
 
