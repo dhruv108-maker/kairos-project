@@ -142,11 +142,12 @@ class DSInsightsService:
         profile = await self.db.scalar(
             select(StudentProfile)
             .join(Student, Student.id == StudentProfile.student_id)
-            .join(Department, Department.id == StudentProfile.department_id)
-            .join(School, School.id == Department.school_id)
+            .join(InstitutionMembership, InstitutionMembership.account_id == StudentProfile.account_id)
             .where(
                 StudentProfile.account_id == str(account.id),
-                School.institution_id == self.tenant.institution_id,
+                InstitutionMembership.institution_id == self.tenant.institution_id,
+                InstitutionMembership.status == "ACTIVE",
+                InstitutionMembership.role == "STUDENT",
             )
         )
         if profile is None:
@@ -410,13 +411,14 @@ class DSInsightsService:
             .join(Student, Student.id == FacultyStudentMentorship.student_id)
             .join(StudentProfile, StudentProfile.student_id == Student.id)
             .join(Account, Account.id == Student.account_id)
-            .join(Department, Department.id == StudentProfile.department_id)
-            .join(School, School.id == Department.school_id)
+            .join(InstitutionMembership, InstitutionMembership.account_id == Student.account_id)
             .where(
                 FacultyStudentMentorship.institution_id == self.tenant.institution_id,
                 FacultyStudentMentorship.faculty_id == faculty.id,
                 FacultyStudentMentorship.is_active.is_(True),
-                School.institution_id == self.tenant.institution_id,
+                InstitutionMembership.institution_id == self.tenant.institution_id,
+                InstitutionMembership.status == "ACTIVE",
+                InstitutionMembership.role == "STUDENT",
             )
             .order_by(Account.full_name.asc())
         )).all()
