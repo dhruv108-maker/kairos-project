@@ -1,0 +1,86 @@
+/* KAIROS Liquid Glass: three optical planes on a daylight canvas. */
+:root {
+  --kairos-glass-canvas: #F8FAFC;
+  --kairos-glass-base: rgba(255,255,255,.15);
+  --kairos-glass-card: rgba(255,255,255,.42);
+  --kairos-glass-highlight: rgba(255,255,255,.68);
+  --kairos-glass-card-shadow: 0 8px 28px rgba(15,23,42,.045), inset 0 1.5px 0 rgba(255,255,255,.95), inset 1px 0 0 rgba(255,255,255,.65);
+  --kairos-glass-highlight-shadow: 0 6px 20px rgba(15,23,42,.07), inset 0 1px 0 rgba(255,255,255,1);
+}
+.kairos-glass-canvas {
+  position: relative;
+  isolation: isolate;
+  background: var(--kairos-glass-canvas);
+}
+.kairos-glass-canvas::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(ellipse 34rem 26rem at 8% 4%, rgba(254,243,199,.45), transparent 72%),
+    radial-gradient(ellipse 38rem 28rem at 92% 9%, rgba(224,242,254,.5), transparent 72%),
+    radial-gradient(ellipse 34rem 30rem at 48% 100%, rgba(220,252,231,.4), transparent 75%);
+}
+.liquid-glass-base {
+  background: rgba(255,255,255,.15);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.liquid-glass-nav {
+  background: rgba(255,255,255,.25);
+  border-color: rgba(255,255,255,.5);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.liquid-glass-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 22px;
+  background: var(--kairos-glass-card);
+  -webkit-backdrop-filter: blur(32px) saturate(165%);
+  backdrop-filter: blur(32px) saturate(165%);
+  box-shadow: var(--kairos-glass-card-shadow), 0 8px 28px rgba(15,23,42,.045);
+  corner-shape: squircle;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+.liquid-glass-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.95);
+  background: rgba(255,255,255,.54);
+}
+.liquid-glass-highlight {
+  border: 1px solid rgba(255,255,255,.95);
+  background: var(--kairos-glass-highlight);
+  -webkit-backdrop-filter: blur(32px) saturate(165%);
+  backdrop-filter: blur(32px) saturate(165%);
+  box-shadow: var(--kairos-glass-highlight-shadow);
+}
+.liquid-glass-tooltip {
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 14px;
+  background: rgba(255,255,255,.68);
+  -webkit-backdrop-filter: blur(32px) saturate(165%);
+  backdrop-filter: blur(32px) saturate(165%);
+  box-shadow: var(--kairos-glass-highlight-shadow);
+}
+.liquid-glass-icon-chip {
+  border: 1px solid rgba(255,255,255,.95);
+  background: rgba(255,255,255,.68);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  box-shadow: var(--kairos-glass-highlight-shadow);
+}
+.liquid-glass-recessed {
+  border: 1px solid rgba(255,255,255,.5);
+  background: rgba(255,255,255,.2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass-card { transition: none; }
+  .liquid-glass-card:hover { transform: none; }
+}
