@@ -69,7 +69,7 @@ type StudentDS = {
   griffin:{trajectory:Array<{version:number;score:number}>;version_delta:number|null;rubric_dimensions:Array<{dimension:string;score:number|null}>;cohort_benchmark:{scope:string;sample_size:number;dimensions:Record<string,number|null>};lowest_dimension:{dimension:string;score:number}|null;recommendation:string};
 };
 type FacultyDS = {
-  risk_matrix:Array<{student_id:number;student_name:string;risk_score:number;risk_tier:string;risk_drivers:string[];log_consistency_percent:number;latest_griffin_score:number|null}>;
+  cohort_size:number;\n  risk_matrix:Array<{student_id:number;student_name:string;risk_score:number;risk_tier:string;risk_drivers:string[];log_consistency_percent:number;latest_griffin_score:number|null}>;
   engagement_griffin_correlation:{pearson_r:number|null;sample_size:number;bins:Array<{consistency_band:string;count:number;average_griffin_score:number|null}>};
   feedback_divergence:Array<{student_id:number;student_name:string;week_number:number;student_self_rating:number;faculty_mentor_rating:number|null;industry_mentor_rating:number;difference:number;direction:string}>;
   review_workload:{average_turnaround_hours:number|null;weekly_review_load_next_14_days:number;turnaround_sample_size:number};
@@ -193,7 +193,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
-          optional<FeedbackParticipationList>("/internship-feedback/participations")
+          optional<FeedbackParticipationList>("/internship-feedback/participations"),
+          optional<FacultyDS>("/analytics/faculty/ds-insights")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
