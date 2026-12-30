@@ -252,7 +252,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {label:"BLIND QA PASS RATE",value:"—",note:"QA summary not available",icon:ShieldCheck,href:"/institution/dashboard"}
   ];
 
-  const [stageFilter,setStageFilter]=useState<string|null>(null);
   const [previewTrend,setPreviewTrend]=useState(false);
   const [previewPipeline,setPreviewPipeline]=useState(false);
   const hasTrend=trend.some(point=>point.primary>0||point.secondary>0);
@@ -302,13 +301,51 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
       {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric}/>)}</section>}
-      {visible.trends&&<section className={surface+" p-4 sm:p-5"}>
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold tracking-tight text-slate-900">Activity & Evaluation Trends</h2><p className="mt-1 text-xs text-slate-500">Live role-scoped activity and review milestones across the selected period.</p></div>
-          <div className="flex flex-wrap items-center gap-2"><MetricLegend color={AMBER} label={isStudent?"Logged Hours / Activity":isFaculty?"Mentee Logs":"Applications & Placements"} enabled={showPrimary} onClick={()=>setShowPrimary(value=>!value)}/><MetricLegend color={CORAL} label={isStudent?"Reviews & Milestones":isFaculty?"Faculty Reviews / Griffin":"Griffin / Blind QA"} enabled={showSecondary} onClick={()=>setShowSecondary(value=>!value)}/><div className="flex rounded-lg border border-slate-200 bg-white/80 p-0.5">{(["30 days","6 months","12 months"] as const).map(item=><button key={item} type="button" aria-pressed={range===item} onClick={()=>setRange(item)} className={"rounded-md px-2.5 py-1.5 text-[10px] font-semibold "+(range===item?"bg-slate-900 text-white":"text-slate-500 hover:bg-slate-100")}>{item}</button>)}</div></div>
-        </div>
-        <div className="mt-4 h-[280px]">{hasTrend||useTrendSample?<ResponsiveContainer width="100%" height="100%"><AreaChart data={useTrendSample?SAMPLE_TREND:trend} margin={{top:12,right:12,left:-20,bottom:0}}><defs><linearGradient id="kairosAmberFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={AMBER} stopOpacity={.18}/><stop offset="100%" stopColor={AMBER} stopOpacity={0}/></linearGradient><linearGradient id="kairosCoralFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={CORAL} stopOpacity={.15}/><stop offset="100%" stopColor={CORAL} stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false} minTickGap={16}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/>{showPrimary&&<Area type="monotone" dataKey="primary" name={isStudent?"Logged hours / work logs":isFaculty?"Mentee log submissions":"Applications / placements"} stroke={AMBER} strokeWidth={2.6} fill="url(#kairosAmberFill)" activeDot={{r:4}}/>}{showSecondary&&<Area type="monotone" dataKey="secondary" name={isStudent?"Feedback & report milestones":isFaculty?"Faculty reviews & Griffin":"Griffin & blind QA"} stroke={CORAL} strokeWidth={2.6} fill="url(#kairosCoralFill)" activeDot={{r:4}}/></AreaChart></ResponsiveContainer>:<div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center"><Activity className="size-6 text-slate-300"/><p className="mt-2 text-sm font-medium text-slate-600">No activity in this period</p><p className="mt-1 text-xs text-slate-400">The curve will populate when new records are submitted.</p><button type="button" onClick={()=>setPreviewTrend(true)} className="mt-2 text-xs font-semibold text-blue-700">Preview sample trend</button></div>}</div>
-        {useTrendSample&&<p className="mt-2 text-[10px] text-amber-700">Sample Preview · illustrative values, not stored KAIROS records.</p>}
-      </section>}
+      {visible.trends && (
+        <section className={surface + " p-4 sm:p-5"}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight text-slate-900">Activity & Evaluation Trends</h2>
+              <p className="mt-1 text-xs text-slate-500">Live role-scoped activity and review milestones across the selected period.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <MetricLegend color={AMBER} label={isStudent ? "Logged Hours / Activity" : isFaculty ? "Mentee Logs" : "Applications & Placements"} enabled={showPrimary} onClick={() => setShowPrimary(value => !value)} />
+              <MetricLegend color={CORAL} label={isStudent ? "Reviews & Milestones" : isFaculty ? "Faculty Reviews / Griffin" : "Griffin / Blind QA"} enabled={showSecondary} onClick={() => setShowSecondary(value => !value)} />
+              <div className="flex rounded-lg border border-slate-200 bg-white/80 p-0.5">
+                {(["30 days", "6 months", "12 months"] as const).map(item => (
+                  <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)} className={"rounded-md px-2.5 py-1.5 text-[10px] font-semibold " + (range === item ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100")}>{item}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 h-[280px]">
+            {(hasTrend || useTrendSample) ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={useTrendSample ? SAMPLE_TREND : trend} margin={{ top: 12, right: 12, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="kairosAmberFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={AMBER} stopOpacity={0.18} /><stop offset="100%" stopColor={AMBER} stopOpacity={0} /></linearGradient>
+                    <linearGradient id="kairosCoralFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={CORAL} stopOpacity={0.15} /><stop offset="100%" stopColor={CORAL} stopOpacity={0} /></linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="period" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} minTickGap={16} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<GlassTooltip />} />
+                  {showPrimary && <Area type="monotone" dataKey="primary" name={isStudent ? "Logged hours / work logs" : isFaculty ? "Mentee log submissions" : "Applications / placements"} stroke={AMBER} strokeWidth={2.6} fill="url(#kairosAmberFill)" activeDot={{ r: 4 }} />}
+                  {showSecondary && <Area type="monotone" dataKey="secondary" name={isStudent ? "Feedback & report milestones" : isFaculty ? "Faculty reviews & Griffin" : "Griffin & blind QA"} stroke={CORAL} strokeWidth={2.6} fill="url(#kairosCoralFill)" activeDot={{ r: 4 }} />}
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center">
+                <Activity className="size-6 text-slate-300" />
+                <p className="mt-2 text-sm font-medium text-slate-600">No activity in this period</p>
+                <p className="mt-1 text-xs text-slate-400">The curve will populate when new records are submitted.</p>
+                <button type="button" onClick={() => setPreviewTrend(true)} className="mt-2 text-xs font-semibold text-blue-700">Preview sample trend</button>
+              </div>
+            )}
+          </div>
+          {useTrendSample && <p className="mt-2 text-[10px] text-amber-700">Sample Preview · illustrative values, not stored KAIROS records.</p>}
+        </section>
+      )}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {visible.pipeline&&<article className={surface+" p-4 lg:col-span-6"}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">{isStudent?"Application pipeline & stage distribution":isFaculty?"Supervision activity distribution":"Institution operations pipeline"}</h2><p className="mt-1 text-xs text-slate-500">Choose a stage to focus the stage queue.</p></div>{stageFilter&&<button type="button" onClick={()=>setStageFilter(null)} className="text-xs font-semibold text-rose-700">Clear filter</button>}</div>
           {hasPipeline||usePipelineSample?<div className="mt-3 h-[265px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={usePipelineSample?SAMPLE_PIPELINE:filteredPipeline} onClick={state=>{const label=state?.activeLabel;if(typeof label==="string")setStageFilter(current=>current===label?null:label);}} margin={{top:12,right:8,left:-18,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:10,fill:"#64748b"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="count" name="Records" radius={[8,8,0,0]} maxBarSize={52}>{(usePipelineSample?SAMPLE_PIPELINE:filteredPipeline).map((_,index)=><Cell key={index} fill={index===0?"#E11D48":index===1?"#FB7185":index===2?"#F59E0B":GREEN}/>)}</Bar></BarChart></ResponsiveContainer></div>:<div className="mt-3 flex h-[265px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500"><div className="text-center"><p>No stage records are available yet.</p><button type="button" onClick={()=>setPreviewPipeline(true)} className="mt-2 font-semibold text-blue-700">Preview sample pipeline</button></div></div>}
