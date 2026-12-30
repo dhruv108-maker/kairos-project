@@ -1,0 +1,532 @@
+"""Deterministic, tenant-scoped student and mentor analytics.
+
+All signals are derived from persisted Kairos records. Missing source fields remain
+explicitly unavailable rather than being inferred from unrelated activity.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta
+from math import sqrt
+from statistics import median
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.dependencies import require_role
+from app.models.academic import Account, FacultyProfile, School, Student, StudentProfile, Department
+from app.models.evaluation import (
+    EvaluationStageResult, EvaluationWorkflow, FinalEvaluationOutcome,
+    GriffinEvaluation, GriffinResultSnapshot, ReportSubmission, ReportVersion,
+)
+from app.models.external_applications import StudentExternalApplication
+from app.models.institutions import InstitutionMembership
+from app.models.internship import (
+    InternshipApplication, InternshipOpportunity, InternshipParticipation,
+    InternshipWorkLog, InternshipWeeklyFeedback, RecruitmentStageEvent,
+    IndustryMentorAssignment,
+)
+from app.models.mentorship import FacultyStudentMentorship
+from app.modules.shared.tenant_context import TenantContext
+
+
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+RUBRIC_ALIASES = {
+    "methodology": "Methodology",
+    "technicaldepth": "Technical Depth",
+    "evidencedepth": "Evidence",
+    "evidence": "Evidence",
+    "reflection": "Reflection",
+    "clarity": "Clarity",
+}
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    try:
+        return float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _median(values: list[float]) -> float | None:
+    return round(float(median(values)), 2) if values else None
+
+
+def _pearson(points: list[tuple[float, float]]) -> float | None:
+    if len(points) < 2:
+        return None
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    numerator = sum((x - mean_x) * (y - mean_y) for x, y in points)
+    denominator = sqrt(sum((x - mean_x) ** 2 for x in xs) * sum((y - mean_y) ** 2 for y in ys))
+    return round(numerator / denominator, 3) if denominator else None
+
+
+def _normal_key(value: str) -> str:
+    return "".join(character.lower() for character in value if character.isalnum())
+
+
+def _rubric_scores(payload: Any) -> dict[str, float]:
+    scores: dict[str, float] = {}
+
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                normalized = _normal_key(str(key))
+                label = RUBRIC_ALIASES.get(normalized)
+                score = _number(item)
+                if label and score is not None and 0 <= score <= 100:
+                    scores[label] = score
+                if isinstance(item, dict):
+                    title = item.get("title") or item.get("name") or item.get("dimension")
+                    nested_score = _number(item.get("score") or item.get("value") or item.get("rating"))
+                    if title and nested_score is not None:
+                        mapped = RUBRIC_ALIASES.get(_normal_key(str(title)))
+                        if mapped and 0 <= nested_score <= 100:
+                            scores[mapped] = nested_score
+                visit(item)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+
+    visit(payload)
+    return scores
+
+
+def _consistency(log_dates: list[date], today: date) -> dict[str, Any]:
+    unique_dates = set(log_dates)
+    recent_days = [today - timedelta(days=offset) for offset in range(14)]
+    logged_days = sum(day in unique_dates for day in recent_days)
+    ratio = logged_days / 14
+    streak = 0
+    cursor = today
+    if cursor not in unique_dates and cursor - timedelta(days=1) in unique_dates:
+        cursor -= timedelta(days=1)
+    while cursor in unique_dates:
+        streak += 1
+        cursor -= timedelta(days=1)
+
+    weekday_counts = Counter(day.weekday() for day in log_dates if day >= today - timedelta(days=55))
+    maximum = max(weekday_counts.values(), default=0)
+    weekday_distribution = [
+        {"day": label, "count": weekday_counts.get(index, 0),
+         "intensity": round(weekday_counts.get(index, 0) / maximum, 3) if maximum else 0.0}
+        for index, label in enumerate(WEEKDAYS)
+    ]
+    # A transparent deterministic score: 80% recent-day coverage and 20% streak cap.
+    score = round(ratio * 80 + min(streak, 7) / 7 * 20, 1)
+    return {
+        "consistency_score": score,
+        "rolling_14_day_ratio": round(ratio, 3),
+        "rolling_14_day_logged_days": logged_days,
+        "current_streak_days": streak,
+        "weekday_distribution": weekday_distribution,
+    }
+
+
+class DSInsightsService:
+    def __init__(self, db: AsyncSession, tenant: TenantContext, now: datetime | None = None):
+        self.db = db
+        self.tenant = tenant
+        self.now = now or datetime.utcnow()
+        self.today = self.now.date()
+
+    async def _student_profile(self, account: Account) -> StudentProfile:
+        profile = await self.db.scalar(
+            select(StudentProfile)
+            .join(Student, Student.id == StudentProfile.student_id)
+            .join(Department, Department.id == StudentProfile.department_id)
+            .join(School, School.id == Department.school_id)
+            .where(
+                StudentProfile.account_id == str(account.id),
+                School.institution_id == self.tenant.institution_id,
+            )
+        )
+        if profile is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=403, detail="Student profile is not active in this institution")
+        return profile
+
+    async def _participations(self, profile_id: int) -> list[InternshipParticipation]:
+        return list((await self.db.scalars(
+            select(InternshipParticipation).where(
+                InternshipParticipation.institution_id == self.tenant.institution_id,
+                InternshipParticipation.student_id == profile_id,
+            )
+        )).all())
+
+    async def _logs(self, profile_id: int, participation_ids: list[int]) -> list[InternshipWorkLog]:
+        query = select(InternshipWorkLog).where(
+            InternshipWorkLog.student_id == profile_id,
+            InternshipWorkLog.institution_id == self.tenant.institution_id,
+        )
+        if participation_ids:
+            query = query.where(InternshipWorkLog.participation_id.in_(participation_ids))
+        else:
+            query = query.where(InternshipWorkLog.id == "__no_participation__")
+        return list((await self.db.scalars(query.order_by(InternshipWorkLog.work_date.asc()))).all())
+
+    async def _griffin(self, profile_id: int, participation_ids: list[int]) -> list[dict[str, Any]]:
+        if not participation_ids:
+            return []
+        rows = (await self.db.execute(
+            select(ReportVersion, GriffinEvaluation, GriffinResultSnapshot, ReportSubmission)
+            .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+            .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+            .join(GriffinEvaluation, GriffinEvaluation.report_version_id == ReportVersion.id)
+            .outerjoin(GriffinResultSnapshot, GriffinResultSnapshot.griffin_evaluation_id == GriffinEvaluation.id)
+            .where(
+                InternshipParticipation.institution_id == self.tenant.institution_id,
+                InternshipParticipation.student_id == profile_id,
+                InternshipParticipation.id.in_(participation_ids),
+                GriffinEvaluation.current_status == "COMPLETED",
+            )
+            .order_by(ReportVersion.version_number.asc(), GriffinEvaluation.created_at.asc())
+        )).all()
+        results: list[dict[str, Any]] = []
+        for version, evaluation, snapshot, submission in rows:
+            score = float(snapshot.alignment_score) if snapshot else None
+            dimensions = _rubric_scores(snapshot.raw_griffin_result if snapshot else None)
+            if snapshot:
+                dimensions.update(_rubric_scores(snapshot.extracted_evidence_summary))
+            results.append({
+                "version_number": version.version_number,
+                "score": score,
+                "dimensions": dimensions,
+                "created_at": evaluation.created_at,
+                "submission_id": submission.id,
+            })
+        return results
+
+    async def student(self, account: Account) -> dict[str, Any]:
+        await require_role(self.db, account, "student")
+        profile = await self._student_profile(account)
+        participations = await self._participations(profile.id)
+        participation_ids = [item.id for item in participations]
+        logs = await self._logs(profile.id, participation_ids)
+        submitted_logs = [
+            item for item in logs
+            if str(item.status).upper() in {"SUBMITTED", "INDUSTRY_REVIEWED", "REVIEWED"}
+        ]
+        log_dates = [item.log_date or item.work_date for item in submitted_logs]
+        consistency = _consistency(log_dates, self.today)
+
+        # The persisted daily-log schema contains no duration or target-hours field.
+        # Never fabricate hour totals from log counts; expose the real cadence separately.
+        log_days = len(set(log_dates))
+        span_days = max(1, (self.today - min(log_dates)).days + 1) if log_dates else 0
+        activity_run_rate = round(log_days / span_days * 7, 2) if span_days else 0.0
+        hours_pace = {
+            "available": False,
+            "avg_hours_per_week": None,
+            "projected_end_hours": None,
+            "required_target_hours": None,
+            "pace_status": "unavailable",
+            "recommended_daily_hours": None,
+            "activity_logs_per_week": activity_run_rate,
+            "reason": "Daily work-log records do not persist duration or target-hour values.",
+        }
+
+        official = (await self.db.execute(
+            select(InternshipApplication, InternshipOpportunity)
+            .join(InternshipOpportunity, InternshipOpportunity.id == InternshipApplication.opportunity_id)
+            .where(
+                InternshipApplication.student_id == profile.id,
+                InternshipOpportunity.institution_id == self.tenant.institution_id,
+            )
+        )).all()
+        external = list((await self.db.scalars(
+            select(StudentExternalApplication).where(
+                StudentExternalApplication.institution_id == self.tenant.institution_id,
+                StudentExternalApplication.student_id == profile.student_id,
+            )
+        )).all())
+        applied_count = 0
+        interview_count = 0
+        offer_count = 0
+        for application, _ in official:
+            stage = str(application.recruitment_stage or application.status).lower()
+            if stage not in {"draft", "drafting"}:
+                applied_count += 1
+            if stage in {"interview", "interviewing", "shortlisted", "technical"}:
+                interview_count += 1
+            if stage in {"offer", "offered", "accepted", "selected"}:
+                offer_count += 1
+        external_applied = external_interview = external_offer = 0
+        stale_followups: list[str] = []
+        for application in external:
+            stage = application.status.lower()
+            if stage != "drafting":
+                external_applied += 1
+            if stage == "interview":
+                external_interview += 1
+            if stage == "offer":
+                external_offer += 1
+            if stage in {"applied", "follow_up_sent"} and application.applied_date:
+                if (self.today - application.applied_date).days >= 10:
+                    stale_followups.append(application.organization_name)
+
+        application_ids = [application.id for application, _ in official]
+        event_rows = []
+        if application_ids:
+            event_rows = list((await self.db.scalars(
+                select(RecruitmentStageEvent).where(
+                    RecruitmentStageEvent.application_id.in_(application_ids),
+                    RecruitmentStageEvent.to_stage.in_({"INTERVIEW", "OFFER", "OFFERED", "ACCEPTED"}),
+                )
+            )).all())
+        applied_by_id = {application.id: application.applied_at for application, _ in official}
+        turnaround = [
+            (event.created_at - applied_by_id[event.application_id]).total_seconds() / 86400
+            for event in event_rows
+            if event.application_id in applied_by_id and event.created_at >= applied_by_id[event.application_id]
+        ]
+        next_action = (
+            f"{len(stale_followups)} external application(s) have passed 10 days without follow-up."
+            if stale_followups else
+            "Review the oldest open application and schedule a follow-up if its response window has passed."
+        )
+        funnel = {
+            "kairos": {
+                "applied": applied_count,
+                "interviews": interview_count,
+                "offers": offer_count,
+                "applied_to_interview_rate": round(interview_count / applied_count * 100, 1) if applied_count else None,
+                "interview_to_offer_rate": round(offer_count / interview_count * 100, 1) if interview_count else None,
+            },
+            "external": {
+                "applied": external_applied,
+                "interviews": external_interview,
+                "offers": external_offer,
+                "applied_to_interview_rate": round(external_interview / external_applied * 100, 1) if external_applied else None,
+                "interview_to_offer_rate": round(external_offer / external_interview * 100, 1) if external_interview else None,
+                "stale_follow_up_count": len(stale_followups),
+            },
+            "median_response_turnaround_days": _median(turnaround),
+            "next_best_action": next_action,
+        }
+
+        griffin = await self._griffin(profile.id, participation_ids)
+        score_rows = [item for item in griffin if item["score"] is not None]
+        trajectory = [{
+            "version": item["version_number"],
+            "score": item["score"],
+        } for item in score_rows]
+        delta = round(score_rows[-1]["score"] - score_rows[0]["score"], 2) if len(score_rows) > 1 else None
+        latest_dimensions = score_rows[-1]["dimensions"] if score_rows else {}
+        dimensions = [
+            {"dimension": name, "score": latest_dimensions.get(name)}
+            for name in ("Methodology", "Technical Depth", "Evidence", "Reflection", "Clarity")
+        ]
+        available_dimensions = [item for item in dimensions if item["score"] is not None]
+        lowest = min(available_dimensions, key=lambda item: item["score"]) if available_dimensions else None
+
+        return {
+            "institution_id": self.tenant.institution_id,
+            "student_id": profile.student_id,
+            "hours_pace": hours_pace,
+            "logging_consistency": consistency,
+            "applications": funnel,
+            "griffin": {
+                "trajectory": trajectory,
+                "version_delta": delta,
+                "rubric_dimensions": dimensions,
+                "lowest_dimension": lowest,
+                "recommendation": (
+                    f"Prioritise {lowest['dimension']} in the next report revision."
+                    if lowest else "Rubric dimension scores are not present in the persisted Griffin result."
+                ),
+            },
+            "data_quality": {
+                "submitted_log_count": len(submitted_logs),
+                "active_participation_count": len([item for item in participations if item.status.lower() == "active"]),
+                "hours_forecast_available": False,
+            },
+        }
+
+    async def faculty(self, account: Account) -> dict[str, Any]:
+        await require_role(self.db, account, "faculty_mentor")
+        faculty = await self.db.scalar(
+            select(FacultyProfile)
+            .join(InstitutionMembership, InstitutionMembership.account_id == FacultyProfile.account_id)
+            .where(
+                FacultyProfile.account_id == str(account.id),
+                InstitutionMembership.institution_id == self.tenant.institution_id,
+                InstitutionMembership.status == "ACTIVE",
+                InstitutionMembership.role.in_({"FACULTY", "FACULTY_MENTOR"}),
+            )
+        )
+        if faculty is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=403, detail="Active faculty membership required")
+
+        assignments = (await self.db.execute(
+            select(FacultyStudentMentorship, Student, StudentProfile, Account)
+            .join(Student, Student.id == FacultyStudentMentorship.student_id)
+            .join(StudentProfile, StudentProfile.student_id == Student.id)
+            .join(Account, Account.id == Student.account_id)
+            .join(Department, Department.id == StudentProfile.department_id)
+            .join(School, School.id == Department.school_id)
+            .where(
+                FacultyStudentMentorship.institution_id == self.tenant.institution_id,
+                FacultyStudentMentorship.faculty_id == faculty.id,
+                FacultyStudentMentorship.is_active.is_(True),
+                School.institution_id == self.tenant.institution_id,
+            )
+            .order_by(Account.full_name.asc())
+        )).all()
+
+        risk_rows: list[dict[str, Any]] = []
+        correlation_points: list[tuple[float, float]] = []
+        divergence: list[dict[str, Any]] = []
+        turnaround_hours: list[float] = []
+        review_load = 0
+        for _, student, profile, student_account in assignments:
+            participations = await self._participations(profile.id)
+            ids = [item.id for item in participations]
+            logs = await self._logs(profile.id, ids)
+            submitted_dates = [
+                item.log_date or item.work_date for item in logs
+                if str(item.status).upper() in {"SUBMITTED", "INDUSTRY_REVIEWED", "REVIEWED"}
+            ]
+            last_log = max(submitted_dates) if submitted_dates else None
+            days_since_log = (self.today - last_log).days if last_log else None
+            consistency = _consistency(submitted_dates, self.today)
+            feedback_rows = list((await self.db.scalars(
+                select(InternshipWeeklyFeedback).where(
+                    InternshipWeeklyFeedback.institution_id == self.tenant.institution_id,
+                    InternshipWeeklyFeedback.participation_id.in_(ids or [-1]),
+                )
+            )).all())
+            latest_week_by_participation: dict[int, int] = {}
+            for item in feedback_rows:
+                latest_week_by_participation[item.participation_id] = max(
+                    latest_week_by_participation.get(item.participation_id, 0), item.week_number
+                )
+                if item.submitted_at and item.created_at and item.submitted_at >= item.created_at:
+                    turnaround_hours.append((item.submitted_at - item.created_at).total_seconds() / 3600)
+
+            missing_reviews: list[str] = []
+            for participation in participations:
+                week = latest_week_by_participation.get(participation.id)
+                if week is None:
+                    missing_reviews.extend(["student self-review", "faculty mentor review"])
+                    continue
+                week_rows = [item for item in feedback_rows if item.participation_id == participation.id and item.week_number == week]
+                submitted_types = {item.reviewer_type.lower() for item in week_rows if item.status.lower() == "submitted"}
+                for reviewer_type, label in (("student_self", "student self-review"), ("faculty_mentor", "faculty mentor review")):
+                    if reviewer_type not in submitted_types:
+                        missing_reviews.append(label)
+                active_industry = await self.db.scalar(select(IndustryMentorAssignment.id).where(
+                    IndustryMentorAssignment.institution_id == self.tenant.institution_id,
+                    IndustryMentorAssignment.participation_id == participation.id,
+                    IndustryMentorAssignment.is_active.is_(True),
+                ))
+                if active_industry and "industry_mentor" not in submitted_types:
+                    missing_reviews.append("industry mentor review")
+
+            griffin = await self._griffin(profile.id, ids)
+            scores = [item for item in griffin if item["score"] is not None]
+            latest_score = scores[-1]["score"] if scores else None
+            score_delta = round(scores[-1]["score"] - scores[-2]["score"], 2) if len(scores) > 1 else None
+            log_risk = 35.0 if days_since_log is None else min(35.0, max(0.0, (days_since_log - 2) * 7.0))
+            review_risk = 25.0 if missing_reviews else 0.0
+            griffin_risk = 0.0
+            if latest_score is not None:
+                if latest_score < 65:
+                    griffin_risk = 20.0
+                elif score_delta is not None and score_delta < 0:
+                    griffin_risk = min(20.0, abs(score_delta) / 2)
+            available_weight = 35.0 + 25.0 + (20.0 if latest_score is not None else 0.0)
+            weighted_risk = log_risk + review_risk + griffin_risk
+            risk_score = round(weighted_risk / available_weight * 100, 1) if available_weight else 0.0
+            drivers: list[str] = []
+            if days_since_log is None:
+                drivers.append("No submitted daily log recorded")
+            elif days_since_log > 5:
+                drivers.append(f"No daily log in {days_since_log} days")
+            if missing_reviews:
+                drivers.append(f"{len(missing_reviews)} weekly review(s) missing: {', '.join(sorted(set(missing_reviews)))}")
+            if latest_score is not None and latest_score < 65:
+                drivers.append(f"Latest Griffin score is {latest_score:.1f}, below 65")
+            if score_delta is not None and score_delta < 0:
+                drivers.append(f"Griffin score declined by {abs(score_delta):.1f} points")
+            if latest_score is None:
+                drivers.append("Griffin score unavailable; risk score uses available signals only")
+            tier = "High Attention" if risk_score >= 65 else "Watchlist" if risk_score >= 35 else "Thriving"
+            risk_rows.append({
+                "student_id": student.id,
+                "student_name": student_account.full_name,
+                "risk_score": risk_score,
+                "risk_tier": tier,
+                "risk_drivers": drivers or ["No elevated risk signal in available records"],
+                "days_since_last_log": days_since_log,
+                "weekly_reviews_missing": len(missing_reviews),
+                "latest_griffin_score": latest_score,
+                "griffin_version_delta": score_delta,
+                "log_consistency_percent": round(consistency["rolling_14_day_ratio"] * 100, 1),
+                "hours_deficit_percent": None,
+                "hours_signal_available": False,
+            })
+            if latest_score is not None:
+                correlation_points.append((consistency["rolling_14_day_ratio"] * 100, latest_score))
+            review_load += len(participations) * 2
+
+            grouped: dict[tuple[int, int], dict[str, float]] = defaultdict(dict)
+            for item in feedback_rows:
+                if item.overall_rating is not None and item.status.lower() == "submitted":
+                    grouped[(item.participation_id, item.week_number)][item.reviewer_type.lower()] = float(item.overall_rating)
+            for (participation_id, week_number), ratings in grouped.items():
+                self_rating = ratings.get("student_self")
+                industry_rating = ratings.get("industry_mentor")
+                if self_rating is not None and industry_rating is not None and abs(self_rating - industry_rating) >= 2:
+                    divergence.append({
+                        "student_id": student.id,
+                        "student_name": student_account.full_name,
+                        "participation_id": participation_id,
+                        "week_number": week_number,
+                        "student_self_rating": self_rating,
+                        "faculty_mentor_rating": ratings.get("faculty_mentor"),
+                        "industry_mentor_rating": industry_rating,
+                        "difference": round(self_rating - industry_rating, 2),
+                        "direction": "overestimates" if self_rating > industry_rating else "underestimates",
+                    })
+
+        risk_rows.sort(key=lambda item: (-item["risk_score"], item["student_name"].lower()))
+        bins = []
+        for lower, upper in ((0, 25), (25, 50), (50, 75), (75, 101)):
+            values = [score for consistency, score in correlation_points if lower <= consistency < upper]
+            bins.append({"consistency_band": f"{lower}-{min(100, upper)}%", "count": len(values),
+                         "average_griffin_score": round(sum(values) / len(values), 2) if values else None})
+        correlation = _pearson(correlation_points)
+        return {
+            "institution_id": self.tenant.institution_id,
+            "faculty_id": faculty.id,
+            "cohort_size": len(risk_rows),
+            "risk_matrix": risk_rows,
+            "engagement_griffin_correlation": {
+                "pearson_r": correlation,
+                "sample_size": len(correlation_points),
+                "bins": bins,
+                "method": "Pearson correlation across active assigned mentees; requires at least two scored mentees.",
+            },
+            "feedback_divergence": divergence,
+            "review_workload": {
+                "average_turnaround_hours": round(sum(turnaround_hours) / len(turnaround_hours), 2) if turnaround_hours else None,
+                "turnaround_sample_size": len(turnaround_hours),
+                "weekly_review_load_next_14_days": review_load,
+                "load_is_forecast": True,
+                "forecast_method": "Two weekly review cycles per active participation across currently assigned mentees.",
+            },
+            "data_quality": {
+                "hours_risk_signal_available": False,
+                "hours_reason": "Persisted daily logs and participation rows do not contain duration or target-hour fields.",
+            },
+        }
