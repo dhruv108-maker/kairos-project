@@ -3,7 +3,7 @@ import hmac
 import secrets
 from uuid import uuid4
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -423,10 +423,18 @@ class EmployerService:
     ) -> list[tuple[InternshipOpportunity, InternshipProvider]]:
         campus_link = select(RecruitmentDriveOpportunity.opportunity_id).join(RecruitmentDrive, RecruitmentDrive.id == RecruitmentDriveOpportunity.drive_id).where(
             RecruitmentDriveOpportunity.opportunity_id == InternshipOpportunity.id, RecruitmentDrive.status.in_({"PUBLISHED", "ACTIVE"})).exists()
-        query = select(InternshipOpportunity, InternshipProvider).join(InternshipProvider, InternshipOpportunity.provider_id == InternshipProvider.id).join(EmployerOrganization, InternshipProvider.employer_organization_id == EmployerOrganization.id).where(
+        query = select(InternshipOpportunity, InternshipProvider).join(InternshipProvider, InternshipOpportunity.provider_id == InternshipProvider.id).outerjoin(EmployerOrganization, InternshipProvider.employer_organization_id == EmployerOrganization.id).where(
             ~campus_link,
             InternshipOpportunity.lifecycle_status == "PUBLISHED", InternshipOpportunity.is_active.is_(True),
-            EmployerOrganization.status == "ACTIVE", InternshipOpportunity.application_deadline >= date.today(),
+            or_(
+                EmployerOrganization.status == "ACTIVE",
+                and_(
+                    EmployerOrganization.id.is_(None),
+                    InternshipOpportunity.institution_id.is_not(None),
+                    InternshipProvider.institution_id == InternshipOpportunity.institution_id,
+                ),
+            ),
+            InternshipOpportunity.application_deadline >= date.today(),
         )
         if q:
             term = f"%{q.strip()}%"
@@ -471,13 +479,20 @@ class EmployerService:
         result = await self.db.execute(
             select(InternshipOpportunity, InternshipProvider)
             .join(InternshipProvider, InternshipOpportunity.provider_id == InternshipProvider.id)
-            .join(EmployerOrganization, InternshipProvider.employer_organization_id == EmployerOrganization.id)
+            .outerjoin(EmployerOrganization, InternshipProvider.employer_organization_id == EmployerOrganization.id)
             .where(
                 InternshipOpportunity.id == job_id,
                 ~campus_link,
                 InternshipOpportunity.lifecycle_status == "PUBLISHED",
                 InternshipOpportunity.is_active.is_(True),
-                EmployerOrganization.status == "ACTIVE",
+                or_(
+                    EmployerOrganization.status == "ACTIVE",
+                    and_(
+                        EmployerOrganization.id.is_(None),
+                        InternshipOpportunity.institution_id.is_not(None),
+                        InternshipProvider.institution_id == InternshipOpportunity.institution_id,
+                    ),
+                ),
                 InternshipOpportunity.application_deadline >= date.today(),
             )
             .limit(1)
