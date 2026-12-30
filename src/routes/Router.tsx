@@ -83,6 +83,7 @@ const Router = [
     element: <RequireAuth><FullLayout /></RequireAuth>,
     children: [
       { path: '/', element: <ModernDashboard /> },
+      { path: '/dashboard', element: <ModernDashboard /> },
       { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
       { path: '/faculty/progress', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><FacultyProgressPage /></RoleGuardBoundary> },
