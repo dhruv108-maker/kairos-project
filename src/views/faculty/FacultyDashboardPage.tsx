@@ -29,7 +29,7 @@ export default function FacultyDashboardPage() {
   finally { setBusy(false); }
  },[]);
  useEffect(()=>{void load();},[load]);
- const rows=data?.mentees.filter(item=>(item.name+" "+item.student_number).toLowerCase().includes(query.toLowerCase()))??[];
+ const rows=useMemo(()=>data?.mentees.filter(item=>(item.name+" "+item.student_number).toLowerCase().includes(query.toLowerCase()))??[],[data?.mentees,query]);
  const activity=useMemo(()=>rows.map(item=>({name:item.name.split(/\s+/)[0],completion:Math.max(0,Math.min(100,item.log_completion_rate)),pending:Math.max(0,item.pending_weekly_feedback_count)})),[rows]);
  const previewRows=[{name:"Sample A",completion:80,pending:2},{name:"Sample B",completion:55,pending:4},{name:"Sample C",completion:95,pending:1}];
  return <main className="min-h-screen bg-[#F4F6F9] p-4 text-slate-900 sm:p-6">
