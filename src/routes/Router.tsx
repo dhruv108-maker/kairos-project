@@ -31,6 +31,7 @@ const ModernDashboard = Loadable(lazy(() => import('../pages/Overview')));
 const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));
 const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));
 const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
+const FacultyMenteesListPage = Loadable(lazy(() => import('../views/faculty/FacultyMenteesListPage')));
 const ExternalApplicationsPage = Loadable(lazy(() => import('../views/student/ExternalApplicationsPage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
@@ -88,8 +89,10 @@ const Router = [
       { path: '/dashboard', element: <ModernDashboard /> },
       { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
-      { path: '/faculty/progress', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyProgressPage /></RoleGuardBoundary> },
-      { path: '/faculty/dashboard', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyDashboardPage /></RoleGuardBoundary> },
+      { path: '/faculty/progress', element: <Navigate to="/faculty/mentees" replace /> },
+      { path: '/faculty', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyDashboardPage /></RoleGuardBoundary> },
+      { path: '/faculty/mentees', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteesListPage /></RoleGuardBoundary> },
+      { path: '/faculty/dashboard', element: <Navigate to="/faculty" replace /> },
       { path: '/faculty/mentees/:studentId', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteeWorkspacePage /></RoleGuardBoundary> },
       { path: '/faculty/mentorship', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMentorshipPage /></RoleGuardBoundary> },
       { path: '/internships/hub', element: <RoleGuardBoundary allowed={["STUDENT"]}><InternshipHubPage /></RoleGuardBoundary> },
