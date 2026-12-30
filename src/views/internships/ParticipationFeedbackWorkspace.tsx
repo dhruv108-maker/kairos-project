@@ -37,7 +37,7 @@ export default function ParticipationFeedbackWorkspace() {
       setParticipations(response.items || []);
       setSelected((current)=>current || String(response.items?.[0]?.id || ""));
     } catch(e) { setError(fallback(e)); }
-  }, [account?.id, roles]);
+  }, [roles]);
   useEffect(()=>{void load();},[load]);
   const loadRecords = useCallback(async()=>{
     if(!selected)return;
