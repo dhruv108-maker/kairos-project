@@ -67,7 +67,7 @@ class StudentApplicationReminder(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     reminder_type: Mapped[str] = mapped_column(String(32), nullable=False, server_default="follow_up")
-    remind_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, index=True)
+    remind_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     is_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
