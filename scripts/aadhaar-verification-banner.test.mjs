@@ -36,7 +36,7 @@ test("review-required state explains further review", () => {
 test("banner uses authenticated API status and the existing profile route", async () => {
   const [component, layout] = await Promise.all([
     readFile(new URL("../src/components/user-profile/AadhaarVerificationBanner.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/layouts/full/FullLayout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/layouts/full/AppLayout.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(component, /apiRequest<VerificationStatusResponse \| null>\("\/identity-verification\/status"/);
   assert.match(component, /to="\/student\/profile"/);

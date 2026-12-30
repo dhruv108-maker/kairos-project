@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileClock,
-  FileText,
   GraduationCap,
   RefreshCw,
   Target,
@@ -160,21 +159,21 @@ function monthSeries(rows: WorkLog[]) {
   return months.map(({ month, logs }) => ({ month, logs }));
 }
 
-const previewApplications = [
+const sampleApplications = [
   { stage: "Applied", count: 8 },
   { stage: "Assessment", count: 5 },
   { stage: "Interview", count: 3 },
   { stage: "Offer", count: 1 },
 ];
 
-const previewPerformance = [
+const samplePerformance = [
   { semester: "Sem 1", score: 72 },
   { semester: "Sem 2", score: 78 },
   { semester: "Sem 3", score: 84 },
   { semester: "Sem 4", score: 89 },
 ];
 
-const previewActivity = [
+const sampleActivity = [
   { month: "Jul", logs: 8 },
   { month: "Aug", logs: 13 },
   { month: "Sep", logs: 17 },
@@ -909,7 +908,7 @@ export default function RoleKpiDashboard({
                     <BarChart
                       data={
                         previewApplications
-                          ? previewApplications
+                          ? sampleApplications
                           : applicationData
                       }
                       margin={{ top: 8, right: 8, left: -22, bottom: 0 }}
@@ -1004,7 +1003,7 @@ export default function RoleKpiDashboard({
                     <AreaChart
                       data={
                         previewPerformance
-                          ? previewPerformance
+                          ? samplePerformance
                           : performanceData
                       }
                       margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
@@ -1121,7 +1120,7 @@ export default function RoleKpiDashboard({
                     <AreaChart
                       data={
                         previewActivity
-                          ? previewActivity
+                          ? sampleActivity
                           : activityData
                       }
                       margin={{ top: 8, right: 8, left: -18, bottom: 0 }}

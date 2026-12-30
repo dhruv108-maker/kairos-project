@@ -477,7 +477,11 @@ export default function GriffinCoreWorkspace() {
             const parser = readObject(payload.parser);
             const detection = readObject(parser.format_detection);
             const selection = readObject(parser.parser_selection);
-            const evidence = (Array.isArray(payload.results) ? payload.results.map(readObject) : []).map((item) => {
+            type EvidenceRecord = Record<string, unknown> & {
+              matches: Record<string, unknown>[];
+              primary_match: Record<string, unknown> | null;
+            };
+            const evidence: EvidenceRecord[] = (Array.isArray(payload.results) ? payload.results.map(readObject) : []).map((item): EvidenceRecord => {
               const candidates = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
               const accepted = candidates.filter((match) => {
                 const subjectFit = asNumber(match.subject_score);
@@ -674,7 +678,9 @@ export default function GriffinCoreWorkspace() {
                       <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
                         {evidence.map((item, evidenceIndex) => {
                           const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
-                          const probabilities = Array.isArray(item.prob_results) ? item.prob_results.map(readObject) : [];
+                          const probabilities: Record<string, unknown>[] = Array.isArray(item.prob_results)
+                            ? (item.prob_results as unknown[]).map(readObject)
+                            : [];
                           const metrics = readObject(item.metrics);
                           const primary = Object.keys(readObject(item.primary_match)).length
                             ? readObject(item.primary_match)
@@ -727,7 +733,7 @@ export default function GriffinCoreWorkspace() {
                                           <td className="px-3 py-2 text-right tabular-nums">{formatPercent(match.subject_score)}</td>
                                           <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatPercent(match.alignment_score)}</td>
                                           <td className="px-3 py-2 text-right tabular-nums">{(() => {
-                                            const probability = probabilities.find((candidate) =>
+                                            const probability = probabilities.find((candidate: Record<string, unknown>) =>
                                               (candidate.record_id != null && String(candidate.record_id) === String(match.record_id)) ||
                                               (candidate.topic === match.topic && candidate.subject === match.subject)
                                             );
