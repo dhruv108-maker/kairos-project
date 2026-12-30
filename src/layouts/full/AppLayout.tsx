@@ -4,7 +4,6 @@ import Topbar from "@/components/Topbar";
 import { KairosSidebarLayout } from "@/components/Sidebar";
 import Footer from "./shared/footer/Footer";
 import { useAuth } from "@/context/auth/AuthContext";
-import AadhaarVerificationBanner from "@/components/user-profile/AadhaarVerificationBanner";
 
 type AppLayoutProps = { allowAnonymous?: boolean };
 
@@ -18,11 +17,6 @@ const AppLayout: FC<AppLayoutProps> = ({ allowAnonymous = false }) => {
       <div className="min-h-screen min-w-0 bg-transparent">
         <div className="mx-auto w-full max-w-[1600px] px-1 pb-6 sm:px-2">
           <Topbar />
-          {account && !allowAnonymous && account.roles.some((role) => role.toUpperCase() === "STUDENT") && (
-            <div className="mb-4 px-1">
-              <AadhaarVerificationBanner />
-            </div>
-          )}
           <div className="min-h-[calc(100vh-96px)]">
             <Outlet />
           </div>
