@@ -46,6 +46,12 @@ type Summary = {
   students?: number;
   placements?: number;
   reports?: { completed_evaluations?: number };
+  pending_mentorships?: number;
+  griffin_evaluations?: number;
+  blind_qa_pass_rate?: number | null;
+  blind_qa_completed?: number;
+  application_stage_counts?: Record<string, number>;
+  activity_by_day?: Array<{date:string;applications:number;placements:number;griffin_evaluations:number;blind_qa_completions:number}>;
 };
 type Metric = { label: string; value: string; note: string; icon: typeof Activity; href: string };
 type Period = "30 days" | "6 months" | "12 months";
@@ -221,9 +227,25 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     const add=(rows:Row[]|null,keyOf:(row:Row)=>string|undefined,field:"primary"|"secondary")=>{
       (rows??[]).forEach(row=>{const time=parseTime(keyOf(row));if(!Number.isFinite(time))return;const date=new Date(time);const key=range==="30 days"?localDateKey(date):[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0")].join("-");const point=lookup.get(key);if(point)point[field]+=1;});
     };
-    if(isStudent){add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");add(reports,row=>row.created_at??undefined,"secondary");}
-    else if(isFaculty){add(logs,row=>row.work_date||row.log_date||row.created_at,"primary");add(feedback,row=>row.created_at??undefined,"secondary");}
-    else {add(applications,row=>row.created_at??undefined,"primary");add(placements,row=>row.created_at??undefined,"secondary");}
+    if(isStudent){
+      add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");
+      add(reports,row=>row.created_at??undefined,"secondary");
+      add(feedback,row=>row.created_at??undefined,"secondary");
+    } else if(isFaculty){
+      add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");
+      add(feedback,row=>row.created_at??undefined,"secondary");
+      add(reports,row=>row.created_at??undefined,"secondary");
+    } else {
+      (summary?.activity_by_day??[]).forEach(item=>{
+        const date=new Date(`${item.date}T12:00:00`);
+        const key=range==="30 days"?localDateKey(date):[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0")].join("-");
+        const point=lookup.get(key);
+        if(point){
+          point.primary+=item.applications+item.placements;
+          point.secondary+=item.griffin_evaluations+item.blind_qa_completions;
+        }
+      });
+    }
     return points;
   },[range,isStudent,isFaculty,logs,reports,feedback,applications,placements]);
 
@@ -238,23 +260,35 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       {stage:"Industry",count:feedback?.filter(row=>row.reviewer_type==="industry_mentor").length??0},
       {stage:"Reports",count:reports?.length??0}
     ];
+    const stages=summary?.application_stage_counts??{};
+    const stageCount=(...keys:string[])=>keys.reduce((total,key)=>total+(stages[key]??0),0);
     return [
-      {stage:"Students",count:summary?.students??0},{stage:"Placements",count:summary?.placements??0},
-      {stage:"Pending",count:placements?.length??0},{stage:"Reports",count:reports?.length??0},
-      {stage:"Evaluations",count:summary?.reports?.completed_evaluations??0}
+      {stage:"Applied",count:stageCount("APPLIED","SUBMITTED")},
+      {stage:"Shortlisted",count:stageCount("SHORTLISTED")},
+      {stage:"Interview",count:stageCount("INTERVIEW","UNDER_REVIEW")},
+      {stage:"Selected",count:stageCount("SELECTED","ACCEPTED","OFFERED")},
+      {stage:"Active",count:summary?.active_internships??0}
     ];
   },[isStudent,isFaculty,applications,logs,feedback,reports,summary,placements]);
 
   const activeApplications=count(applications,["PLANNED","APPLIED","ENQUIRY","REFERRAL","ASSESSMENT","SHORTLISTED","INTERVIEW"]);
   const submittedLogs=logs===null?"—":String(logs.filter(row=>["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"].includes(status(row))).length);
-  const pendingReviews=feedback===null?(reports===null?"—":count(reports,["SUBMITTED","UNDER_EVALUATION","REVISION_REQUIRED"])):String(feedback.filter(row=>row.reviewer_type==="faculty_mentor"&&status(row)!=="SUBMITTED").length);
+  const pendingReviews=isFaculty
+    ? summary?.pending_weekly_reviews==null?"—":String(summary.pending_weekly_reviews)
+    : feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="student_self"&&["DRAFT","RETURNED"].includes(status(row))).length);
+  const selfFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="student_self").length);
+  const facultyFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="faculty_mentor").length);
+  const industryFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="industry_mentor").length);
   const griffinScore=results?.[0]?.total_score==null?"—":String(results[0].total_score);
-  const activePlacements=placements===null?"—":String(placements.filter(row=>["ACTIVE","ONGOING"].includes(status(row))).length);
+  const activePlacements=summary?.active_internships==null?"—":String(summary.active_internships);
+  const pendingMentorships=summary?.pending_mentorships==null?"—":String(summary.pending_mentorships);
+  const griffinEvaluations=summary?.griffin_evaluations==null?"—":String(summary.griffin_evaluations);
+  const blindQaPassRate=summary?.blind_qa_pass_rate==null?"—":`${summary.blind_qa_pass_rate.toFixed(1)}%`;
 
   const kpis:Metric[]=isStudent?[
     {label:"PROFILE READINESS",value:summary?.portfolio?.completeness?.percentage==null?"—":Math.round(summary.portfolio.completeness.percentage)+"%",note:"Verified profile completion",icon:GraduationCap,href:"/student/profile"},
     {label:"ACTIVE APPLICATIONS",value:activeApplications,note:"Applications in your pipeline",icon:BriefcaseBusiness,href:"/student/applications"},
-    {label:"LOGGED HOURS",value:submittedLogs,note:"Submitted work-log entries",icon:Clock3,href:"/internships/during"},
+    {label:"LOGGED HOURS",value:"—",note:"Duration is not captured by the current work-log schema",icon:Clock3,href:"/internships/during"},
     {label:"WEEKLY REVIEWS",value:pendingReviews,note:"Feedback review records",icon:CalendarCheck,href:"/internships/feedback"},
     {label:"GRIFFIN SCORE",value:griffinScore,note:"Latest published evaluation",icon:Award,href:"/griffin/core"}
   ]:isFaculty?[
@@ -265,10 +299,10 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {label:"COHORT GRIFFIN AVG",value:summary?.latest_griffin_average==null?"—":Number(summary.latest_griffin_average).toFixed(1),note:"Published cohort score",icon:Award,href:"/faculty/progress"}
   ]:[
     {label:"TOTAL STUDENTS",value:summary?.students==null?"—":String(summary.students),note:"Institution-scoped records",icon:GraduationCap,href:"/institution/dashboard"},
-    {label:"ACTIVE INTERNSHIPS",value:activePlacements,note:"Live internship placements",icon:BriefcaseBusiness,href:"/institution/dashboard"},
-    {label:"PENDING MENTORSHIPS",value:placements==null?"—":String(placements.length),note:"Placements awaiting supervisor",icon:Users,href:"/institution/dashboard"},
-    {label:"GRIFFIN EVALUATIONS",value:summary?.reports?.completed_evaluations==null?"—":String(summary.reports.completed_evaluations),note:"Completed evaluations",icon:Award,href:"/institution/dashboard"},
-    {label:"BLIND QA PASS RATE",value:"—",note:"QA summary not available",icon:ShieldCheck,href:"/institution/dashboard"}
+    {label:"ACTIVE INTERNSHIPS",value:activePlacements,note:"Confirmed institution placements",icon:BriefcaseBusiness,href:"/institution/dashboard"},
+    {label:"PENDING MENTORSHIPS",value:pendingMentorships,note:"Placements awaiting faculty supervisor",icon:Users,href:"/institution/operations"},
+    {label:"GRIFFIN EVALUATIONS",value:griffinEvaluations,note:"Completed institution evaluations",icon:Award,href:"/institution/dashboard"},
+    {label:"BLIND QA PASS RATE",value:blindQaPassRate,note:summary?.blind_qa_completed==null?"No blind-QA submissions recorded":"Completed QA submissions; pass/fail outcome is not stored",icon:ShieldCheck,href:"/faculty/blind-assessments"}
   ];
 
   const [previewTrend,setPreviewTrend]=useState(false);
@@ -287,17 +321,17 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {title:"Submit outstanding weekly feedback",detail:pendingReviews+" pending review record(s)",to:"/internships/feedback",action:"Submit Reviews"},
     {title:"Open report evaluation queue",detail:(reports?.length??0)+" report record(s)",to:"/faculty/progress",action:"Review Reports"}
   ]:[
-    {title:"Confirm pending internship placements",detail:(placements?.length??0)+" placements waiting",to:"/institution/dashboard",action:"Assign Primary Mentor"},
-    {title:"Review institution reports",detail:(reports?.length??0)+" available report record(s)",to:"/institution/dashboard",action:"Review Reports"},
-    {title:"Inspect institution audit trail",detail:"View administrative event history",to:"/institution/dashboard",action:"Open Audit Trail"}
+    {title:"Confirm pending internship placements",detail:pendingMentorships+" placements waiting for a faculty supervisor",to:"/institution/operations",action:"Assign Primary Mentor"},
+    {title:"Review institution reports",detail:reports===null?"Report data unavailable":reports.length+" available report record(s)",to:"/institution/operations",action:"Review Reports"},
+    {title:"Inspect institution audit trail",detail:"View administrative event history",to:"/institution/operations",action:"Open Audit Trail"}
   ];
   const activeQueue=tab==="Action Required"?queue:tab==="Recent Reports & Griffin"?[
     {title:"Reports in scope",detail:reports===null?"Report data unavailable":reports.length+" report record(s)",to:isStudent?"/griffin/core":isFaculty?"/faculty/progress":"/institution/dashboard",action:"Open Reports"},
     {title:"Published Griffin score",detail:griffinScore==="—"?"No published score available":griffinScore+" points",to:isStudent?"/griffin/core":"/faculty/progress",action:"Inspect Report"}
   ]:[
-    {title:"Student self feedback",detail:"Student self-review records",to:"/internships/feedback",action:"Open Self Reviews"},
-    {title:"Faculty mentor feedback",detail:"Faculty mentor review records",to:isFaculty?"/internships/feedback":isStudent?"/internships/feedback":"/institution/dashboard",action:"Open Faculty Reviews"},
-    {title:"Industry mentor feedback",detail:"Industry mentor review records",to:"/internships/feedback",action:"Open Industry Reviews"}
+    {title:"Student self feedback",detail:feedback===null?"Feedback data unavailable":selfFeedbackCount+" weekly self-review records",to:isStudent?"/internships/feedback":"/faculty/progress",action:"Open Self Reviews"},
+    {title:"Faculty mentor feedback",detail:feedback===null?"Feedback data unavailable":facultyFeedbackCount+" weekly faculty reviews",to:isStudent?"/internships/feedback":"/internships/feedback",action:"Open Faculty Reviews"},
+    {title:"Industry mentor feedback",detail:feedback===null?"Feedback data unavailable":industryFeedbackCount+" weekly industry reviews",to:"/internships/feedback",action:"Open Industry Reviews"}
   ];
   const tabs=useMemo(()=>isStudent?[
     {label:"Overview",to:"/dashboard"},{label:"Internship Hub",to:"/internships/hub"},{label:"My Participation",to:"/internships/during"},{label:"Reports & Griffin",to:"/griffin/core"},{label:"Profile",to:"/student/profile"}
@@ -312,7 +346,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     <div className="mx-auto max-w-[1560px] space-y-5">
       <nav aria-label="Dashboard utility bar" className="liquid-glass-nav flex min-h-12 flex-wrap items-center justify-between gap-3 rounded-2xl px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600">{tabs.map(item=><Link key={item.label} to={item.to} className={item.label==="Overview"?"text-slate-950":"transition hover:text-slate-950"}>{item.label}</Link>)}</div>
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><QuickSearch role={role}/><span className="hidden liquid-glass-highlight rounded-full px-2.5 py-2 text-[10px] font-semibold text-emerald-700 sm:inline-flex">KAIROS v2 · LIVE</span><button type="button" aria-label="Notifications" className="relative flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-700"><Bell className="size-4"/><span className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500"/></button></div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><QuickSearch role={role}/><span className="hidden liquid-glass-highlight rounded-full px-2.5 py-2 text-[10px] font-semibold text-emerald-700 sm:inline-flex">KAIROS v2 · LIVE</span><Link to={isStudent?"/internships/feedback":isFaculty?"/faculty/progress":"/institution/operations"} aria-label="Notifications and pending actions" className="relative flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-700"><Bell className="size-4"/></Link></div>
       </nav>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Workspace / {isStudent?"Student":isFaculty?"Faculty":"Administration"}</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Good to see you, {firstName(account)}</h1><span className="liquid-glass-highlight mt-2 inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-700">{role} workspace</span><p className="mt-1 text-xs text-slate-600">KAIROS WORKSPACE <span className="mx-1">·</span>Light analytics workspace</p></div>
