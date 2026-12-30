@@ -31,7 +31,7 @@ const groups: NavGroup[] = [
     {label:"Audit Trail",to:"/institution/audit",icon:ClipboardList,allowedRoles:admins},
   ]},
   { heading: "RECRUITMENT", items: [
-    {label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness,allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
+    {label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness,allowedRoles:["STUDENT","EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
     {label:"Recruitment Management",to:"/jobs/recruiter",icon:ClipboardList,allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
   ]},
   { heading: "ACCOUNT", items: [
