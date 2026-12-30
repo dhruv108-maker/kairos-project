@@ -10,6 +10,7 @@ from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
 from app.models.faculty_tools import FacultyMentoringSession, FacultyStudentEvaluation, StudentRepositoryItem
 from app.models.storage import StorageFile
+from app.models.internship import InternshipParticipation
 from app.modules.audit.service import AuditService
 
 router = APIRouter(tags=["faculty-mentoring-evaluation-repository"])
@@ -113,7 +114,9 @@ async def list_sessions(student_id: int, account: CurrentAccount, db: DbSession,
 
 @router.post("/faculty/mentees/{student_id}/mentoring-sessions", status_code=201)
 async def add_session(student_id: int, payload: SessionIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
-    f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
+    f = await faculty_for(db, account, tenant); _, profile, _ = await assigned(db, f.id, student_id, tenant.institution_id)
+    if payload.participation_id is not None and not await db.scalar(select(InternshipParticipation.id).where(InternshipParticipation.id == payload.participation_id, InternshipParticipation.institution_id == tenant.institution_id, InternshipParticipation.student_id == profile.id)):
+        raise HTTPException(404, "Internship participation not found for this student")
     if payload.mode not in {"in_person", "video_call", "async_review"}: raise HTTPException(422, "Invalid session mode")
     items = []
     for item in payload.action_items:
@@ -150,7 +153,9 @@ async def list_evaluations(student_id: int, account: CurrentAccount, db: DbSessi
 
 @router.post("/faculty/mentees/{student_id}/evaluations", status_code=201)
 async def add_evaluation(student_id: int, payload: EvaluationIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
-    f = await faculty_for(db, account, tenant); await assigned(db, f.id, student_id, tenant.institution_id)
+    f = await faculty_for(db, account, tenant); _, profile, _ = await assigned(db, f.id, student_id, tenant.institution_id)
+    if payload.participation_id is not None and not await db.scalar(select(InternshipParticipation.id).where(InternshipParticipation.id == payload.participation_id, InternshipParticipation.institution_id == tenant.institution_id, InternshipParticipation.student_id == profile.id)):
+        raise HTTPException(404, "Internship participation not found for this student")
     if payload.evaluation_period not in PERIODS or (payload.grade_recommendation and payload.grade_recommendation not in GRADES):
         raise HTTPException(422, "Invalid evaluation period or grade")
     score = round(payload.technical_competency_score * .4 + payload.communication_score * .2 +
