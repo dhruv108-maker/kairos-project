@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import BigInteger, Boolean, Date, TIMESTAMP, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import BigInteger, Boolean, Date, JSON, TIMESTAMP, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.mysql import BIGINT as MYSQL_BIGINT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
@@ -201,7 +201,7 @@ class StudentProfile(Base):
     )
     enrollment_number: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
     profile_photo_url: Mapped[str | None] = mapped_column(String(500))
-    skills: Mapped[list[str] | None] = mapped_column(__import__("sqlalchemy").JSON, nullable=True)
+    skills: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     bio: Mapped[str | None] = mapped_column(Text)
     linkedin_url: Mapped[str | None] = mapped_column(String(500))
     github_url: Mapped[str | None] = mapped_column(String(500))
