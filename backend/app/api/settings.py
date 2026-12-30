@@ -4,14 +4,12 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import CurrentAccount, DbSession, account_roles
 from app.core.security import hash_password, verify_password
 from app.models.academic import Account, FacultyProfile, Student, StudentProfile
-from app.models.audit import AuditEvent
 from app.models.institutions import Institution, InstitutionMembership
 from app.models.user_preferences import UserPreferences
 from app.modules.audit.service import AuditService
@@ -76,6 +74,7 @@ class ProfilePatch(BaseModel):
     portfolio_url: str | None = Field(default=None, max_length=500)
     skills: list[str] | None = Field(default=None, max_length=80)
     designation: str | None = Field(default=None, max_length=150)
+    specialization: str | None = Field(default=None, max_length=255)
     office_hours: str | None = Field(default=None, max_length=500)
 
     @field_validator("skills")
@@ -140,7 +139,7 @@ async def get_settings_me(account: CurrentAccount, db: DbSession) -> dict[str, A
     roles = await account_roles(db, str(account.id))
     role_set = {role.upper() for role in roles}
     student_profile = await db.scalar(
-        select(StudentProfile).options(selectinload(StudentProfile.account))
+        select(StudentProfile)
         .where(StudentProfile.account_id == account.id)
     )
     student = await db.scalar(select(Student).where(Student.account_id == account.id))
@@ -176,7 +175,7 @@ async def get_settings_me(account: CurrentAccount, db: DbSession) -> dict[str, A
         } if student_profile and ("STUDENT" in role_set or "STUDENT" in roles) else None),
         "faculty_mentor": ({
             "designation": faculty_profile.designation,
-            "specialization": None,
+            "specialization": faculty_profile.specialization,
             "office_hours": faculty_profile.office_hours,
         } if faculty_profile and role_set.intersection({"FACULTY", "FACULTY_MENTOR"}) else None),
         "institution_membership": membership,
@@ -230,7 +229,7 @@ async def patch_settings_profile(
     student_profile = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == account.id))
     faculty_profile = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
     student_fields = {"bio", "linkedin_url", "github_url", "portfolio_url", "skills"}
-    faculty_fields = {"designation", "office_hours"}
+    faculty_fields = {"designation", "specialization", "office_hours"}
     if set(changes).intersection(student_fields):
         if "STUDENT" not in roles or student_profile is None:
             raise HTTPException(status_code=403, detail="Student profile fields are not available for this account")
