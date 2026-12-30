@@ -4,13 +4,35 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import CurrentAccount, DbSession, require_tenant_role
 from app.models.academic import Account, Department, FacultyProfile, School
 from app.models.institutions import InstitutionMembership
+from app.modules.identity.service import IdentityService
 
 router = APIRouter(prefix="/faculty-management", tags=["faculty-management"])
 ADMIN_ROLES = {"INSTITUTION_ADMIN", "PLATFORM_ADMIN"}
+
+
+
+class FacultyCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    account_id: str = Field(min_length=1, max_length=36)
+    display_name: str = Field(min_length=1, max_length=200)
+    employee_number: str | None = Field(default=None, max_length=80)
+    designation: str | None = Field(default=None, max_length=150)
+    department_id: str | None = Field(default=None, max_length=36)
+
+    @field_validator("account_id", "display_name", "employee_number", "designation", "department_id")
+    @classmethod
+    def trim_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be blank")
+        return value
 
 
 class FacultyUpdate(BaseModel):
@@ -79,6 +101,95 @@ async def list_faculty(
     )).all()
     return {"items": [_faculty_payload(profile, person) for profile, person in rows],
             "limit": limit, "offset": offset}
+
+
+
+@router.post("", status_code=201)
+async def create_faculty(
+    payload: FacultyCreate,
+    account: CurrentAccount,
+    db: DbSession,
+    institution_id: str = Query(min_length=1, max_length=36),
+) -> dict:
+    await _tenant_admin(db, account, institution_id)
+    person = await db.get(Account, payload.account_id)
+    if person is None or not person.is_active:
+        raise HTTPException(status_code=404, detail="Active account not found")
+    roles = {role.upper() for role in await IdentityService(db).roles_for(str(person.id))}
+    if "FACULTY" not in roles:
+        raise HTTPException(status_code=422, detail="Account must have the FACULTY role")
+    existing_membership = await db.scalar(
+        select(InstitutionMembership.account_id).where(
+            InstitutionMembership.institution_id == institution_id,
+            InstitutionMembership.account_id == person.id,
+            InstitutionMembership.status == "ACTIVE",
+        )
+    )
+    if existing_membership is not None:
+        raise HTTPException(status_code=409, detail="Account is already an active institution member")
+    if payload.department_id is not None:
+        department = await db.scalar(
+            select(Department.id).join(School, School.id == Department.school_id).where(
+                Department.id == payload.department_id,
+                School.institution_id == institution_id,
+            )
+        )
+        if department is None:
+            raise HTTPException(status_code=422, detail="Department does not belong to this institution")
+    existing_profile = await db.scalar(
+        select(FacultyProfile).where(FacultyProfile.account_id == person.id)
+    )
+    if existing_profile is not None:
+        raise HTTPException(status_code=409, detail="Account already has a faculty profile")
+    profile = FacultyProfile(
+        account_id=person.id,
+        display_name=payload.display_name,
+        employee_number=payload.employee_number,
+        designation=payload.designation,
+        department_id=payload.department_id,
+        employment_status="active",
+    )
+    membership = InstitutionMembership(
+        institution_id=institution_id,
+        account_id=person.id,
+        role="FACULTY",
+        status="ACTIVE",
+    )
+    db.add_all([profile, membership])
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Faculty member conflicts with an existing record") from None
+    await db.refresh(profile)
+    return _faculty_payload(profile, person)
+
+
+@router.delete("/{faculty_id}", status_code=204)
+async def deactivate_faculty(
+    faculty_id: int,
+    account: CurrentAccount,
+    db: DbSession,
+    institution_id: str = Query(min_length=1, max_length=36),
+) -> None:
+    await _tenant_admin(db, account, institution_id)
+    membership = await db.scalar(
+        select(InstitutionMembership)
+        .join(FacultyProfile, FacultyProfile.account_id == InstitutionMembership.account_id)
+        .where(
+            FacultyProfile.id == faculty_id,
+            InstitutionMembership.institution_id == institution_id,
+            InstitutionMembership.role == "FACULTY",
+            InstitutionMembership.status == "ACTIVE",
+        )
+    )
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Faculty member not found in this institution")
+    profile = await db.scalar(select(FacultyProfile).where(FacultyProfile.id == faculty_id))
+    membership.status = "INACTIVE"
+    if profile is not None:
+        profile.employment_status = "inactive"
+    await db.commit()
 
 
 @router.patch("/{faculty_id}")
