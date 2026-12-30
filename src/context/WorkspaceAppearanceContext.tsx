@@ -31,14 +31,6 @@ export const DEFAULT_WORKSPACE_APPEARANCE: WorkspaceAppearance = {
 };
 
 const STORAGE_KEY = "kairos.workspace-appearance.v1";
-const accentTokens: Record<WorkspaceAccent, { primary: string; soft: string; border: string; contrast: string }> = {
-  emerald: { primary: "#047857", soft: "rgba(16,185,129,.13)", border: "rgba(5,150,105,.38)", contrast: "#FFFFFF" },
-  cobalt: { primary: "#2563EB", soft: "rgba(59,130,246,.13)", border: "rgba(37,99,235,.38)", contrast: "#FFFFFF" },
-  amber: { primary: "#B45309", soft: "rgba(245,158,11,.15)", border: "rgba(217,119,6,.4)", contrast: "#FFFFFF" },
-  violet: { primary: "#7C3AED", soft: "rgba(139,92,246,.14)", border: "rgba(124,58,237,.38)", contrast: "#FFFFFF" },
-  coral: { primary: "#E11D48", soft: "rgba(244,63,94,.13)", border: "rgba(225,29,72,.38)", contrast: "#FFFFFF" },
-};
-
 export function readWorkspaceAppearance(): WorkspaceAppearance {
   try {
     const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("kairos.preferences.cache");
