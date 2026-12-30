@@ -3,7 +3,6 @@ import {
   Activity,
   AlertCircle,
   Award,
-  Bell,
   BriefcaseBusiness,
   CalendarClock,
   CheckCircle2,
@@ -12,7 +11,6 @@ import {
   FileText,
   GraduationCap,
   RefreshCw,
-  Search,
   Target,
   TrendingUp,
   Users,
@@ -128,17 +126,6 @@ function safeDate(value?: string | null) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getInitials(name?: string) {
-  return (
-    name
-      ?.trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "ST"
-  );
-}
 
 function monthSeries(rows: WorkLog[]) {
   const now = new Date();
@@ -404,7 +391,6 @@ export default function RoleKpiDashboard({
   const [previewPerformance, setPreviewPerformance] = useState(false);
   const [previewActivity, setPreviewActivity] = useState(false);
 
-  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     if (!account) return;
@@ -665,20 +651,6 @@ export default function RoleKpiDashboard({
           },
         ];
 
-  const searchableItems = [
-    { label: "Profile", href: "/student/profile" },
-    { label: "Applications", href: "/student/applications" },
-    { label: "Internships", href: "/internships/during" },
-    { label: "Performance", href: "/student/performance" },
-    { label: "Faculty progress", href: "/faculty/progress" },
-  ];
-
-  const searchResults = search.trim()
-    ? searchableItems.filter((item) =>
-        item.label.toLowerCase().includes(search.toLowerCase()),
-      )
-    : [];
-
   const unavailable = failures.length > 0;
 
   return (
@@ -712,53 +684,7 @@ export default function RoleKpiDashboard({
               </p>
             </div>
 
-            {/* Non-wrapping action bar */}
 
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="relative hidden sm:block">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search workspace"
-                  aria-label="Search workspace"
-                  className="h-10 w-52 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {searchResults.length > 0 && (
-                  <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                    {searchResults.map((item) => (
-                      <Link
-                        key={item.href}
-                        to={item.href}
-                        onClick={() => setSearch("")}
-                        className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-              >
-                <Bell size={17} />
-              </button>
-
-              <div
-                title={account?.full_name || "Account"}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white"
-              >
-                {getInitials(account?.full_name)}
-              </div>
-            </div>
           </div>
 
           {/* Compact connection state */}
