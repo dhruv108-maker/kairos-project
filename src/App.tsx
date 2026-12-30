@@ -6,7 +6,6 @@ import UserPreferencesBootstrap from './context/preferences/UserPreferencesBoots
 function App() {
   return (
     <>
-      <UserPreferencesBootstrap />
       <RouterProvider router={router} />
     </>
   );
