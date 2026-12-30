@@ -4,7 +4,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, func
-from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, require_role
+from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, account_roles
 from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School, Programme
 from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
@@ -15,6 +15,10 @@ from app.modules.audit.service import AuditService
 router=APIRouter(prefix="/faculty",tags=["faculty-supervision"])
 def guard(t):
  if t.role not in {"FACULTY","FACULTY_MENTOR"} and not t.is_platform_admin: raise HTTPException(403,"Faculty mentor access required")
+async def require_faculty_supervision_role(db, account):
+ roles = {role.upper() for role in await account_roles(db, str(account.id))}
+ if not roles.intersection({"FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"}):
+  raise HTTPException(status_code=403, detail="Faculty supervision access required")
 async def faculty(db,a,t):
  guard(t); p=await db.scalar(select(FacultyProfile).join(InstitutionMembership,InstitutionMembership.account_id==FacultyProfile.account_id).where(FacultyProfile.account_id==a.id,InstitutionMembership.institution_id==t.institution_id,InstitutionMembership.role=="FACULTY",InstitutionMembership.status=="ACTIVE"))
  if p is None: raise HTTPException(403,"Active faculty membership required")
@@ -34,7 +38,7 @@ async def summary(db,s,p,a,tid):
  return {"id":s.id,"student_profile_id":p.id,"student_number":s.student_number,"name":a.full_name,"email":a.email,"department":await db.scalar(select(Department.name).where(Department.id==p.department_id)) if p.department_id else None,"programme":await db.scalar(select(Programme.name).where(Programme.id==p.programme_id)) if p.programme_id else None,"internship_status":"active" if ps else "none","participations":[{"id":x.id,"title":x.title,"status":x.status,"starts_on":x.starts_on.isoformat(),"ends_on":x.ends_on.isoformat()} for x in ps],"industry_mentor_name":mentor,"log_completion_rate":round(done*100/total,1) if total else 0,"pending_weekly_feedback_count":pending}
 @router.get("/dashboard")
 async def dashboard(account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
- await require_role(db, account, "FACULTY_MENTOR")
+ await require_faculty_supervision_role(db, account)
  f=await faculty(db,account,tenant); rows=(await db.execute(select(Student,StudentProfile,Account).join(FacultyStudentMentorship,FacultyStudentMentorship.student_id==Student.id).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.faculty_id==f.id,FacultyStudentMentorship.is_active.is_(True),School.institution_id==tenant.institution_id))).all(); items=[await summary(db,*r,tenant.institution_id) for r in rows]; pending=sum(x["pending_weekly_feedback_count"] for x in items)
  actions=[{"type":"weekly_review","student_id":x["id"],"student_name":x["name"],"count":x["pending_weekly_feedback_count"],"priority":"high"} for x in items if x["pending_weekly_feedback_count"]]
  return {"faculty":{"id":f.id,"name":f.display_name or account.full_name,"department":await db.scalar(select(Department.name).where(Department.id==f.department_id)) if f.department_id else None,"designation":f.designation},"kpis":{"active_mentees":len(items),"active_internships":sum(len(x["participations"]) for x in items),"pending_weekly_reviews":pending,"reports_ready_for_review":0,"latest_griffin_average":None},"needs_faculty_action":actions,"mentees":items}
