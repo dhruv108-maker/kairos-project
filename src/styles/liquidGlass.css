@@ -143,3 +143,14 @@
     linear-gradient(115deg, rgba(220,245,239,.24), rgba(248,250,252,.12) 48%, rgba(245,236,205,.22)),
     rgba(15,23,42,.025);
 }
+
+
+/* Make the landscape photograph visibly read through the glass workspace. */
+.kairos-landscape-image {
+  opacity: .92 !important;
+  filter: blur(7px) saturate(1.2) brightness(.88) !important;
+  transform: scale(1.04);
+}
+.kairos-landscape-scrim {
+  background: linear-gradient(135deg, rgba(225,246,237,.10), rgba(255,255,255,.04) 48%, rgba(39,67,43,.10)) !important;
+}
