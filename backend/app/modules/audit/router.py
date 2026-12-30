@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query
-from app.api.dependencies import CurrentAccount, DbSession
+from app.api.dependencies import CurrentAccount, DbSession, require_tenant_permission
 from app.modules.audit.service import AuditAccessError, AuditService
 
 router = APIRouter(prefix="/institutions/{institution_id}/audit-events", tags=["audit"])
@@ -13,6 +13,7 @@ async def list_audit_events(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
+    await require_tenant_permission(db, account, institution_id, "INSTITUTE_ADMIN")
     try:
         items = await AuditService(db).list_for_institution(institution_id, account.id, limit, offset, action, entity_type)
     except AuditAccessError as exc:
