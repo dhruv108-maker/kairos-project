@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("all role views expose five KPI cards and the typed KPI contract", async () => {
   const [dashboard, contracts] = await Promise.all([
     read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
-    read("../src/__tests__/rbacAndDashboards.test.tsx"),
+    read("../src/__tests__/rbacAndDashboards.test.ts"),
   ]);
   const labels = [
     "PROFILE READINESS", "ACTIVE APPLICATIONS", "LOGGED HOURS", "WEEKLY REVIEWS", "GRIFFIN SCORE",
@@ -120,4 +120,26 @@ test("faculty API dashboard uses the authenticated faculty-only gate", async () 
   assert.match(api, /roles\.intersection\(\{"FACULTY", "FACULTY_MENTOR"\}\)/);
   assert.match(api, /@router\.get\("\/dashboard"\)/);
   assert.match(api, /await require_faculty_supervision_role\(db, account\)/);
+});
+
+test("student external applications are student-only and mentor view is read-only", async () => {
+  const [page, router, sidebar, facultyPage, studentApi, facultyApi] = await Promise.all([
+    read("../src/views/student/ExternalApplicationsPage.tsx"),
+    read("../src/routes/Router.tsx"),
+    read("../src/components/Sidebar.tsx"),
+    read("../src/views/faculty/FacultyMenteeWorkspacePage.tsx"),
+    read("../backend/app/api/student_external_applications.py"),
+    read("../backend/app/api/faculty_dashboard.py"),
+  ]);
+  assert.match(router, /path: '\/student\/external-applications'.*allowed=\{\["STUDENT"\]\}/);
+  assert.match(sidebar, /External Applications",to:"\/student\/external-applications".*allowedRoles:student/);
+  assert.match(page, /\/student\/external-applications\/reminders\/upcoming/);
+  assert.match(page, /snooze_days:days/);
+  assert.match(page, /is_completed:!item\.is_completed/);
+  assert.match(facultyPage, /Read-Only Mentor View/);
+  assert.match(facultyPage, /\/faculty\/mentees\/\$\{studentId\}\/external-applications/);
+  assert.match(studentApi, /School\.institution_id == institution_id/);
+  assert.match(facultyApi, /Not assigned to this student/);
+  assert.match(facultyApi, /FacultyStudentMentorship\.is_active\.is_\(True\)/);
+  assert.match(facultyApi, /return \{"student_id": student_id, "items": items, "read_only": True\}/);
 });
