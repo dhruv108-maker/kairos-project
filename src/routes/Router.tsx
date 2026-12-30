@@ -23,7 +23,9 @@ const JobsLayoutSwitch = () => <FullLayout allowAnonymous />;
 
 // dashboards
 const ModernDashboard = Loadable(lazy(() => import('../pages/Overview')));
-const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));\nconst FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));\nconst FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
+const FacultyProgressPage = Loadable(lazy(() => import('../views/faculty/FacultyProgressPage')));
+const FacultyDashboardPage = Loadable(lazy(() => import('../views/faculty/FacultyDashboardPage')));
+const FacultyMenteeWorkspacePage = Loadable(lazy(() => import('../views/faculty/FacultyMenteeWorkspacePage')));
 const BlindAssessmentPage = Loadable(lazy(() => import('../views/faculty/BlindAssessmentPage')));
 const InstitutionDashboard = Loadable(lazy(() => import('../views/institution/InstitutionDashboard')));
 const Error = Loadable(lazy(() => import('../views/auth/error')));
@@ -78,7 +80,9 @@ const Router = [
       { path: '/', element: <ModernDashboard /> },
       { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
-      { path: '/faculty/progress', element: <FacultyProgressPage /> },\n      { path: '/faculty/dashboard', element: <FacultyDashboardPage /> },\n      { path: '/faculty/mentees/:studentId', element: <FacultyMenteeWorkspacePage /> },
+      { path: '/faculty/progress', element: <FacultyProgressPage /> },
+      { path: '/faculty/dashboard', element: <FacultyDashboardPage /> },
+      { path: '/faculty/mentees/:studentId', element: <FacultyMenteeWorkspacePage /> },
       { path: '/faculty/mentorship', element: <FacultyMentorshipPage /> },
       { path: '/internships/hub', element: <InternshipHubPage /> },
       { path: '/internships/feedback', element: <ParticipationFeedbackWorkspace /> },
