@@ -428,3 +428,13 @@ body { font-size: 15px; }
   .kairos-toast { animation: none !important; }
   .liquid-glass-card, .liquid-glass-shell { transition: none !important; }
 }
+
+
+/* Keep the photographic landscape visible beneath the dashboard glass. */
+.kairos-landscape-image {
+  opacity: .92 !important;
+  filter: blur(7px) saturate(1.2) brightness(.88) !important;
+}
+.kairos-landscape-scrim {
+  background: linear-gradient(135deg, rgba(225,246,237,.10), rgba(255,255,255,.04) 48%, rgba(39,67,43,.10)) !important;
+}
