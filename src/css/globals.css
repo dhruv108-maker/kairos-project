@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./pages/app.css";
+@import "../styles/liquidGlass.css";
 @import "./styles/style-lyra.css";
 
 @utility no-scrollbar {
