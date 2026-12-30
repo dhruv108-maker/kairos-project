@@ -4,6 +4,7 @@ import { lazy, type ReactNode } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router';
 import Loadable from '../layouts/full/shared/loadable/Loadable';
 import RequireAuth from '@/components/auth/RequireAuth';
+import { RoleGuard } from "@/components/auth/RoleGuard";
 import { useAuth } from "@/context/auth/AuthContext";
 
 /* ***Layouts**** */
@@ -16,6 +17,10 @@ function RequireGriffinRole({ children, allowed }: { children: ReactNode; allowe
   if (!account) return <Navigate to="/auth/auth2/login" replace />;
   if (!account.roles.some((role) => allowed.includes(role.toUpperCase()))) return <Navigate to="/" replace />;
   return <>{children}</>;
+}
+
+function RoleGuardBoundary({ children, allowed }: { children: ReactNode; allowed: string[] }) {
+  return <RoleGuard allowed={allowed}>{children}</RoleGuard>;
 }
 
 // Job discovery stays public, but it uses the same sidebar shell for every visitor.
@@ -80,14 +85,14 @@ const Router = [
       { path: '/', element: <ModernDashboard /> },
       { path: '/overview', element: <ModernDashboard /> },
       { path: '/dashboards/modern', element: <ModernDashboard /> },
-      { path: '/faculty/progress', element: <FacultyProgressPage /> },
-      { path: '/faculty/dashboard', element: <FacultyDashboardPage /> },
-      { path: '/faculty/mentees/:studentId', element: <FacultyMenteeWorkspacePage /> },
-      { path: '/faculty/mentorship', element: <FacultyMentorshipPage /> },
+      { path: '/faculty/progress', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><FacultyProgressPage /></RoleGuardBoundary> },
+      { path: '/faculty/dashboard', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><FacultyDashboardPage /></RoleGuardBoundary> },
+      { path: '/faculty/mentees/:studentId', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><FacultyMenteeWorkspacePage /></RoleGuardBoundary> },
+      { path: '/faculty/mentorship', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><FacultyMentorshipPage /></RoleGuardBoundary> },
       { path: '/internships/hub', element: <InternshipHubPage /> },
       { path: '/internships/feedback', element: <ParticipationFeedbackWorkspace /> },
-      { path: '/faculty/blind-assessments', element: <BlindAssessmentPage /> },
-      { path: '/institution/dashboard', element: <InstitutionDashboard /> },
+      { path: '/faculty/blind-assessments', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><BlindAssessmentPage /></RoleGuardBoundary> },
+      { path: '/institution/dashboard', element: <RoleGuardBoundary allowed={["INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><InstitutionDashboard /></RoleGuardBoundary> },
       { path: '/apps/blog/post', element: <Blog /> },
       { path: '/apps/blog/detail/:id', element: <BlogDetail /> },
       { path: '/apps/blog/create', element: <BlogAdd /> },
@@ -102,16 +107,16 @@ const Router = [
       { path: '/settings', element: <SettingsPage /> },
       { path: '/griffin', element: <RequireGriffinRole allowed={["ADMIN", "PLATFORM_ADMIN"]}><GriffinWorkspace /></RequireGriffinRole> },
       { path: '/griffin/core', element: <RequireGriffinRole allowed={["STUDENT", "FACULTY", "INSTITUTION_ADMIN", "ADMIN", "PLATFORM_ADMIN"]}><GriffinCoreWorkspace /></RequireGriffinRole> },
-      { path: '/student/profile', element: <StudentProfilePage /> },
+      { path: '/student/profile', element: <RoleGuardBoundary allowed={["STUDENT"]}><StudentProfilePage /></RoleGuardBoundary> },
       { path: '/aadhaar-verification', element: <Navigate to="/student/profile#identity" replace /> },
       { path: '/academic-data', element: <Navigate to="/pages/tables" replace /> },
       { path: '/notes', element: <Navigate to="/apps/notes" replace /> },
       { path: '/support', element: <Navigate to="/apps/tickets" replace /> },
       { path: '/blog', element: <Navigate to="/apps/blog/post" replace /> },
       { path: '/internships', element: <Navigate to="/internships/during" replace /> },
-      { path: '/student/applications', element: <ApplicationTrackerPage /> },
-      { path: '/faculty/applications', element: <ApplicationTrackerPage /> },
-      { path: '/student/performance', element: <StudentPerformancePage /> },
+      { path: '/student/applications', element: <RoleGuardBoundary allowed={["STUDENT"]}><ApplicationTrackerPage /></RoleGuardBoundary> },
+      { path: '/faculty/applications', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"]}><ApplicationTrackerPage /></RoleGuardBoundary> },
+      { path: '/student/performance', element: <RoleGuardBoundary allowed={["STUDENT"]}><StudentPerformancePage /></RoleGuardBoundary> },
       { path: '/internships/during', element: <DuringInternshipPage /> },
       { path: '/icons/iconify', element: <SolarIcon /> },
       { path: '*', element: <Navigate to="/auth/404" /> },
