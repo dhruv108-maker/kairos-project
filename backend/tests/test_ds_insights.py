@@ -4,7 +4,8 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from fastapi import HTTPException
-from sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.models import (
     Account, AccountRole, Base, Department, FacultyProfile, Institution,
@@ -83,7 +84,10 @@ async def ds_env():
         ])
         await db.flush()
 
-        profile_a = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == "ds-student-a"))\n        assert profile_a is not None\n        profile_a_id = profile_a.id\n        provider = InternshipProvider(id="ds-provider", institution_id="ds-inst-a", company_name="Research Systems")
+        profile_a = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == "ds-student-a"))
+        assert profile_a is not None
+        profile_a_id = profile_a.id
+        provider = InternshipProvider(id="ds-provider", institution_id="ds-inst-a", company_name="Research Systems")
         opportunity = InternshipOpportunity(
             id="ds-opportunity", institution_id="ds-inst-a", provider_id="ds-provider",
             title="Research Internship", description="Research", location="Remote",
