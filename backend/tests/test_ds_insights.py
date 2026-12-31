@@ -217,6 +217,10 @@ async def test_student_ds_insights_are_tenant_scoped_and_deterministic(ds_env):
     assert result["griffin"]["version_delta"] == 6.0
     assert result["griffin"]["lowest_dimension"] == {"dimension": "Evidence", "score": 48.0}
     assert result["hours_pace"]["available"] is False
+    assert result["weekly_work_and_quality"]["items"][0]["hours_logged"] == 0
+    assert result["weekly_work_and_quality"]["weekly_target_available"] is False
+    assert result["overall_performance_index"]["score"] is None
+    assert result["quality_dimensions"][0]["dimension"] == "Work Consistency"
     with pytest.raises(HTTPException) as denied:
         await student_ds_insights(
             await db.get(Account, "ds-faculty"), db,
@@ -233,6 +237,10 @@ async def test_faculty_ds_insights_only_include_active_assigned_mentees_and_dete
         TenantContext("ds-inst-a", "ds-faculty", "FACULTY_MENTOR"),
     )
     assert result["cohort_size"] == 1
+    assert result["cohort_health_summary"]["total_active_mentees"] == 1
+    assert len(result["mentee_detailed_matrix"]) == 1
+    assert result["mentee_detailed_matrix"][0]["student_id"] == 9101
+    assert isinstance(result["weekly_cohort_progress"], list)
     mentee = result["risk_matrix"][0]
     assert mentee["student_id"] == 9101
     assert mentee["risk_score"] > 0
