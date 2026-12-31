@@ -1,0 +1,95 @@
+.gradient-animation {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 32rem;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(226, 239, 255, .88), transparent 68%),
+    #f7faff;
+}
+
+.gradient-animation__orb {
+  position: absolute;
+  display: block;
+  width: min(66vw, 58rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  filter: blur(clamp(48px, 8vw, 120px));
+  opacity: .7;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.gradient-animation__orb--blue {
+  top: 2%;
+  left: 16%;
+  background: radial-gradient(circle, rgba(96, 165, 250, .56), rgba(96, 165, 250, 0) 68%);
+  animation: gradient-orb-blue 24s ease-in-out infinite alternate;
+}
+
+.gradient-animation__orb--violet {
+  top: 4%;
+  right: 10%;
+  background: radial-gradient(circle, rgba(167, 139, 250, .42), rgba(167, 139, 250, 0) 68%);
+  animation: gradient-orb-violet 30s ease-in-out infinite alternate;
+}
+
+.gradient-animation__orb--cyan {
+  bottom: -42%;
+  left: 28%;
+  width: min(58vw, 50rem);
+  background: radial-gradient(circle, rgba(103, 232, 249, .34), rgba(103, 232, 249, 0) 68%);
+  animation: gradient-orb-cyan 28s ease-in-out infinite alternate;
+}
+
+.gradient-animation__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(247, 250, 255, .52));
+}
+
+@keyframes gradient-orb-blue {
+  from { transform: translate3d(-5%, -3%, 0) scale(.92); }
+  to { transform: translate3d(10%, 8%, 0) scale(1.12); }
+}
+
+@keyframes gradient-orb-violet {
+  from { transform: translate3d(5%, -4%, 0) scale(1.08); }
+  to { transform: translate3d(-12%, 9%, 0) scale(.9); }
+}
+
+@keyframes gradient-orb-cyan {
+  from { transform: translate3d(-7%, 4%, 0) scale(.9); }
+  to { transform: translate3d(8%, -8%, 0) scale(1.14); }
+}
+
+html[data-theme="dark"] .gradient-animation {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(30, 58, 110, .48), transparent 70%),
+    #0b1220;
+}
+
+html[data-theme="dark"] .gradient-animation__orb--blue {
+  background: radial-gradient(circle, rgba(59, 130, 246, .42), rgba(59, 130, 246, 0) 68%);
+}
+
+html[data-theme="dark"] .gradient-animation__orb--violet {
+  background: radial-gradient(circle, rgba(139, 92, 246, .34), rgba(139, 92, 246, 0) 68%);
+}
+
+html[data-theme="dark"] .gradient-animation__orb--cyan {
+  background: radial-gradient(circle, rgba(34, 211, 238, .22), rgba(34, 211, 238, 0) 68%);
+}
+
+html[data-theme="dark"] .gradient-animation__veil {
+  background: linear-gradient(180deg, rgba(11, 18, 32, .06), rgba(11, 18, 32, .4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-animation__orb {
+    animation: none;
+    will-change: auto;
+  }
+}
