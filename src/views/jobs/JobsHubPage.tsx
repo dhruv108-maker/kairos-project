@@ -196,7 +196,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
     catch { return false; }
   })();
   return (
-    <div className="rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
+    <div className="flex h-full min-h-full flex-col rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
       <header className="flex items-start gap-3">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
