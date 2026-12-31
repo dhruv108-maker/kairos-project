@@ -81,7 +81,7 @@ export const facultyDemoData: {
   reports:[{id:"fr-01",status:"SUBMITTED",created_at:"2026-12-05T10:00:00Z"},{id:"fr-02",status:"SUBMITTED",created_at:"2026-12-12T10:00:00Z"},{id:"fr-03",status:"REVIEWED",created_at:"2026-12-18T10:00:00Z"},{id:"fr-04",status:"SUBMITTED",created_at:"2026-12-24T10:00:00Z"}],
   logs:Array.from({length:22},(_,index)=>({id:"faculty-log-"+index,status:index%5===0?"REVIEWED":"SUBMITTED",work_date:new Date(2026,11,1+index).toISOString().slice(0,10)})),
   feedback:[
-    ...mentees.map((item,index)=>({id:"self-"+item.id,student_id:item.id,reviewer_type:"student_self",status:"SUBMITTED",created_at:"2026-12-10T10:00:00Z"})),
+    ...mentees.map((item)=>({id:"self-"+item.id,student_id:item.id,reviewer_type:"student_self",status:"SUBMITTED",created_at:"2026-12-10T10:00:00Z"})),
     ...mentees.slice(0,4).map(item=>({id:"faculty-"+item.id,student_id:item.id,reviewer_type:"faculty_mentor",status:"SUBMITTED",created_at:"2026-12-12T10:00:00Z"})),
     ...mentees.slice(0,5).map(item=>({id:"industry-"+item.id,student_id:item.id,reviewer_type:"industry_mentor",status:"SUBMITTED",created_at:"2026-12-13T10:00:00Z"}))
   ],
