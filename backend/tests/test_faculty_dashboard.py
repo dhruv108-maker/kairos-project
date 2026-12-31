@@ -50,12 +50,19 @@ def test_supervision_endpoints_enforce_a_global_role_boundary():
         assert "require_faculty_supervision_role" in names or "require_role" in names
 
 
-def test_faculty_profile_routes_keep_their_role_boundary():
+def test_faculty_profile_routes_keep_their_active_tenant_role_boundary():
+    import inspect
+    from app.api.faculty import require_active_faculty
+
     faculty_paths = {"/faculty/me", "/faculty/me/affiliations", "/faculty/me/placements"}
     routes = {route.path: route for route in faculty_profile_router.routes}
     assert faculty_paths <= routes.keys()
     for path in faculty_paths:
-        assert "require_role" in routes[path].endpoint.__code__.co_names
+        assert "require_active_faculty" in routes[path].endpoint.__code__.co_names
+        assert "tenant" in routes[path].endpoint.__code__.co_varnames
+    source = inspect.getsource(require_active_faculty)
+    assert 'InstitutionMembership.status == "ACTIVE"' in source
+    assert "InstitutionMembership.institution_id == tenant.institution_id" in source
 
 
 def test_audit_listing_enforces_institute_admin_permission():

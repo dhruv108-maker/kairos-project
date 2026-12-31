@@ -22,7 +22,7 @@ try {
   const testModule = await import(pathToFileURL(output).href);
   const engine = await import(pathToFileURL(resolve("src/context/workspaceAppearanceEngine.js")).href);
   const passed = testModule.runSettingsAppearanceTests(engine.applyWorkspaceAppearance);
-  assert.equal(passed, 6);
+  assert.equal(passed, 7);
   console.log("Workspace appearance tests passed: " + passed + " live-preview cases and local persistence checks.");
 } finally {
   await rm(directory, { recursive: true, force: true });
