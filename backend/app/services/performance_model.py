@@ -894,16 +894,42 @@ async def compute_student_comprehensive_metrics(
     from app.models.academic import Department, Programme, School, Student, StudentProfile, Account
     from app.models.external_applications import StudentExternalApplication
     from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipProvider
-    from app.models.mentorship import FacultyStudentMentorship
     from app.models.portfolio import StudentPortfolioEntry, StudentResume
     from app.models.storage import StorageFile
     from app.models.naac import NaacStudentRecord
-    from sqlalchemy import or_
 
     engine = StudentPerformanceModel(db, institution_id)
-    base = await engine.compute_student_performance(
-        student_profile_id, visible_profile_ids=visible_profile_ids
-    )
+    students, raw_metrics, evidence_map = await engine._batch(visible_profile_ids)
+    selected_index = next((i for i, row in enumerate(students) if row["id"] == int(student_profile_id)), None)
+    if selected_index is None:
+        raise LookupError("Student not found in this institution")
+    selected_row = students[selected_index]
+    selected_metric = raw_metrics[selected_index]
+    cohort_avg = {key: round(mean(item[key] for item in raw_metrics), 1) if raw_metrics else 0.0 for key in PILLAR_WEIGHTS}
+    timeline_map, collective_trend = await engine._weekly_trends(students, raw_metrics)
+    report_progress = await engine._load_report_progress(int(student_profile_id))
+    tip_map = {
+        "Skills": "Verify demonstrated skills and link them to reviewed work.",
+        "Profile & Academics": "Complete profile fields and keep academic records current.",
+        "Internship Execution": "Submit work logs and weekly reviews on time.",
+        "Experience & Portfolio": "Add verifiable projects, certifications and NAAC evidence.",
+    }
+    weakest = selected_metric["weakest_pillar"]
+    base = {
+        "student_id": selected_row["canonical_student_id"],
+        "student_profile_id": int(student_profile_id),
+        "student_name": selected_row["name"],
+        "overall_performance_score": selected_metric["overall_performance_score"],
+        "tier": selected_metric["tier"],
+        "pillars": {key: selected_metric[key] for key in PILLAR_WEIGHTS},
+        "cohort_avg_pillars": cohort_avg,
+        "percentile_rank": _percentile([item["overall_performance_score"] for item in raw_metrics], selected_metric["overall_performance_score"]),
+        "weekly_performance_timeline": timeline_map.get(int(student_profile_id), []),
+        "report_versions": report_progress["report_versions"], "weekly_logs": report_progress["weekly_logs"],
+        "hours_completed": report_progress["hours_completed"], "weakest_pillar": weakest,
+        "actionable_boost_tip": tip_map[weakest], "data_coverage": selected_metric["data_coverage"],
+        "metrics": selected_metric["metrics"],
+    }
     record = (await db.execute(
         select(StudentProfile, Student, Account, Department, Programme)
         .join(Student, Student.id == StudentProfile.student_id)
@@ -951,6 +977,12 @@ async def compute_student_comprehensive_metrics(
         StudentExternalApplication.institution_id == institution_id,
     ).order_by(StudentExternalApplication.applied_date.desc(), StudentExternalApplication.created_at.desc()))).all()
     application_items = []
+    from app.models.internship import InternshipParticipation
+    participations = (await db.scalars(select(InternshipParticipation).where(
+        InternshipParticipation.student_id == profile.id,
+        InternshipParticipation.institution_id == institution_id,
+    ))).all()
+    experience_participation_count = len(participations)
     def status_bucket(value: str | None) -> str:
         status = (value or "").strip().upper()
         if status in {"SHORTLISTED", "UNDER_REVIEW", "UNDER REVIEW"}: return "Shortlisted"
@@ -989,7 +1021,7 @@ async def compute_student_comprehensive_metrics(
     ))).all()
     experience_breakdown = {
         "projects": projects_count, "certifications": certifications_count,
-        "internship_participations": int(base.get("metrics", {}).get("progressed_applications", 0)),
+        "internship_participations": experience_participation_count,
         "verified_naac_records": len(naac_records),
         "naac_criteria": sorted({item.naac_criterion for item in naac_records}),
     }
@@ -999,7 +1031,7 @@ async def compute_student_comprehensive_metrics(
     threshold = {1: 45, 2: 65, 3: 85, 4: 100}[level_num]
     xp_points = int(round(
         min(1000, len(projects) * 40 + len(certifications) * 25
-            + experience_breakdown["internship_participations"] * 60
+            + experience_participation_count * 60
             + len(naac_records) * 30 + sum(1 for item in application_items if item["status"] != "Applied") * 10
             + float(base.get("metrics", {}).get("logged_hours", 0) or 0) * 2)
     ))
@@ -1022,7 +1054,7 @@ async def compute_student_comprehensive_metrics(
         "bio": profile.bio,
         "profile_completeness_pct": int(profile.profile_completeness_pct or 0),
     }
-    benchmark = await compute_collective_performance(db, institution_id, names_visible=False)
+    benchmark = [{"week": item["week"], "avg_overall": item["avg_overall"], "avg_internship": item["avg_internship"], "avg_experience": item["avg_experience"]} for item in collective_trend]
     timeline = base.get("weekly_performance_timeline", [])
     return {
         **base,
@@ -1036,6 +1068,6 @@ async def compute_student_comprehensive_metrics(
         "all_applications": application_items,
         "application_status_counts": status_counts,
         "weekly_performance_series": timeline,
-        "cohort_avg_series": benchmark.get("collective_weekly_trend", []),
+        "cohort_avg_series": benchmark,
         "cohort_avg_pillars": base.get("cohort_avg_pillars", {}),
     }
