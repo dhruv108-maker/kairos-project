@@ -86,7 +86,7 @@ def main() -> None:
                     students_query = students_query.where(Account.email == args.email.strip().lower())
                 students = session.execute(students_query).all()
                 if args.email and not students:
-                    raise SystemExit("No student account found for the requested email in institution " + institution.id + ".")
+                    continue
                 for student_id, current_semester in students:
                     student_count += 1
                     first_semester = max(1, int(current_semester or 1) - 6)
@@ -116,6 +116,8 @@ def main() -> None:
                             recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
                         ))
                         inserted += 1
+            if args.email and student_count == 0:
+                raise SystemExit("No student account with a student profile was found for " + args.email + ".")
     finally:
         engine.dispose()
 
