@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.naac import StudentSemesterPerformance, NaacStudentRecord, NaacSssResponse, NaacFacultyActivity
 from app.models.auth_session import AuthSession
 from app.models.identity_verification import IdentityVerification
 from app.models.identity_details import IdentityDetails
