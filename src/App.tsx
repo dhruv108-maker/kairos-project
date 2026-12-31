@@ -2,6 +2,7 @@ import { RouterProvider } from 'react-router';
 import router from './routes/Router';
 import Aurora from './components/Aurora';
 import './css/globals.css';
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 function App() {
   return (
@@ -10,7 +11,7 @@ function App() {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 min-h-screen overflow-hidden">
         <Aurora
           className="h-full w-full"
-          colorStops={["#5227FF", "#7cff67", "#5227FF"]}
+          colorStops={["#f6c8aa", "#ffb187", "#896bff"]}
           amplitude={1}
           blend={0.5}
           height={0.45}
