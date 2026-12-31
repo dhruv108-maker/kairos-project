@@ -893,9 +893,9 @@ async def compute_student_comprehensive_metrics(
 ) -> dict[str, Any]:
     from app.models.academic import Department, Programme, School, Student, StudentProfile, Account
     from app.models.external_applications import StudentExternalApplication
-    from app.models.mentorship import FacultyStudentMentorship
     from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipProvider
     from app.models.portfolio import StudentPortfolioEntry, StudentResume
+    from app.models.faculty_tools import StudentRepositoryItem
     from app.models.storage import StorageFile
     from app.models.naac import NaacStudentRecord
 
@@ -952,18 +952,24 @@ async def compute_student_comprehensive_metrics(
     portfolio_rows = (await db.scalars(select(StudentPortfolioEntry).where(
         StudentPortfolioEntry.student_profile_id == profile.id
     ))).all()
+    repository_rows = (await db.scalars(select(StudentRepositoryItem).where(
+        StudentRepositoryItem.institution_id == institution_id,
+        StudentRepositoryItem.student_id == student.id,
+    ))).all()
     projects_count = max(len(projects), sum(1 for item in portfolio_rows if item.kind == "project"))
     certifications_count = max(len(certifications), sum(1 for item in portfolio_rows if item.kind == "certification"))
     resume_rows = (await db.execute(
         select(StorageFile.sha256_hash).join(StudentResume, StudentResume.storage_file_id == StorageFile.id)
         .where(StudentResume.student_profile_id == profile.id)
     )).all()
-    resume_verified = any(value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value) for (value,) in resume_rows)
-    from app.models.identity_verification import IdentityVerification
-    identity_verified = bool(account.identity_verified) or (await db.scalar(select(IdentityVerification.id).where(
-        IdentityVerification.account_id == profile.account_id,
-        IdentityVerification.status == "verified",
-    ).limit(1)) is not None)
+    repository_resume_verified = any(
+        item.folder_category == "resumes_cv" and item.sha256_hash
+        and len(item.sha256_hash) == 64
+        and all(ch in "0123456789abcdefABCDEF" for ch in item.sha256_hash)
+        for item in repository_rows
+    )
+    resume_verified = repository_resume_verified or any(value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value) for (value,) in resume_rows)
+    identity_verified = bool(account.identity_verified)
 
     kairos_rows = (await db.execute(
         select(InternshipApplication, InternshipOpportunity, InternshipProvider)
@@ -1049,11 +1055,13 @@ async def compute_student_comprehensive_metrics(
         "projects_count": projects_count,
         "certifications_count": certifications_count,
         "resume_verified": resume_verified,
+        "resume_sha256": next((value for (value,) in resume_rows if value and len(value) == 64), None),
         "linkedin_url": profile.linkedin_url,
         "github_url": profile.github_url,
         "portfolio_url": profile.portfolio_url,
         "bio": profile.bio,
         "profile_completeness_pct": int(profile.profile_completeness_pct or 0),
+        "complete": bool(profile.is_profile_complete),
     }
     benchmark = [{"week": item["week"], "avg_overall": item["avg_overall"], "avg_internship": item["avg_internship"], "avg_experience": item["avg_experience"]} for item in collective_trend]
     timeline = base.get("weekly_performance_timeline", [])
@@ -1064,6 +1072,13 @@ async def compute_student_comprehensive_metrics(
                           "progress_pct": round(min(100, overall / threshold * 100), 1)},
         "experience_score": float(base.get("pillars", {}).get("experience_score", 0) or 0),
         "experience_breakdown": experience_breakdown,
+        "experience_evidence": {
+            "projects": projects_count,
+            "certifications": certifications_count,
+            "internship_participations": experience_participation_count,
+            "verified_naac_records": len(naac_records),
+            "repository_verified_items": sum(1 for item in repository_rows if item.is_verified_by_faculty),
+        },
         "learner_tier": learner_tier,
         "complete_profile": profile_bundle,
         "all_applications": application_items,
