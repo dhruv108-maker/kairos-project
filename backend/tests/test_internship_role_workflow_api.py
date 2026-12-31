@@ -194,7 +194,6 @@ async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(pe
         assert stored2 is not None and stored2.student_id == 102 and stored2.status == "SUBMITTED"
         assert str(stored1.hours_worked) == "1.50"
         assert str(stored2.hours_worked) == "1.50"
-        assert str(stored1.hours_worked) == "1.00"
         assert stored1.participation_id is None
         assert stored1.log_date is None
 
