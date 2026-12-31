@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, useParams } from "react-router";
 import {
-  ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, Building2,
+  ArrowLeft, ArrowUpRight, Award, Bookmark, BriefcaseBusiness, Building2,
   CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ExternalLink,
   MapPin, RefreshCw, Search, SlidersHorizontal, Users, X,
 } from "lucide-react";
@@ -13,6 +13,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 type JobSource = "all" | "kairos" | "hiringcafe";
+type Recommendation = { opportunity_id:string; title:string; company_name:string; location:string; workplace_mode:string; stipend_display:string; deadline_date:string|null; match_percentage:number; exact_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>; semantic_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>; missing_skills:string[]; match_reason_summary:string; match_breakdown:{required_skills:number;preferred_and_text:number;academic_and_career_fit:number;weights:Record<string,number>} };
+type RecommendationResponse = {top_recommendations:Recommendation[];student_skill_count:number;ontology_expansions_applied:number};
 type Company = { id?: string | null; name?: string | null; website?: string | null };
 type Opportunity = {
   id: string;
@@ -41,7 +43,7 @@ type Opportunity = {
   education_requirements?: string | null;
   public_application_url?: string | null;
   created_at?: string | null;
-  company?: Company | null;
+  company?: Company | null;\n  recommendation?: Recommendation;
 };
 type PageResult = { items: Opportunity[]; limit: number; offset: number; hasMore?: boolean };
 type Application = {
@@ -152,7 +154,7 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger
   const salary = salaryLabel(job);
   const skills = job.required_skills || [];
   const isInternship = opportunityKind(job).includes("internship");
-  const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;
+  const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;\n  const recommendation = job.recommendation;\n  const matchTone = !recommendation ? "" : recommendation.match_percentage >= 80 ? "bg-emerald-600/15 text-emerald-800" : recommendation.match_percentage >= 65 ? "bg-blue-600/15 text-blue-800" : "bg-amber-500/20 text-amber-900";
   return (
     <article className={`group flex min-h-[5.75rem] min-w-0 items-center justify-between gap-4 rounded-2xl border border-white/50 bg-white/[0.28] p-3.5 shadow-[0_8px_28px_rgba(15,23,42,0.05)] transition-[transform,opacity,border-color] duration-150 ease-out hover:border-white/70 ${selected ? "bg-white/[0.76] ring-2 ring-emerald-500/50" : ""}`} style={{ "--stagger": stagger } as CSSProperties}>
       <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-200">
@@ -240,6 +242,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
       {canApply && !externalUrl && !applied && !expired && <p className="mt-2 text-xs text-slate-500">Your application will be submitted to Kairos using the existing student application workflow.</p>}
       <div className="mt-5 space-y-5 border-t border-slate-900/10 pt-5 dark:border-white/10">
         <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">About the role</h3><p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-400">{job.description || job.summary || "The employer has not supplied a full description."}</p></section>
+        {job.recommendation && <section className="mt-4 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900">Why you match</h3><span className="rounded-full bg-emerald-700 px-2.5 py-1 text-xs font-bold tabular-nums text-white">{job.recommendation.match_percentage.toFixed(1)}% Match</span></div><p className="mt-2 text-xs text-slate-600">{job.recommendation.match_reason_summary}</p><div className="mt-3 grid grid-cols-3 gap-2">{Object.entries(job.recommendation.match_breakdown).filter(([key])=>key!=="weights").map(([key,value])=><div key={key} className="rounded-lg bg-white/70 p-2"><p className="text-[9px] uppercase text-slate-500">{key.replace(/_/g," ")}</p><p className="text-sm font-bold tabular-nums">{value}%</p></div>)}</div>{job.recommendation.exact_matched_skills.map(skill=><Badge key={skill.required} className="mr-1 mt-2 bg-emerald-700">{skill.required} ✓</Badge>)}{job.recommendation.semantic_matched_skills.map(skill=><Badge key={skill.required} variant="outline" className="mr-1 mt-2" title={`Matched via ${skill.matched_via}; semantic similarity ${Math.round(skill.similarity*100)}%`}>✦ {skill.matched_via} → {skill.required} {Math.round(skill.similarity*100)}%</Badge>)}{job.recommendation.missing_skills.length>0&&<p className="mt-3 text-xs text-amber-800">Skill gaps to build: {job.recommendation.missing_skills.join(", ")}</p>}</section>}
         {job.required_skills?.length ? <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Required skills</h3><div className="mt-2 flex flex-wrap gap-1.5">{job.required_skills.map((skill) => <Badge variant="secondary" key={skill}>{skill}</Badge>)}</div></section> : null}
         {job.preferred_skills?.length ? <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Preferred skills</h3><div className="mt-2 flex flex-wrap gap-1.5">{job.preferred_skills.map((skill) => <Badge variant="outline" key={skill}>{skill}</Badge>)}</div></section> : null}
         {job.education_requirements && <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Education requirements</h3><p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{job.education_requirements}</p></section>}
@@ -284,6 +287,11 @@ export default function JobsHubPage() {
   const [campusDrives, setCampusDrives] = useState<CampusDrive[]>([]);
   const [selectedCampusDrive, setSelectedCampusDrive] = useState<CampusDrive | null>(null);
   const [campusOpportunities, setCampusOpportunities] = useState<CampusOpportunity[]>([]);
+  const [recommended, setRecommended] = useState<Recommendation[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState("");
+  const [recommendedOnly, setRecommendedOnly] = useState(false);
+
   const navigate = useNavigate();
   const isStudent = Boolean(account?.roles?.some((role) => role.toUpperCase() === "STUDENT"));
   const isApplicationsPage = routeLocation.pathname === "/jobs/applications";
@@ -460,7 +468,7 @@ export default function JobsHubPage() {
 
   const selected = useMemo(
     () => result.items.find((job) => job.id === selectedId) || (deepLinkedJob?.id === selectedId ? deepLinkedJob : null),
-    [result.items, selectedId, deepLinkedJob],
+    [visibleJobs, selectedId, deepLinkedJob],
   );
 
   const apply = async (job: Opportunity) => {
@@ -633,7 +641,7 @@ export default function JobsHubPage() {
         <Button size="sm" variant={source === "kairos" ? "secondary" : "ghost"} className="h-8 rounded-full px-3" aria-pressed={source === "kairos"} onClick={() => { setSource("kairos"); setOffset(0); }}>Kairos</Button>
         <Button size="sm" variant={source === "hiringcafe" ? "secondary" : "ghost"} className="h-8 rounded-full px-3" aria-pressed={source === "hiringcafe"} onClick={() => { setSource("hiringcafe"); setOffset(0); }}>HiringCafe <Badge variant="outline" className="ml-1 px-1.5 py-0 text-[9px] text-slate-500">Unavailable</Badge></Button>
         <span className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
-        <span aria-current="page" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.74] px-3 text-xs font-semibold text-slate-900 shadow-sm"><Search className="size-3.5" /> Explore</span>
+        <Button size="sm" variant={recommendedOnly?"secondary":"ghost"} className="h-8 rounded-full px-3 text-xs" aria-pressed={recommendedOnly} onClick={()=>setRecommendedOnly(v=>!v)}><Award className="size-3.5"/> Recommended for you</Button><span aria-current="page" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.74] px-3 text-xs font-semibold text-slate-900 shadow-sm"><Search className="size-3.5" /> Explore</span>
         {isStudent && <Button size="sm" variant="ghost" className="h-8 rounded-full px-3 text-xs" onClick={() => navigate("/jobs/saved")}><Bookmark className="size-3.5" /> Saved{savedIds.size ? ` · ${savedIds.size}` : ""}</Button>}
         {isStudent && <Button size="sm" variant="ghost" className="h-8 rounded-full px-3 text-xs" onClick={() => navigate("/jobs/applications")}><CheckCircle2 className="size-3.5" /> Applications</Button>}
         {isStudent && <Button size="sm" variant="ghost" className="h-8 rounded-full px-3 text-xs" onClick={() => navigate("/jobs/campus")}><Users className="size-3.5" /> Campus</Button>}
@@ -651,7 +659,7 @@ export default function JobsHubPage() {
       <p className="text-xs text-muted-foreground">Native Kairos jobs, saved jobs, and application tracking continue to work independently.</p>
     </CardContent></Card> : <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
       <section className="apple-glass animate-fade-up h-full min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-white/70 bg-white/[0.58] p-4 pr-3 backdrop-blur-[14px] lg:col-span-6 xl:col-span-6" style={{"--stagger": 6} as CSSProperties}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">Open opportunities</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">{recommendedOnly?"Recommended for you · Top 5":"Open opportunities"}</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
 
         <div className="rounded-xl border border-white/50 bg-white/[0.28] p-3">
           <div className="mb-2 flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600"><SlidersHorizontal className="size-3.5" /> Filters</span>{(query || location || kind || mode || employmentType || postedWithinDays || sortBy !== "newest") && <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px] text-emerald-700" onClick={clearFilters}>Reset <X className="size-3" /></Button>}</div>
@@ -666,7 +674,7 @@ export default function JobsHubPage() {
 
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><div className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" /><div className="flex-1">{error}<div className="mt-3"><Button size="sm" variant="outline" onClick={() => void loadJobs()}>Try again</Button></div></div></div></div>}
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
-        {loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
+        {recommendedOnly && recommendationsError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{recommendationsError}</p>}\n        {recommendedOnly && recommendationsLoading ? <div aria-label="Loading recommendations" className="space-y-3">{[1,2,3].map(n=><div key={n} className="h-20 animate-pulse rounded-xl bg-slate-100"/>)}</div>\n        : recommendedOnly && recommendedJobs.length===0 ? <Card className="border-dashed"><CardContent className="p-6 text-center"><Award className="mx-auto size-8 text-slate-400"/><h3 className="mt-3 font-semibold">No recommendations yet</h3><p className="mt-1 text-sm text-muted-foreground">Add skills, projects or certifications to your student profile.</p></CardContent></Card>\n        : recommendedOnly ? <div className="flex flex-col gap-2.5">{recommendedJobs.map((job,index)=><OpportunityCard key={job.id} job={job} stagger={8+index} selected={job.id===selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={()=>setSelectedId(job.id)}/>)}</div>\n        : loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
           : <div className="flex flex-col gap-2.5 [content-visibility:auto] [contain-intrinsic-size:0_92px]">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">

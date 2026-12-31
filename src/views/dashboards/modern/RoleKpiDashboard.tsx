@@ -18,6 +18,8 @@ import StudentProfilePopupModal from "@/views/faculty/StudentProfilePopupModal";
 import { facultyDemoData, studentDemoData } from "@/data/dashboardDemoData";
 
 type Role = "student" | "faculty" | "admin";
+type JobRecommendation = {opportunity_id:string;title:string;company_name:string;location:string;workplace_mode:string;stipend_display:string;deadline_date:string|null;match_percentage:number;exact_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;semantic_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;missing_skills:string[];match_reason_summary:string};
+type JobRecommendationResponse = {top_recommendations:JobRecommendation[];student_skill_count:number;ontology_expansions_applied:number};
 type Row = {
   id: string | number;
   participation_id?: number;
@@ -166,6 +168,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [visible,setVisible]=useState({kpis:true,trends:true,pipeline:true,queue:true});
   const [kpiVisibility,setKpiVisibility]=useState<Record<string,boolean>>({});
   const [selectedMenteeId,setSelectedMenteeId]=useState<number|null>(null);
+  const [jobRecommendations,setJobRecommendations]=useState<JobRecommendation[]>([]);
+  const [jobRecommendationsLoading,setJobRecommendationsLoading]=useState(false);
+  const [jobRecommendationsError,setJobRecommendationsError]=useState("");
   
 
   const load=useCallback(async()=>{
@@ -236,6 +241,16 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     } finally {setBusy(false);setRefreshing(false);}
   },[account,isStudent,isFaculty]);
 
+  useEffect(()=>{
+    if(!isStudent || !account){setJobRecommendations([]);return;}
+    const controller=new AbortController();
+    setJobRecommendationsLoading(true);setJobRecommendationsError("");
+    apiRequest<JobRecommendationResponse>("/student/recommendations/jobs?limit=5",{signal:controller.signal})
+      .then(data=>{if(!controller.signal.aborted)setJobRecommendations(data.top_recommendations??[]);})
+      .catch(error=>{if(!controller.signal.aborted)setJobRecommendationsError(error instanceof Error?error.message:"Recommendations could not be loaded.");})
+      .finally(()=>{if(!controller.signal.aborted)setJobRecommendationsLoading(false);});
+    return ()=>controller.abort();
+  },[account,isStudent]);
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{
     try {
@@ -432,7 +447,16 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </LiquidGlassCard>
       )}
 
-      {isStudent && studentInsights && (
+      {isStudent && (
+        <section className="liquid-glass-card min-w-0 overflow-hidden p-4 sm:p-5" aria-label="Top five recommended opportunities">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/55 pb-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Semantic skill matching</p><h2 className="mt-1 text-base font-semibold text-slate-900">Top 5 Recommended Opportunities For You</h2><p className="mt-1 text-[11px] text-slate-600">Ranked by skill similarity, profile relevance and academic/career fit.</p></div><Link to="/jobs" className="text-[11px] font-semibold text-blue-700">Explore jobs ↗</Link></div>
+          {jobRecommendationsError&&<p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{jobRecommendationsError}</p>}
+          {jobRecommendationsLoading?<div className="mt-4 space-y-2">{[1,2,3].map(n=><div key={n} className="h-16 animate-pulse rounded-xl bg-white/45"/>)}</div>
+          :jobRecommendations.length===0?<div className="mt-4 rounded-xl border border-dashed border-white/70 bg-white/20 p-5 text-center"><Award className="mx-auto size-6 text-slate-500"/><p className="mt-2 text-sm font-semibold text-slate-800">Build your skill profile to unlock recommendations</p><p className="mt-1 text-xs text-slate-600">Add skills, projects, certifications or reviewed internship logs to receive relevant opportunities.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-blue-700">Update profile ↗</Link></div>
+          :<div className="mt-3 space-y-2">{jobRecommendations.slice(0,5).map((item,index)=>{const tone=item.match_percentage>=80?"bg-emerald-600/15 text-emerald-800":item.match_percentage>=65?"bg-blue-600/15 text-blue-800":"bg-amber-500/20 text-amber-900";return <article key={item.opportunity_id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/55 bg-white/30 p-3 sm:flex-row sm:items-center"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white tabular-nums">{index+1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{item.title}</p><p className="truncate text-[11px] text-slate-600">{item.company_name} · {item.location} · {item.stipend_display}</p><div className="mt-1 flex flex-wrap gap-1">{item.exact_matched_skills.slice(0,2).map(skill=><span key={skill.required} className="rounded-md bg-emerald-100/80 px-1.5 py-0.5 text-[10px] text-emerald-900">{skill.required} ✓</span>)}{item.semantic_matched_skills.slice(0,2).map(skill=><span key={skill.required} title={`Matched via ${skill.matched_via}`} className="rounded-md border border-blue-200 bg-blue-50/70 px-1.5 py-0.5 text-[10px] text-blue-900">✦ {skill.matched_via} → {skill.required} {Math.round(skill.similarity*100)}%</span>)}{item.missing_skills.length>0&&<span className="rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[10px] text-amber-900">+{item.missing_skills.length} skills to learn</span>}</div></div><div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${tone}`}>{item.match_percentage.toFixed(0)}% Match</span><Link to={`/jobs?job=${encodeURIComponent(item.opportunity_id)}`} className="text-[11px] font-semibold text-emerald-800">Inspect ↗</Link></div></article>;})}</div>}
+        </section>
+      )}
+\n      {isStudent && studentInsights && (
         <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12" aria-label="Student data science insights">
           <article className="liquid-glass-card flex min-w-0 flex-col overflow-hidden p-4 sm:p-5 lg:col-span-5">
             <div className="flex items-start justify-between gap-3 border-b border-white/55 pb-3">
