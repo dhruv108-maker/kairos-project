@@ -85,9 +85,9 @@ type TrendPoint = { period: string; primary: number; secondary: number; dateKey:
 type QueueItem = { title: string; detail: string; to: string; action: string };
 type StudentDS = {
   overall_performance_index?: {score:number|null;tier:string;explanation:string};
-  weekly_work_and_quality?: {items:Array<{week_label:string;week_start:string;hours_logged:number;target_hours:number|null;approved_logs:number;pending_logs:number;revision_logs:number;quality_pct:number|null}>;plain_summary:string;weekly_target_available:boolean};
+  weekly_work_and_quality?: {items:Array<{week_label:string;week_start:string;hours_logged:number;target_hours:number|null;target_basis?:string;approved_logs:number;pending_logs:number;revision_logs:number;quality_pct:number|null}>;plain_summary:string;weekly_target_available:boolean};
   report_and_academic_growth?: Array<{stage:string;academic_score:number|null;report_quality:number|null;note:string}>;
-  quality_dimensions?: Array<{dimension:string;score:number|null;cohort_avg:number|null;improvement_tip:string}>;
+  quality_dimensions?: Array<{dimension:string;score:number|null;cohort_avg:number|null;improvement_tip:string;source_rating?:number|null;source_cgpa?:number|null;evidence_skill_count?:number}>;
   hours_pace:{available:boolean;reason:string;activity_logs_per_week:number;avg_hours_per_week:number|null;projected_end_hours:number|null;required_target_hours:number|null;pace_status:string;recommended_daily_hours:number|null};
   logging_consistency:{consistency_score:number;rolling_14_day_ratio:number;current_streak_days:number;weekday_distribution:Array<{day:string;count:number;intensity:number}>};
   applications:{kairos:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};external:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};median_response_turnaround_days:number|null;next_best_action:string};
@@ -191,6 +191,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [visible,setVisible]=useState({kpis:true,trends:true,pipeline:true,queue:true});
   const [kpiVisibility,setKpiVisibility]=useState<Record<string,boolean>>({});
   const [selectedMenteeId,setSelectedMenteeId]=useState<number|null>(null);
+  const [qualityView,setQualityView]=useState<"bars"|"radar">("bars");
   const [jobRecommendations,setJobRecommendations]=useState<JobRecommendation[]>([]);
   const [jobRecommendationsLoading,setJobRecommendationsLoading]=useState(false);
   const [jobRecommendationsError,setJobRecommendationsError]=useState("");
@@ -479,7 +480,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       {isStudent && studentInsights && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5" aria-label="Student performance summary">
           {[
-            ["Overall performance",studentInsights.overall_performance_index?.score==null?"Not yet scored":studentInsights.overall_performance_index.score+"/100"],
+            ["Overall performance",studentInsights.overall_performance_index?.score==null?"Not enough evidence":studentInsights.overall_performance_index.score+"/100"],
             ["Hours completed",studentInsights.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.hours_logged,0).toFixed(1)+" h"],
             ["Log approval",studentInsights.weekly_work_and_quality?.items.length ? (()=>{const rows=studentInsights.weekly_work_and_quality.items;const approved=rows.reduce((sum,item)=>sum+item.approved_logs,0);const reviewed=rows.reduce((sum,item)=>sum+item.approved_logs+item.pending_logs+item.revision_logs,0);return reviewed?Math.round(approved/reviewed*100)+"%":"Not reviewed";})() : "No logs"],
             ["Latest Griffin",studentInsights.griffin.trajectory.length===0?"—":studentInsights.griffin.trajectory[studentInsights.griffin.trajectory.length-1].score+"/100"],
