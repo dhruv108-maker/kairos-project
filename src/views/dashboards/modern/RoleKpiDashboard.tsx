@@ -81,6 +81,17 @@ type Summary = {
   activity_by_day?: Array<{date:string;applications:number;placements:number;griffin_evaluations:number;blind_qa_completions:number}>;
 };
 type Metric = { label: string; value: string; note: string; icon: typeof Activity; href: string };
+type ComprehensiveMetrics = IndividualPerformanceData & {
+  student_level?: { level:number; label:string; xp_points:number; next_level_threshold:number; progress_pct:number };
+  experience_score?: number;
+  experience_breakdown?: { projects:number; certifications:number; internship_participations:number; verified_naac_records:number; naac_criteria:string[] };
+  learner_tier?: string;
+  complete_profile?: { student_number:string; department:string; programme:string|null; semester:number; cgpa:number|null; abc_id:string|null; aadhaar_verified:boolean; skills:string[]; projects_count:number; certifications_count:number; resume_verified:boolean; linkedin_url:string|null; github_url:string|null; portfolio_url:string|null; bio:string|null; profile_completeness_pct:number };
+  all_applications?: Array<{id:string;source:string;company:string;role:string;country:string|null;status:string;applied_date:string|null;deadline:string|null}>;
+  application_status_counts?: Record<string,number>;
+  cohort_avg_series?: Array<{week:string;avg_overall:number;avg_internship:number;avg_experience:number}>;
+};
+type FacultyComprehensive = { collective_mentees_summary:{total_mentees:number;avg_performance:number;avg_experience:number;avg_internship_quality:number;level_distribution:Record<string,number>}; collective_mentees_graph:Array<{student_id:number;student_name:string;student_number:string;overall_performance:number;skill_score:number;profile_score:number;internship_score:number;experience_score:number;student_level:string;total_applications:number;active_offers:number;logged_hours:number}>; collective_weekly_trend:Array<{week_label:string;avg_overall_performance:number;avg_internship_quality:number;avg_experience_score:number}>; mentees_full_cards:ComprehensiveMetrics[] };
 type PerformanceResponse = IndividualPerformanceData & {
   collective?: CollectivePerformanceData;
   collective_benchmark?: CollectivePerformanceData["collective_weekly_trend"];
@@ -177,6 +188,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
   const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
   const [studentPerformance,setStudentPerformance]=useState<PerformanceResponse|null>(null);
+  const [comprehensive,setComprehensive]=useState<ComprehensiveMetrics|null>(null);
+  const [facultyComprehensive,setFacultyComprehensive]=useState<FacultyComprehensive|null>(null);
   const [collectivePerformance,setCollectivePerformance]=useState<CollectivePerformanceData|null>(null);
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
@@ -204,11 +217,11 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setSummary(studentDemoData.summary);setApplications(studentDemoData.applications);setReports(studentDemoData.reports);
         setLogs(studentDemoData.logs);setPlacements(studentDemoData.placements);setResults(studentDemoData.results);
         setFeedback(studentDemoData.feedback);setMentees(null);setExternalAppCount(studentDemoData.externalAppCount);
-        setExternalDueReminders(studentDemoData.externalDueReminders);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(null);
+        setExternalDueReminders(studentDemoData.externalDueReminders);setFacultyInsights(null);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
       }else{
         setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
         setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
-        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setCollectivePerformance(null);
+        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
       }
       setBusy(false);setRefreshing(false);return;
     }
@@ -223,7 +236,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,performanceData]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,performanceData,comprehensiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
@@ -238,9 +251,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(performanceData??null);setCollectivePerformance(performanceData?.collective??null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(performanceData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(performanceData?.collective??null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData,comprehensiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
@@ -250,7 +263,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(collectiveData??null);
       } else {
         const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -534,6 +547,19 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       ) : null}
 
             {!isStudent && collectivePerformance && <CollectivePerformanceSection data={collectivePerformance} title={isFaculty ? "Assigned mentee cohort performance" : "Institute-wide student performance"} />}
+      {isStudent&&comprehensive&&<section className="grid gap-4" aria-label="Unified student performance">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+          {[["OVERALL PERFORMANCE",comprehensive.overall_performance_score.toFixed(1)+"/100"],["STUDENT LEVEL",comprehensive.student_level?.label??"Level 1 • Foundation"],["EXPERIENCE SCORE",(comprehensive.experience_score??0).toFixed(1)+"/100"],["PROFILE & SKILLS",(Math.round((comprehensive.pillars.profile_score+comprehensive.pillars.skill_score)/2)).toFixed(0)+"/100"],["ACTIVE APPLICATIONS",String((comprehensive.all_applications??[]).filter(item=>!["Rejected","Offer"].includes(item.status)).length)]].map(([label,value])=><article key={label} className="liquid-glass-card rounded-2xl p-4"><p className="text-[9px] font-bold tracking-wider text-slate-500">{label}</p><p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{value}</p></article>)}
+        </div>
+        <div className="grid gap-4 xl:grid-cols-2"><IndividualPerformanceChart data={comprehensive} title="My performance vs cohort benchmark"/>
+          <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Level progression & experience</h3><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600" style={{width:(comprehensive.student_level?.progress_pct??0)+"%"}}/></div><p className="mt-2 text-xs text-slate-600">{comprehensive.student_level?.xp_points??0} XP · Next level threshold {comprehensive.student_level?.next_level_threshold??0}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.experience_breakdown??{}).filter(([key])=>key!=="naac_criteria").map(([key,value])=><div key={key} className="rounded-xl bg-white/35 p-3"><p className="text-slate-500">{key.replaceAll("_"," ")}</p><p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{String(value)}</p></div>)}</div><p className="mt-3 text-xs text-slate-600">Learner tier: <strong>{comprehensive.learner_tier??"standard"}</strong></p></article></div>
+        <div className="grid gap-4 xl:grid-cols-2"><article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Complete profile</h3><div className="mt-3 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.complete_profile??{}).filter(([key,value])=>key!=="bio"&&key!=="skills"&&value!==null&&typeof value!=="object").map(([key,value])=><p key={key} className="rounded-lg bg-white/35 p-2"><span className="block text-[10px] capitalize text-slate-500">{key.replaceAll("_"," ")}</span><strong className="break-words text-slate-800">{typeof value==="boolean"?(value?"Verified":"Pending"):String(value)}</strong></p>)}</div><p className="mt-3 text-xs text-slate-600">Skills: {(comprehensive.complete_profile?.skills??[]).join(", ")||"No skills added yet"}</p></article>
+          <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Kairos & external applications</h3><div className="mt-3 max-h-72 space-y-2 overflow-auto">{(comprehensive.all_applications??[]).map(app=><div key={app.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/35 p-3"><div><p className="text-xs font-semibold text-slate-900">{app.company}</p><p className="text-[11px] text-slate-600">{app.role} · {app.source==="external"?"External / Foreign":"Kairos"}</p><p className="text-[10px] text-slate-500">{app.country??app.applied_date??"Date not recorded"}</p></div><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-800">{app.status}</span></div>)}{(comprehensive.all_applications??[]).length===0&&<p className="text-xs text-slate-500">No applications recorded yet.</p>}</div></article></div>
+      </section>}
+      {isFaculty&&facultyComprehensive&&<section className="grid gap-4" aria-label="Assigned mentee performance">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">{[["ASSIGNED MENTEES",facultyComprehensive.collective_mentees_summary.total_mentees],["COLLECTIVE PERFORMANCE",facultyComprehensive.collective_mentees_summary.avg_performance.toFixed(1)+"/100"],["AVG EXPERIENCE SCORE",facultyComprehensive.collective_mentees_summary.avg_experience.toFixed(1)+"/100"],["TOTAL APPLICATIONS",facultyComprehensive.collective_mentees_graph.reduce((n,item)=>n+item.total_applications,0)],["INDUSTRY READY",facultyComprehensive.collective_mentees_summary.level_distribution.L3+facultyComprehensive.collective_mentees_summary.level_distribution.L4]].map(([label,value])=><article key={String(label)} className="liquid-glass-card rounded-2xl p-4"><p className="text-[9px] font-bold tracking-wider text-slate-500">{label}</p><p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{value}</p></article>)}</div>
+        <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Collective mentee performance</h3><div className="mt-4 h-72"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={facultyComprehensive.collective_mentees_graph} onClick={event=>{const row=event?.activePayload?.[0]?.payload as {student_id?:number}|undefined;if(row?.student_id)setSelectedMenteeId(row.student_id);}}><CartesianGrid strokeDasharray="3 3" stroke={chartGrid}/><XAxis dataKey="student_number" tick={{fill:chartInk,fontSize:10}}/><YAxis domain={[0,100]} tick={{fill:chartInk,fontSize:10}}/><Tooltip/><Bar dataKey="overall_performance" name="Overall" fill="#2563EB" radius={[5,5,0,0]}/><Line dataKey="internship_score" name="Internship quality" stroke="#0D9488" strokeWidth={2}/><Line dataKey="experience_score" name="Experience" stroke="#D97706" strokeWidth={2}/></ComposedChart></ResponsiveContainer></div><div className="mt-3 flex flex-wrap gap-2">{facultyComprehensive.collective_mentees_graph.map(item=><button key={item.student_id} type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className={"rounded-full border px-3 py-2 text-xs font-semibold "+(selectedMenteeId===item.student_id?"border-blue-500 bg-blue-50 text-blue-800":"border-white/60 bg-white/35 text-slate-700")}>{item.student_name}</button>)}</div></article>
+      </section>}
       {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
         <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
           <div className="mt-4 space-y-2">{facultyInsights.risk_matrix.map(item=><div key={item.student_id} className="liquid-glass-highlight rounded-xl p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="truncate text-left text-xs font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.risk_drivers.join(" · ")}</p></div><div className="flex shrink-0 items-center gap-2"><div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{Math.round(item.risk_score)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Risk / 100</p></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold "+(item.risk_tier==="High Attention"?"bg-rose-100 text-rose-800":item.risk_tier==="Watchlist"?"bg-amber-100 text-amber-800":"bg-emerald-100 text-emerald-800")}>{item.risk_tier}</span><Link to={"/faculty/mentees/"+item.student_id} className="rounded-lg border border-white/90 bg-white/75 px-2.5 py-2 text-[10px] font-semibold text-slate-800">Open Review ↗</Link></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className={"h-full rounded-full "+(item.risk_tier==="High Attention"?"bg-rose-500":item.risk_tier==="Watchlist"?"bg-amber-500":"bg-emerald-500")} style={{width:item.risk_score+"%"}}/></div></div>)}{!facultyInsights.risk_matrix.length&&<p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div>
