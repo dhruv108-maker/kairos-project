@@ -84,7 +84,7 @@ type Metric = { label: string; value: string; note: string; icon: typeof Activit
 type PerformanceResponse = IndividualPerformanceData & {
   collective?: CollectivePerformanceData;
   collective_benchmark?: CollectivePerformanceData["collective_weekly_trend"];
-  report_versions?: Array<{version:number;label:string;date:string|null;score:number}>;
+  report_versions?: Array<{version:number;label:string;date:string|null;score:number;sort_timestamp?:number}>;
   weekly_logs?: Array<{week:string;hours:number}>;
   hours_completed?: number;
 };
