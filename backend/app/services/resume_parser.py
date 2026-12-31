@@ -159,7 +159,7 @@ def _segment_sections(text: str) -> dict[str, str]:
 
 def _clean_url(value: str) -> str:
     url = value.rstrip(".,;)]}")
-    if url.lower().startswith("www."):
+    if url.lower().startswith(("www.", "linkedin.com/", "github.com/")):
         url = "https://" + url
     parsed = urlparse(url)
     return url if parsed.scheme in {"http", "https"} and parsed.netloc else ""
