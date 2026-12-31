@@ -455,3 +455,101 @@ html[data-theme="dark"] .liquid-glass-icon-chip {
   border: 1px solid rgba(255,255,255,.42) !important;
   box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.55) !important;
 }
+
+
+/* GPU budget: one blur pass on top-level glass surfaces; nested surfaces are alpha-only. */
+:root {
+  --kairos-glass-inner-light: rgba(255,255,255,.28);
+  --kairos-glass-inner-border-light: rgba(255,255,255,.50);
+}
+html[data-theme="dark"] {
+  --kairos-glass-inner-light: rgba(255,255,255,.06);
+  --kairos-glass-inner-border-light: rgba(255,255,255,.15);
+}
+.liquid-glass-card,
+.liquid-glass-sidebar,
+.kairos-glass-primary,
+.kairos-modal-glass {
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+.liquid-glass-tooltip,
+.kairos-floating-popover,
+[role="dialog"].liquid-glass-card {
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.liquid-glass-base,
+.liquid-glass-nav,
+.liquid-glass-highlight,
+.liquid-glass-icon-chip,
+.liquid-glass-recessed,
+.liquid-glass-inner,
+.liquid-glass-card .liquid-glass-card,
+.liquid-glass-card .liquid-glass-recessed,
+.liquid-glass-card [data-slot="card"],
+.liquid-glass-card .bg-white\/60,
+.liquid-glass-card .bg-white\/70,
+.liquid-glass-card .bg-white\/75,
+.liquid-glass-card .bg-white\/80,
+.liquid-glass-card .bg-white\/90 {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--kairos-glass-inner-light);
+  border-color: var(--kairos-glass-inner-border-light);
+}
+.liquid-glass-card {
+  transition: transform 150ms ease-out, opacity 150ms ease-out, border-color 150ms ease-out;
+  box-shadow: var(--kairos-glass-card-shadow);
+}
+.liquid-glass-card:hover {
+  background: var(--kairos-glass-card);
+}
+.liquid-glass-highlight,
+.liquid-glass-icon-chip,
+.liquid-glass-recessed {
+  box-shadow: none;
+}
+.liquid-glass-tooltip {
+  box-shadow: 0 10px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.72);
+}
+.kairos-landscape-image {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  object-fit: cover !important;
+  transform: translateZ(0);
+  will-change: auto;
+  pointer-events: none !important;
+}
+.kairos-landscape-scrim {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+.kairos-sidebar-layout,
+.kairos-sidebar-layout > .relative.z-10 {
+  isolation: auto;
+}
+[data-glass-perf="lite"] *,
+html[data-glass-perf="lite"] *::before,
+html[data-glass-perf="lite"] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-glass-perf="lite"] :where(.liquid-glass-card,.liquid-glass-sidebar,.kairos-glass-primary,.kairos-modal-glass) {
+  background: var(--kairos-glass-card) !important;
+  border-color: var(--kairos-glass-border) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-perf="standard"]) *,
+  html:not([data-glass-perf="standard"]) *::before,
+  html:not([data-glass-perf="standard"]) *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
