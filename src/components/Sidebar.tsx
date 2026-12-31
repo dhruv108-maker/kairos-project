@@ -89,7 +89,7 @@ export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{c
   return <div className={"kairos-sidebar-layout relative isolate min-h-screen w-full text-slate-900 "+className}>
     <img aria-hidden="true" alt="" draggable={false} src="https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
     <div aria-hidden="true" className="kairos-landscape-scrim pointer-events-none fixed inset-0 z-0"/>
-    <div className="relative z-10 flex min-h-screen items-start gap-4 p-3 md:gap-5 md:p-5">
+    <div className="relative z-10 flex min-h-screen items-start gap-4 p-2 md:gap-5 md:p-4">
       <DesktopSidebar/>
       <MobileSidebar/>
       <main className="kairos-main-scroll min-h-screen min-w-0 flex-1">{children}</main>
