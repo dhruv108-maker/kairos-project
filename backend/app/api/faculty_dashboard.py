@@ -30,8 +30,9 @@ async def mentee(db, fid: int, sid: int, tid: str):
    FacultyStudentMentorship.institution_id == tid,
    FacultyStudentMentorship.faculty_id == fid,
    FacultyStudentMentorship.student_id == sid,
+   # is_active is the authoritative assignment flag. Historical rows can
+   # retain legacy status casing/labels, so status must not hide a live link.
    FacultyStudentMentorship.is_active.is_(True),
-   FacultyStudentMentorship.status == "active",
   ).limit(1)
  )
  if assignment_id is None: raise HTTPException(status_code=404, detail="Active assigned mentee not found")
@@ -48,7 +49,6 @@ async def mentee(db, fid: int, sid: int, tid: str):
    FacultyStudentMentorship.institution_id == tid,
    FacultyStudentMentorship.faculty_id == fid,
    FacultyStudentMentorship.is_active.is_(True),
-   FacultyStudentMentorship.status == "active",
   )
  )).first()
  if row is None: raise HTTPException(status_code=404, detail="Mentee not found in this institution")
