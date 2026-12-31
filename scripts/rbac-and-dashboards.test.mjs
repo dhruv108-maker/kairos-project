@@ -181,3 +181,33 @@ test("faculty detailed dashboard exposes cohort health, weekly progress and ment
   assert.ok(facultyApi.includes("hours_logged"));
   assert.ok(facultyApi.includes("latest_griffin_score"));
 });
+
+
+test("student KPI strip uses five performance and work-quality measures", async () => {
+  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
+  for (const label of ["OVERALL SCORE","HOURS COMPLETED","LOG QUALITY","LATEST GRIFFIN QUALITY","TOP JOB MATCH"]) {
+    assert.ok(dashboard.includes(label), `missing student KPI: ${label}`);
+  }
+  assert.ok(dashboard.includes("totalHoursLogged"));
+  assert.ok(dashboard.includes("overallIndex"));
+  assert.ok(dashboard.includes("Illustrative 40-hour reference"));
+});
+
+test("student weekly chart exposes quality split, benchmark reference and radar toggle", async () => {
+  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
+  for (const label of ["Approved hours","Pending review hours","Needs revision hours","40h reference","View weekly log breakdown","Bars","Radar","How to boost"]) {
+    assert.ok(dashboard.includes(label), `missing student chart affordance: ${label}`);
+  }
+  assert.ok(dashboard.includes("setQualityView"));
+  assert.ok(dashboard.includes("RadarChart"));
+});
+
+test("faculty comparison chart opens the selected mentee dossier and matrix offers review action", async () => {
+  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
+  assert.ok(dashboard.includes("Student performance comparison"));
+  assert.ok(dashboard.includes('dataKey="hours_pct"'));
+  assert.ok(dashboard.includes('dataKey="latest_griffin_score"'));
+  assert.ok(dashboard.includes('setSelectedMenteeId(active.student_id)'));
+  assert.ok(dashboard.includes("Write review"));
+  assert.ok(dashboard.includes("Pending faculty reviews"));
+});
