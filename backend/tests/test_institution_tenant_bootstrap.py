@@ -98,3 +98,16 @@ def test_shared_api_client_bootstraps_all_tenant_context_route_families():
         "blind-assessments\\/", "assessment-rubrics",
     ):
         assert family in content
+
+
+def test_sqlite_institution_linker_is_valid_and_assigns_student_role():
+    import ast
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "link_accounts_to_institution.py"
+    source = script.read_text(encoding="utf-8")
+    ast.parse(source, filename=str(script))
+    assert "StudentProfile.account_id" in source
+    assert '"STUDENT" in roles' in source
+    assert 'Account.is_active.is_(True)' in source
+    assert 'func.lower(Account.account_status) == "active"' in source

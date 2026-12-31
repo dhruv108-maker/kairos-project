@@ -10,7 +10,6 @@ It never deletes memberships or changes non-faculty role assignments.
 from __future__ import annotations
 
 import asyncio
-import shutil
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import AsyncSessionLocal, DATABASE_CONFIG, SQLITE_DATABASE
-from app.models.academic import Account, AccountRole, FacultyProfile, Role
+from app.models.academic import Account, AccountRole, FacultyProfile, Role, StudentProfile
 from app.models.institutions import Institution, InstitutionMembership
 
 
@@ -67,12 +66,10 @@ async def choose_institution(db: AsyncSession) -> Institution:
     except (ValueError, IndexError):
         raise SystemExit("Invalid institution selection. No changes made.") from None
 
-    if normalize(selected.status) not in {"active", "approved"}:
-        confirmation = input(
-            f"Institution status is {selected.status!r}. Continue anyway? [y/N]: "
-        ).strip().casefold()
-        if confirmation != "y":
-            raise SystemExit("Cancelled. No changes made.")
+    if normalize(selected.status) != "active":
+        raise SystemExit(
+            "The selected institution is not ACTIVE. Activate it before linking accounts."
+        )
     return selected
 
 
@@ -83,7 +80,16 @@ async def main() -> None:
     async with AsyncSessionLocal() as db:
         institution = await choose_institution(db)
         accounts = list(
-            (await db.scalars(select(Account).where(\n                Account.is_active.is_(True),\n                func.lower(Account.account_status) == "active",\n            ).order_by(Account.email))).all()
+            (
+                await db.scalars(
+                    select(Account)
+                    .where(
+                        Account.is_active.is_(True),
+                        func.lower(Account.account_status) == "active",
+                    )
+                    .order_by(Account.email)
+                )
+            ).all()
         )
         if not accounts:
             raise SystemExit("No accounts found. Nothing to link.")
@@ -105,6 +111,33 @@ async def main() -> None:
             )
 
         faculty_ids = faculty_profile_ids | faculty_role_ids
+        student_profile_ids = set(
+            (await db.scalars(select(StudentProfile.account_id))).all()
+        )
+        role_rows = (
+            await db.execute(
+                select(AccountRole.account_id, Role.name)
+                .join(Role, Role.id == AccountRole.role_id)
+                .where(AccountRole.account_id.in_([account.id for account in accounts]))
+            )
+        ).all()
+        roles_by_account: dict[int | str, set[str]] = {}
+        for account_id, role_name in role_rows:
+            roles_by_account.setdefault(account_id, set()).add(str(role_name).upper())
+
+        def desired_membership_role(account_id: int | str) -> str:
+            roles = roles_by_account.get(account_id, set())
+            if account_id in faculty_ids or roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
+                return "FACULTY"
+            if roles.intersection({"INSTITUTE_ADMIN", "INSTITUTION_ADMIN"}):
+                return "INSTITUTE_ADMIN"
+            if account_id in student_profile_ids or "STUDENT" in roles:
+                return "STUDENT"
+            if "INDUSTRY_MENTOR" in roles:
+                return "INDUSTRY_MENTOR"
+            if "PLATFORM_ADMIN" in roles:
+                return "PLATFORM_ADMIN"
+            return "MEMBER"
         memberships = {
             item.account_id: item
             for item in (
@@ -135,7 +168,7 @@ async def main() -> None:
 
         for account in accounts:
             membership = memberships.get(account.id)
-            desired_role = "FACULTY" if account.id in faculty_ids else "MEMBER"
+            desired_role = desired_membership_role(account.id)
             if membership is None:
                 db.add(
                     InstitutionMembership(
@@ -145,9 +178,8 @@ async def main() -> None:
                         status="ACTIVE",
                     )
                 )
-            else:
-                if account.id in faculty_ids:
-                    membership.role = "FACULTY"
+            elif normalize(membership.role) == "member" and desired_role != "MEMBER":
+                membership.role = desired_role
 
         if faculty_role is not None:
             for account in faculty_accounts:
@@ -162,12 +194,14 @@ async def main() -> None:
                             institution_id=institution.id,
                         )
                     )
-                else:
+                elif role_assignment.institution_id is None:
                     role_assignment.institution_id = institution.id
 
         await db.flush()
-        print("\nReady to link accounts. Existing memberships at other institutions")
-        print("and existing membership statuses will be preserved.")
+        print("\nReady to link active accounts to this institution.")
+        print("Existing memberships at other institutions and their status values")
+        print("will be preserved. Existing generic MEMBER roles are refined only")
+        print("when a known student/faculty/admin/industry role is detected.")
         print("All new memberships are created as ACTIVE.")
         confirmation = input("Apply these changes? Type LINK to confirm: ").strip()
         if confirmation != "LINK":
