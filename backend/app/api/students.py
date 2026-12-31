@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -15,7 +15,7 @@ from app.api.dependencies import CurrentAccount, DbSession, require_role
 from app.api.schemas import ProfileUpdate, StudentProfileResponse
 from app.models.academic import AcademicYear, Cohort, Department, Programme, School, Student, StudentProfile
 from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, StudentResume
-from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipPlacement, InternshipProvider
+from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipPlacement, InternshipProvider, InternshipWorkLog
 from app.models.storage import StorageFile
 from app.modules.academics.service import AcademicService
 from app.modules.shared.exceptions import KairosDomainError
@@ -442,7 +442,7 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
         peer_logs = (await db.scalars(select(InternshipWorkLog).where(
             InternshipWorkLog.institution_id == institution_id, InternshipWorkLog.student_id == peer.id
         ))).all()
-        cohort_hours.append(sum(float(getattr(item, "hours_worked", 0) or 0) for item in peer_logs))
+        cohort_hours.append(sum(float(float(item.hours_worked or 0) or 0) for item in peer_logs))
     inference = compute_student_inference(
         db, institution_id, student.id, cgpa=float(profile.cgpa) if profile.cgpa is not None else None,
         academic_series=[float(row.sgpa) for row in semesters if row.sgpa is not None],
