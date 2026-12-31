@@ -22,7 +22,9 @@ from sqlalchemy.orm import Session
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.models import (\n    Department, Institution, School, Student, StudentProfile, StudentSemesterPerformance,\n)
+from app.models import (
+    Department, Institution, School, Student, StudentProfile, StudentSemesterPerformance,
+)
 
 DEMO_NAMESPACE = NAMESPACE_URL
 DEMO_PREFIX = "kairos-synthetic-semester-performance-v1"
