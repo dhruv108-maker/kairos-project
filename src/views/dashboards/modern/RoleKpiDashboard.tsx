@@ -15,6 +15,8 @@ import { useWorkspaceAppearance } from "@/context/WorkspaceAppearanceContext";
 import { LiquidGlassCard, LiquidGlassHighlight } from "@/components/ui/LiquidGlass";
 import StudentProfilePopupModal from "@/views/faculty/StudentProfilePopupModal";
 import { facultyDemoData, studentDemoData } from "@/data/dashboardDemoData";
+import IndividualPerformanceChart, { type IndividualPerformanceData } from "@/views/dashboards/modern/IndividualPerformanceChart";
+import CollectivePerformanceSection, { type CollectivePerformanceData } from "@/views/dashboards/modern/CollectivePerformanceSection";
 
 type Role = "student" | "faculty" | "admin";
 type JobRecommendation = {opportunity_id:string;title:string;company_name:string;location:string;workplace_mode:string;stipend_display:string;deadline_date:string|null;match_percentage:number;exact_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;semantic_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;missing_skills:string[];match_reason_summary:string};
@@ -78,6 +80,11 @@ type Summary = {
   activity_by_day?: Array<{date:string;applications:number;placements:number;griffin_evaluations:number;blind_qa_completions:number}>;
 };
 type Metric = { label: string; value: string; note: string; icon: typeof Activity; href: string };
+type PerformanceResponse = IndividualPerformanceData & {
+  collective?: CollectivePerformanceData;
+  collective_benchmark?: CollectivePerformanceData["collective_weekly_trend"];
+};
+
 type Period = "30 days" | "6 months" | "12 months";
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
@@ -176,6 +183,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
   const [studentInsights,setStudentInsights]=useState<StudentDS|null>(null);
   const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
+  const [studentPerformance,setStudentPerformance]=useState<PerformanceResponse|null>(null);
+  const [collectivePerformance,setCollectivePerformance]=useState<CollectivePerformanceData|null>(null);
+  const [showCollective,setShowCollective]=useState(false);
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
@@ -202,11 +212,11 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setSummary(studentDemoData.summary);setApplications(studentDemoData.applications);setReports(studentDemoData.reports);
         setLogs(studentDemoData.logs);setPlacements(studentDemoData.placements);setResults(studentDemoData.results);
         setFeedback(studentDemoData.feedback);setMentees(null);setExternalAppCount(studentDemoData.externalAppCount);
-        setExternalDueReminders(studentDemoData.externalDueReminders);setStudentInsights(studentDemoData.insights);setFacultyInsights(null);
+        setExternalDueReminders(studentDemoData.externalDueReminders);setStudentInsights(studentDemoData.insights);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(null);
       }else{
         setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
         setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
-        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(facultyDemoData.insights);
+        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setCollectivePerformance(null);
       }
       setBusy(false);setRefreshing(false);return;
     }
@@ -221,7 +231,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,dsData]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,dsData,performanceData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
@@ -231,31 +241,34 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<ExternalAppSummary>("/student/external-applications"),
           optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),
-          optional<StudentDS>("/analytics/student/ds-insights")
+          optional<StudentDS>("/analytics/student/ds-insights"),
+          optional<PerformanceResponse>("/analytics/performance/me")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setStudentInsights(dsData);setFacultyInsights(null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setStudentInsights(dsData);setFacultyInsights(null);setStudentPerformance(performanceData??null);setCollectivePerformance(performanceData?.collective??null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList,dsData]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
-          optional<FacultyDS>("/analytics/faculty/ds-insights")
+          optional<FacultyDS>("/analytics/faculty/ds-insights"),
+          optional<CollectivePerformanceData>("/analytics/performance/collective")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(dsData);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(dsData);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       } else {
         const [overview,placementData,reportData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/internships/placements/pending-confirmation"),
-          optional<{items:Row[]}>("/reports")
+          optional<{items:Row[]}>("/reports"),
+          optional<CollectivePerformanceData>("/analytics/performance/collective")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
-        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(null);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       }
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
@@ -364,24 +377,20 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const logQualityPct=totalResolvedLogs?Math.round(totalApprovedLogs/totalResolvedLogs*100):null;
   const overallIndex=studentInsights?.overall_performance_index?.score??null;
   const latestGriffin=studentInsights?.griffin.trajectory.length?studentInsights.griffin.trajectory[studentInsights.griffin.trajectory.length-1].score:null;
-  const kpis:Metric[]=isStudent?[
-    {label:"OVERALL SCORE",value:overallIndex===null?"—":overallIndex+"/100",note:studentInsights?.overall_performance_index?.tier??"Insufficient evidence",icon:GraduationCap,href:"/student/profile"},
-    {label:"HOURS COMPLETED",value:totalHoursLogged===null?"—":totalHoursLogged.toFixed(1)+" h",note:"Saved daily work-log duration",icon:Clock3,href:"/internships/during"},
-    {label:"LOG QUALITY",value:logQualityPct===null?"—":logQualityPct+"% approved",note:"Resolved submitted work-log reviews",icon:FileCheck2,href:"/internships/during"},
-    {label:"LATEST GRIFFIN QUALITY",value:latestGriffin===null?"—":latestGriffin+"/100",note:"Latest completed report evaluation",icon:Award,href:"/griffin/core"},
-    {label:"TOP JOB MATCH",value:jobRecommendations[0]===undefined?"—":Math.round(jobRecommendations[0].match_percentage)+"%",note:jobRecommendations[0]?.title??"No matched opportunity yet",icon:BriefcaseBusiness,href:"/jobs"}
-  ]:isFaculty?[
-    {label:"ASSIGNED MENTEES",value:summary?.active_mentees==null?"—":String(summary.active_mentees),note:"Active supervision relationships",icon:Users,href:"/faculty/progress"},
-    {label:"ACTIVE INTERNSHIPS",value:summary?.active_internships==null?"—":String(summary.active_internships),note:"Assigned live placements",icon:BriefcaseBusiness,href:"/faculty/progress"},
-    {label:"PENDING REVIEWS",value:summary?.pending_weekly_reviews==null?"—":String(summary.pending_weekly_reviews),note:"Weekly faculty feedback due",icon:CalendarCheck,href:"/faculty/progress"},
-    {label:"SUBMITTED REPORTS",value:summary?.reports_ready_for_review==null?"—":String(summary.reports_ready_for_review),note:"Reports ready for evaluation",icon:FileCheck2,href:"/faculty/progress"},
-    {label:"COHORT GRIFFIN AVG",value:summary?.latest_griffin_average==null?"—":Number(summary.latest_griffin_average).toFixed(1),note:"Published cohort score",icon:Award,href:"/faculty/progress"}
-  ]:[
-    {label:"TOTAL STUDENTS",value:summary?.students==null?"—":String(summary.students),note:"Institution-scoped records",icon:GraduationCap,href:"/institution/dashboard"},
-    {label:"ACTIVE INTERNSHIPS",value:activePlacements,note:"Confirmed institution placements",icon:BriefcaseBusiness,href:"/institution/dashboard"},
-    {label:"PENDING MENTORSHIPS",value:pendingMentorships,note:"Placements awaiting faculty supervisor",icon:Users,href:"/institution/operations"},
-    {label:"GRIFFIN EVALUATIONS",value:griffinEvaluations,note:"Completed institution evaluations",icon:Award,href:"/institution/dashboard"},
-    {label:"BLIND QA PASS RATE",value:blindQaPassRate,note:summary?.blind_qa_completed==null?"No blind-QA submissions recorded":"Completed QA submissions; pass/fail outcome is not stored",icon:ShieldCheck,href:"/faculty/blind-assessments"}
+  const performance = studentPerformance;
+  const cohort = collectivePerformance?.collective_kpis;
+  const trendRows = collectivePerformance?.collective_weekly_trend ?? [];
+  const previousMonth = trendRows.length >= 5 ? trendRows[trendRows.length - 5] : null;
+  const latestTrend = trendRows.length ? trendRows[trendRows.length - 1] : null;
+  const monthDelta = (field: "avg_overall" | "avg_skill" | "avg_profile" | "avg_internship" | "avg_experience") =>
+    latestTrend && previousMonth ? latestTrend[field] - previousMonth[field] : null;
+  const signedDelta = (delta: number | null) => delta === null ? "Monthly delta unavailable" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs 4 weeks earlier`;
+  const kpis:Metric[]=[
+    {label:"OVERALL PERFORMANCE INDEX",value:isStudent?(performance?.overall_performance_score.toFixed(1)??"—"):(cohort?.cohort_avg_performance.toFixed(1)??"—"),note:isStudent?(performance?performance.tier+" · Top "+Math.max(0,100-performance.percentile_rank).toFixed(0)+"%": "Awaiting verified performance data"):`Cohort average · ${signedDelta(monthDelta("avg_overall"))}`,icon:GraduationCap,href:isStudent?"/student/profile":isFaculty?"/faculty/progress":"/institution/dashboard"},
+    {label:"SKILL SCORE (25%)",value:isStudent?(performance?.pillars.skill_score.toFixed(1)??"—"):(cohort?.avg_skill_score.toFixed(1)??"—"),note:isStudent&&performance?`${performance.metrics.verified_skill_count} verified · ${performance.metrics.applied_skill_count} applied`:`Verified and applied skills · ${signedDelta(monthDelta("avg_skill"))}`,icon:Award,href:isStudent?"/student/profile":"/faculty/progress"},
+    {label:"PROFILE & ACADEMICS (20%)",value:isStudent?(performance?.pillars.profile_score.toFixed(1)??"—"):(cohort?.avg_profile_score.toFixed(1)??"—"),note:isStudent&&performance?`${performance.metrics.profile_completeness_pct}% complete · CGPA ${performance.metrics.cgpa??"—"}`:`Profile and academic readiness · ${signedDelta(monthDelta("avg_profile"))}`,icon:GraduationCap,href:isStudent?"/student/profile":"/institution/dashboard"},
+    {label:"INTERNSHIP EXECUTION (35%)",value:isStudent?(performance?.pillars.internship_score.toFixed(1)??"—"):(cohort?.avg_internship_score.toFixed(1)??"—"),note:isStudent&&performance?`${performance.metrics.logged_hours.toFixed(1)} h logged · Griffin ${performance.metrics.griffin_quality_score.toFixed(1)}`:`Execution and review quality · ${signedDelta(monthDelta("avg_internship"))}`,icon:BriefcaseBusiness,href:isStudent?"/internships/during":"/faculty/progress"},
+    {label:"EXPERIENCE & PORTFOLIO (20%)",value:isStudent?(performance?.pillars.experience_score.toFixed(1)??"—"):(cohort?.avg_experience_score.toFixed(1)??"—"),note:isStudent&&performance?`${performance.metrics.verified_portfolio_items} projects/certs · ${performance.metrics.verified_naac_records} NAAC proofs · ${performance.metrics.progressed_applications} applications`:`Verified progression · ${signedDelta(monthDelta("avg_experience"))}`,icon:FileCheck2,href:isStudent?"/student/profile":"/institution/dashboard"}
   ];
 
   const [previewTrend,setPreviewTrend]=useState(false);
@@ -427,6 +436,14 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
       {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric} />)}</section>}
+
+      {visible.kpis&&isStudent&&performance&&<IndividualPerformanceChart data={performance} />}
+      {visible.kpis&&collectivePerformance&&(
+        <div className="space-y-2">
+          {isStudent&&<button type="button" aria-expanded={showCollective} onClick={()=>setShowCollective(value=>!value)} className="rounded-xl border border-white/60 bg-white/35 px-4 py-2 text-xs font-semibold text-slate-800">{showCollective?"Hide":"Where You Stand vs. All Students"} <span className="ml-1">{showCollective?"−":"+"}</span></button>}
+          {(!isStudent||showCollective)&&<CollectivePerformanceSection data={collectivePerformance} anonymized={isStudent} compact={isStudent}/>}
+        </div>
+      )}
 
       {visible.trends && (
         <LiquidGlassCard as="section" className="p-4 sm:p-5">
