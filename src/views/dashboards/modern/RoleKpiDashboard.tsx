@@ -120,8 +120,6 @@ const SAMPLE_PIPELINE = [
   {stage:"Selected",count:5},{stage:"Active",count:4}
 ];
 const status = (row: Row) => (row.status || "").toUpperCase();
-const parseTime = (value?: string | null) => value ? new Date(value).getTime() : NaN;
-const localDateKey = (date:Date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
@@ -456,7 +454,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
                 </div>
               )}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3 text-xs text-slate-600">
-                <span>{formatPerformanceHours(performance?.hours_completed ?? performance?.metrics.hours_completed ?? performance?.metrics.logged_hours)} recorded</span>
+                <span>{formatPerformanceHours(performance?.hours_completed ?? performance?.metrics.logged_hours)} recorded</span>
                 <Link to="/participation" className="font-semibold text-blue-700">Open participation ↗</Link>
               </div>
             </article>

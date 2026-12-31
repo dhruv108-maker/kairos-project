@@ -2,7 +2,6 @@ import { RouterProvider } from 'react-router';
 import router from './routes/Router';
 import Aurora from './components/Aurora';
 import './css/globals.css';
-import { useCallback, useEffect, useMemo, useState } from "react";
 
 function App() {
   return (
