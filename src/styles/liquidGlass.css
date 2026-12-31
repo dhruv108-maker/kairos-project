@@ -446,3 +446,12 @@ html[data-theme="dark"] #root [data-slot="badge"] {
 html[data-theme="dark"] #root .kairos-keep-icon {
   color: #FFFFFF !important;
 }
+
+/* High-sheen layer for hoverable controls and selected navigation pills. */
+html[data-theme="dark"] .liquid-glass-highlight,
+html[data-theme="dark"] .liquid-glass-icon-chip {
+  color: #0F172A !important;
+  background: rgba(255,255,255,.16) !important;
+  border: 1px solid rgba(255,255,255,.42) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
