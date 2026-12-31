@@ -154,7 +154,10 @@ def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunit
     text = " ".join([opportunity.title or "", opportunity.summary or "", opportunity.description or "",
                      " ".join(preferred_values)])
     text_score = _cosine(profile_text, text)
-    relevance_score = min(1.0, .55 * min(1.0, preferred_score) + .45 * text_score)
+    relevance_score = (
+        min(1.0, .55 * min(1.0, preferred_score) + .45 * text_score)
+        if preferred_values else max(.5, text_score)
+    )
 
     programme_match = department_match = cgpa_match = 0.5
     programme_name = department_name = ""
@@ -178,7 +181,7 @@ def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunit
     career_match = 1.0 if career_tokens and career_tokens.intersection(job_tokens) else 0.5
     academic_score = .35 * programme_match + .25 * department_match + .25 * cgpa_match + .15 * career_match
 
-    raw = 55 * required_score + 25 * relevance_score + 20 * academic_score
+    raw = 70 * required_score + 15 * relevance_score + 15 * academic_score
     score = round(max(0.0, min(100.0, raw)), 2)
     reasons = []
     if exact:
@@ -197,7 +200,7 @@ def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunit
             "required_skills": round(required_score * 100, 2),
             "preferred_and_text": round(relevance_score * 100, 2),
             "academic_and_career_fit": round(academic_score * 100, 2),
-            "weights": {"required_skills": 55, "preferred_and_text": 25, "academic_and_career_fit": 20},
+            "weights": {"required_skills": 70, "preferred_and_text": 15, "academic_and_career_fit": 15},
         },
         "exact_matched_skills": exact,
         "semantic_matched_skills": semantic,
