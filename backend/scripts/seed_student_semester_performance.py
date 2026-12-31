@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.models import Institution, Student, StudentSemesterPerformance
+from app.models import (\n    Department, Institution, School, Student, StudentProfile, StudentSemesterPerformance,\n)
 
 DEMO_NAMESPACE = NAMESPACE_URL
 DEMO_PREFIX = "kairos-synthetic-semester-performance-v1"
@@ -71,14 +71,14 @@ def main() -> None:
 
             for institution in institutions:
                 students = session.execute(
-                    select(Student.id, StudentProfile.institution_id)
+                    select(Student.id)
                     .join(StudentProfile, StudentProfile.student_id == Student.id)
                     .join(Department, Department.id == StudentProfile.department_id)
                     .join(School, School.id == Department.school_id)
                     .where(School.institution_id == institution.id)
                     .order_by(Student.id)
                 ).all()
-                for student_id, _profile_institution in students:
+                for (student_id,) in students:
                     student_count += 1
                     for semester in range(1, 8):
                         existing = session.scalar(select(StudentSemesterPerformance.id).where(
