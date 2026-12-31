@@ -26,7 +26,7 @@ test("all role views expose five KPI cards and the typed KPI contract", async ()
   assert.match(dashboard, /overall_performance_index\?/);
   assert.match(dashboard, /weekly_work_and_quality\?/);
   assert.match(dashboard, /jobRecommendations\[0\]/);
-  assert.match(contracts, /PROFILE READINESS|OVERALL SCORE/);
+  assert.match(dashboard, /PROFILE & ACADEMICS \(20%\)/);
   assert.match(dashboard, /grid-cols-2 gap-3 xl:grid-cols-5/);
 });
 
@@ -194,9 +194,17 @@ test("faculty detailed dashboard exposes cohort health, weekly progress and ment
 
 test("student KPI strip uses five performance and work-quality measures", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  for (const label of ["OVERALL SCORE","HOURS COMPLETED","LOG QUALITY","LATEST GRIFFIN QUALITY","TOP JOB MATCH"]) {
-    assert.ok(dashboard.includes(label), `missing student KPI: ${label}`);
+  for (const label of [
+    "OVERALL PERFORMANCE INDEX",
+    "SKILL SCORE (25%)",
+    "PROFILE & ACADEMICS (20%)",
+    "INTERNSHIP EXECUTION (35%)",
+    "EXPERIENCE & PORTFOLIO (20%)",
+  ]) {
+    assert.ok(dashboard.includes(label), `missing student performance KPI: ${label}`);
   }
+  assert.match(dashboard, /IndividualPerformanceChart/);
+  assert.match(dashboard, /CollectivePerformanceSection/);
   assert.ok(dashboard.includes("totalHoursLogged"));
   assert.ok(dashboard.includes("overallIndex"));
   assert.ok(dashboard.includes("illustrative 40-hour weekly reference"));
