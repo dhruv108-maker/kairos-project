@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
+import io
+import zipfile
 import uuid
 from pathlib import Path
 from sqlalchemy import or_, select
@@ -20,6 +22,7 @@ from app.modules.audit.service import AuditService
 
 ALLOWED_TYPES = {
     ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -96,6 +99,8 @@ class StorageService:
             raise StorageWorkflowError(422, "Empty files are not allowed")
         if extension == ".pdf" and not content.startswith(b"%PDF-"):
             raise StorageWorkflowError(422, "File content does not match PDF format")
+        if extension == ".docx" and not zipfile.is_zipfile(io.BytesIO(content)):
+            raise StorageWorkflowError(422, "File content does not match DOCX format")
         if extension == ".png" and not content.startswith(b"\x89PNG\r\n\x1a\n"):
             raise StorageWorkflowError(422, "File content does not match PNG format")
         if extension in {".jpg", ".jpeg"} and not content.startswith(b"\xff\xd8\xff"):
