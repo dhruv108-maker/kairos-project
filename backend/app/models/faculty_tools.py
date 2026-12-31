@@ -31,7 +31,6 @@ class FacultyStudentEvaluation(Base):
     __tablename__ = "faculty_student_evaluations"
     __table_args__ = (
         CheckConstraint("evaluation_period IN ('week_check','mid_term','final_viva','milestone')", name="ck_faculty_eval_period"),
-        CheckConstraint("period_label IS NOT NULL AND length(period_label) <= 160", name="ck_faculty_eval_period_label"),
         CheckConstraint("grade_recommendation IS NULL OR grade_recommendation IN ('O','A+','A','B+','B','C','NEEDS_IMPROVEMENT')", name="ck_faculty_eval_grade"),
         *[CheckConstraint(f"{column} IS NULL OR ({column} >= 0 AND {column} <= 100)", name=f"ck_faculty_eval_{column}") for column in ("technical_competency_score", "communication_score", "punctuality_consistency_score", "problem_solving_score", "overall_weighted_score")],
         Index("ix_faculty_eval_tenant_student_evaluated", "institution_id", "student_id", "evaluated_at"),
