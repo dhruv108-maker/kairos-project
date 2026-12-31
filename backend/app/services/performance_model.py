@@ -540,8 +540,10 @@ class StudentPerformanceModel:
         ]
         return students, metrics, evidence
 
-    async def compute_student_performance(self, student_profile_id: int) -> dict:
-        students, metrics, _ = await self._batch()
+    async def compute_student_performance(
+        self, student_profile_id: int, visible_profile_ids: set[int] | None = None
+    ) -> dict:
+        students, metrics, _ = await self._batch(visible_profile_ids)
         index = next((i for i, row in enumerate(students) if row["id"] == int(student_profile_id)), None)
         if index is None:
             raise LookupError("Student not found in this institution")
@@ -695,8 +697,11 @@ class StudentPerformanceModel:
 
 async def compute_student_performance(
     db: AsyncSession, institution_id: str, student_profile_id: int,
+    *, visible_profile_ids: set[int] | None = None,
 ) -> dict:
-    return await StudentPerformanceModel(db, institution_id).compute_student_performance(student_profile_id)
+    return await StudentPerformanceModel(db, institution_id).compute_student_performance(
+        student_profile_id, visible_profile_ids=visible_profile_ids
+    )
 
 
 async def compute_collective_performance(
