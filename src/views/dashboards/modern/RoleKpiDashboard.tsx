@@ -246,7 +246,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<ExternalAppSummary>("/student/external-applications"),
           optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),
-          optional<PerformanceResponse>("/analytics/performance/me")
+          optional<ComprehensiveMetrics>("/student/comprehensive-dashboard")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
@@ -259,7 +259,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<FacultyDS>("/analytics/faculty/ds-insights"),
-          optional<CollectivePerformanceData>("/analytics/performance/collective")
+          optional<FacultyComprehensive>("/faculty/comprehensive-dashboard")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
