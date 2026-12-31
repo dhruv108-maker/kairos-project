@@ -440,7 +440,7 @@ body { font-size: 15px; }
 }
 
 
-/* Workspace Appearance Studio: theme tokens are set before React hydration. */
+/* Workspace Appearance Studio: image-free ambient orb wallpaper. */
 :root {
   --text-primary: #0F172A;
   --text-secondary: #475569;
@@ -448,8 +448,14 @@ body { font-size: 15px; }
   --kairos-glass-layer-1: rgba(255,255,255,.46);
   --kairos-glass-layer-2: rgba(255,255,255,.76);
   --kairos-glass-rim: rgba(255,255,255,.88);
-  --kairos-wallpaper-light: radial-gradient(ellipse at 15% 12%, rgba(167,243,208,.44), transparent 42%), radial-gradient(ellipse at 86% 18%, rgba(191,219,254,.40), transparent 38%), radial-gradient(ellipse at 60% 88%, rgba(253,230,138,.22), transparent 42%), linear-gradient(135deg,#F0FDF8 0%,#F8FAFC 48%,#EFF6FF 100%);
-  --kairos-wallpaper-dark: radial-gradient(ellipse at 15% 12%, rgba(16,185,129,.20), transparent 42%), radial-gradient(ellipse at 86% 18%, rgba(99,102,241,.23), transparent 38%), radial-gradient(ellipse at 60% 88%, rgba(30,64,175,.18), transparent 42%), linear-gradient(135deg,#07111D 0%,#0F172A 48%,#111827 100%);
+  --kairos-wallpaper-light:
+    radial-gradient(ellipse 52rem 38rem at 50% 43%, rgba(186,230,253,.38), transparent 72%),
+    radial-gradient(ellipse 40rem 30rem at 50% 45%, rgba(196,181,253,.19), transparent 74%),
+    #F7FAFF;
+  --kairos-wallpaper-dark:
+    radial-gradient(ellipse 54rem 40rem at 50% 43%, rgba(59,130,246,.22), transparent 72%),
+    radial-gradient(ellipse 42rem 32rem at 50% 45%, rgba(139,92,246,.15), transparent 74%),
+    #0B1220;
 }
 html::before {
   content: "";
@@ -459,9 +465,16 @@ html::before {
   pointer-events: none;
   background: var(--kairos-wallpaper-light);
 }
-html[data-kairos-wallpaper="botanical-mist"] { --kairos-wallpaper-light: radial-gradient(ellipse at 15% 12%,rgba(167,243,208,.44),transparent 42%),radial-gradient(ellipse at 86% 18%,rgba(191,219,254,.40),transparent 38%),linear-gradient(135deg,#F0FDF8,#F8FAFC 52%,#EFF6FF); --kairos-wallpaper-dark: radial-gradient(ellipse at 15% 12%,rgba(16,185,129,.20),transparent 42%),radial-gradient(ellipse at 86% 18%,rgba(99,102,241,.23),transparent 38%),linear-gradient(135deg,#07111D,#0F172A 52%,#111827); }
-html[data-kairos-wallpaper="alpine-dawn-dusk"] { --kairos-wallpaper-light: radial-gradient(ellipse at 18% 16%,rgba(186,230,253,.62),transparent 40%),radial-gradient(ellipse at 84% 30%,rgba(254,215,170,.38),transparent 40%),linear-gradient(135deg,#E0F2FE,#F8FAFC 52%,#FFF7ED); --kairos-wallpaper-dark: radial-gradient(ellipse at 18% 16%,rgba(14,116,144,.25),transparent 40%),radial-gradient(ellipse at 84% 30%,rgba(124,58,237,.24),transparent 40%),linear-gradient(135deg,#082032,#172554 52%,#1C1917); }
-html[data-kairos-wallpaper="minimal-studio-mesh"] { --kairos-wallpaper-light: radial-gradient(at 25% 25%,rgba(203,213,225,.55),transparent 40%),radial-gradient(at 75% 70%,rgba(196,181,253,.32),transparent 40%),linear-gradient(135deg,#F8FAFC,#F1F5F9); --kairos-wallpaper-dark: radial-gradient(at 25% 25%,rgba(71,85,105,.3),transparent 40%),radial-gradient(at 75% 70%,rgba(91,33,182,.22),transparent 40%),linear-gradient(135deg,#0B1220,#111827); }
+html[data-kairos-wallpaper] {
+  --kairos-wallpaper-light:
+    radial-gradient(ellipse 52rem 38rem at 50% 43%, rgba(186,230,253,.38), transparent 72%),
+    radial-gradient(ellipse 40rem 30rem at 50% 45%, rgba(196,181,253,.19), transparent 74%),
+    #F7FAFF;
+  --kairos-wallpaper-dark:
+    radial-gradient(ellipse 54rem 40rem at 50% 43%, rgba(59,130,246,.22), transparent 72%),
+    radial-gradient(ellipse 42rem 32rem at 50% 45%, rgba(139,92,246,.15), transparent 74%),
+    #0B1220;
+}
 html[data-theme="dark"] {
   color-scheme: dark;
   --background: #0B1220;
