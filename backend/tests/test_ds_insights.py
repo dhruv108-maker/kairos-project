@@ -124,13 +124,13 @@ async def ds_env():
             InternshipWorkLog(
                 id="ds-log-1", placement_id="ds-placement", participation_id=participation.id,
                 log_date=fixed_today-timedelta(days=6), institution_id="ds-inst-a",
-                student_id=profile_a_id, work_date=fixed_today-timedelta(days=6),
+                student_id=profile_a_id, work_date=fixed_today-timedelta(days=6), hours_worked=Decimal("4.50"),
                 summary="Research", tasks_completed="Completed experiment", status="SUBMITTED",
             ),
             InternshipWorkLog(
                 id="ds-log-2", placement_id="ds-placement", participation_id=participation.id,
                 log_date=fixed_today-timedelta(days=5), institution_id="ds-inst-a",
-                student_id=profile_a_id, work_date=fixed_today-timedelta(days=5),
+                student_id=profile_a_id, work_date=fixed_today-timedelta(days=5), hours_worked=Decimal("3.50"),
                 summary="Analysis", tasks_completed="Analysed data", status="SUBMITTED",
             ),
         ])
@@ -216,8 +216,8 @@ async def test_student_ds_insights_are_tenant_scoped_and_deterministic(ds_env):
     ]
     assert result["griffin"]["version_delta"] == 6.0
     assert result["griffin"]["lowest_dimension"] == {"dimension": "Evidence", "score": 48.0}
-    assert result["hours_pace"]["available"] is False
-    assert result["weekly_work_and_quality"]["items"][0]["hours_logged"] == 0
+    assert result["hours_pace"]["available"] is True
+    assert sum(item["hours_logged"] for item in result["weekly_work_and_quality"]["items"]) == 8.0
     assert result["weekly_work_and_quality"]["weekly_target_available"] is False
     assert result["overall_performance_index"]["score"] is None
     assert result["quality_dimensions"][0]["dimension"] == "Work Consistency"
