@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.models import (
-    Department, Institution, School, Student, StudentProfile, StudentSemesterPerformance,
+    Account, Department, Institution, School, Student, StudentProfile, StudentSemesterPerformance,
 )
 
 DEMO_NAMESPACE = NAMESPACE_URL
@@ -50,6 +50,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Seed seven synthetic semesters into a SQLite Kairos database.")
     parser.add_argument("--database-url", required=True, help="SQLite SQLAlchemy URL, e.g. sqlite:///./kairos.db")
     parser.add_argument("--institution-id", help="Optional institution ID; defaults to every institution with students.")
+    parser.add_argument("--email", help="Seed only the student account with this exact email address.")
     args = parser.parse_args()
 
     url = make_url(args.database_url)
@@ -72,14 +73,20 @@ def main() -> None:
                 raise SystemExit("No matching institution exists in this SQLite database.")
 
             for institution in institutions:
-                students = session.execute(
+                students_query = (
                     select(Student.id, StudentProfile.current_semester)
                     .join(StudentProfile, StudentProfile.student_id == Student.id)
+                    .join(Account, Account.id == Student.account_id)
                     .join(Department, Department.id == StudentProfile.department_id)
                     .join(School, School.id == Department.school_id)
                     .where(School.institution_id == institution.id)
                     .order_by(Student.id)
-                ).all()
+                )
+                if args.email:
+                    students_query = students_query.where(Account.email == args.email.strip().lower())
+                students = session.execute(students_query).all()
+                if args.email and not students:
+                    raise SystemExit("No student account found for the requested email in institution " + institution.id + ".")
                 for student_id, current_semester in students:
                     student_count += 1
                     first_semester = max(1, int(current_semester or 1) - 6)
@@ -116,7 +123,8 @@ def main() -> None:
     print(f"Students processed: {student_count}")
     print(f"Semester rows inserted: {inserted}")
     print(f"Existing rows preserved: {skipped}")
-    print("Scope: semesters 1 through 7; SQLite only; synthetic demo values.")
+    print("Target email: " + (args.email or "all students"))
+    print("Scope: up to the latest seven enrolled semesters; SQLite only; synthetic demo values.")
 
 
 if __name__ == "__main__":
