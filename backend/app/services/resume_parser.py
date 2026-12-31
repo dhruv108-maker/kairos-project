@@ -71,7 +71,7 @@ DEGREE_PATTERN = re.compile(
 DATE_PATTERN = re.compile(r"\b(20\d{2}|19\d{2})\b")
 EMAIL_PATTERN = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
 PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,5}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4}(?!\w)")
-URL_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.IGNORECASE)
+URL_PATTERN = re.compile(r"(?:https?://|www\.|linkedin\.com/|github\.com/)[^\s<>]+", re.IGNORECASE)
 ABC_PATTERN = re.compile(r"\b(?:ABC\s*(?:ID|IDENTITY)?\s*[:#-]?\s*)?(\d{12})\b", re.IGNORECASE)
 CGPA_PATTERN = re.compile(r"\b(?:CGPA|C\.G\.P\.A\.?|GPA)\s*[:=-]?\s*(\d{1,2}(?:\.\d{1,2})?)\s*(?:/\s*(10|4))?", re.IGNORECASE)
 PERCENT_PATTERN = re.compile(r"\b(?:percentage|percent|marks)\s*[:=-]?\s*(\d{1,3}(?:\.\d{1,2})?)\s*%", re.IGNORECASE)
