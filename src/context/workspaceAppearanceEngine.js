@@ -25,7 +25,8 @@ export function applyWorkspaceAppearance(appearance) {
   root.dataset.kairosAccent = appearance.accent_color;
   root.dataset.kairosGlassFrost = appearance.glass_frost;
   root.dataset.kairosReduceMotion = String(Boolean(appearance.reduce_motion));
-  root.dataset.glassPerf = appearance.glass_performance === "lite" ? "lite" : "standard";
+  const litePerformance = appearance.glass_performance === "lite" || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-transparency: reduce)").matches);
+  root.dataset.glassPerf = litePerformance ? "lite" : "standard";
   root.style.fontSize = ({ compact: "14px", default: "16px", comfortable: "17.5px", large: "19px" })[appearance.font_size] || "16px";
   root.style.zoom = String(Math.min(120, Math.max(85, Number(appearance.ui_zoom) || 100)) / 100);
   root.style.setProperty("--kairos-ui-zoom", String(Math.min(120, Math.max(85, Number(appearance.ui_zoom) || 100)) / 100));
@@ -42,7 +43,7 @@ export function applyWorkspaceAppearance(appearance) {
   root.classList.toggle("dark", isDark);
   root.classList.toggle("light", !isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
-  root.style.setProperty("--kairos-glass-performance", appearance.glass_performance === "lite" ? "lite" : "standard");
+  root.style.setProperty("--kairos-glass-performance", litePerformance ? "lite" : "standard");
   root.style.setProperty("--kairos-dark-wallpaper-image", darkWallpaper);
   root.style.setProperty("--text-primary", isDark ? "#FFFFFF" : "#0F172A");
   root.style.setProperty("--text-secondary", isDark ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.78)");
