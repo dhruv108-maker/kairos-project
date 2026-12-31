@@ -237,7 +237,15 @@ async def list_faculty(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> dict:
-    await _tenant_admin(db, account, institution_id)
+    # The faculty mentorship screen is available to faculty mentors as well as
+    # institution administrators. Keep roster reads tenant-scoped, but do not
+    # require an admin role for this read-only endpoint.
+    await require_tenant_role(
+        db,
+        account,
+        institution_id,
+        {"FACULTY", "FACULTY_MENTOR", "INSTITUTE_ADMIN", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"},
+    )
     stmt = (
         select(FacultyProfile, Account)
         .join(Account, Account.id == FacultyProfile.account_id)
