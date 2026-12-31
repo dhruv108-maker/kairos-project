@@ -10,14 +10,18 @@ test("all role views expose five KPI cards and the typed KPI contract", async ()
     read("../src/__tests__/rbacAndDashboards.test.ts"),
   ]);
   const labels = [
-    "OVERALL SCORE", "HOURS COMPLETED", "LOG QUALITY", "LATEST GRIFFIN QUALITY", "TOP JOB MATCH",
-    "ASSIGNED MENTEES", "ACTIVE INTERNSHIPS", "PENDING REVIEWS", "SUBMITTED REPORTS", "COHORT GRIFFIN AVG",
-    "TOTAL STUDENTS", "PENDING MENTORSHIPS", "GRIFFIN EVALUATIONS", "BLIND QA PASS RATE",
+    "OVERALL PERFORMANCE INDEX", "SKILL SCORE (25%)", "PROFILE & ACADEMICS (20%)",
+    "INTERNSHIP EXECUTION (35%)", "EXPERIENCE & PORTFOLIO (20%)",
   ];
   for (const label of labels) {
     assert.ok(dashboard.includes(label), `missing dashboard KPI: ${label}`);
   }
   assert.match(dashboard, /type Metric = \{ label: string; value: string; note: string; icon: typeof Activity; href: string \}/);
+  assert.match(dashboard, /IndividualPerformanceChart/);
+  assert.match(dashboard, /CollectivePerformanceSection/);
+  assert.match(dashboard, /analytics\/performance\/me/);
+  assert.match(dashboard, /analytics\/performance\/collective/);
+  assert.match(dashboard, /Where You Stand vs\. All Students/);
   assert.match(dashboard, /type StudentDS = \{/);
   assert.match(dashboard, /overall_performance_index\?/);
   assert.match(dashboard, /weekly_work_and_quality\?/);
