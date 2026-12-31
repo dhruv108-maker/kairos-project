@@ -6,6 +6,7 @@ import './css/globals.css';
 function App() {
   return (
     <div className="relative isolate min-h-screen">
+    
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 min-h-screen overflow-hidden">
         <Aurora
           className="h-full w-full"
