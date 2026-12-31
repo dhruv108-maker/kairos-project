@@ -80,16 +80,10 @@ async def main() -> None:
     async with AsyncSessionLocal() as db:
         institution = await choose_institution(db)
         accounts = list(
-            (
-                await db.scalars(
-                    select(Account)
-                    .where(
-                        Account.is_active.is_(True),
-                        func.lower(Account.account_status) == "active",
-                    )
-                    .order_by(Account.email)
-                )
-            ).all()
+            (await db.scalars(select(Account).where(
+                Account.is_active.is_(True),
+                func.lower(Account.account_status) == "active",
+                ).order_by(Account.email))).all()
         )
         if not accounts:
             raise SystemExit("No accounts found. Nothing to link.")

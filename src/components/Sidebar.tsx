@@ -41,9 +41,7 @@ const groups: NavGroup[] = [
   { heading: "ACCOUNT", items: [
     {label:"My Profile",to:"/pages/user-profile",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
     {label:"Settings",to:"/settings",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
-    {label:"Notes",to:"/apps/notes",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
-    {label:"Support Tickets",to:"/apps/tickets",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
-    {label:"Blog",to:"/apps/blog/post",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"Notes",to:"/apps/notes",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]}
   ]},
 ];
 

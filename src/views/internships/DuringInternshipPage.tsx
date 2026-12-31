@@ -364,6 +364,6 @@ export default function DuringInternshipPage() {
         </>}
       </div>}
     </>}
-    <Separator className="my-8" /><p className="text-xs text-muted-foreground">Kairos · authenticated workspace · server-confirmed states only</p>
+
   </div>;
 }
