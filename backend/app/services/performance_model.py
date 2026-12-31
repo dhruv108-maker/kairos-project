@@ -94,12 +94,14 @@ def _json_list(value: Any) -> list:
 
 
 def _skill_tokens(value: Any) -> set[str]:
+    from app.services.job_recommender import normalize_skill
+
     tokens = set()
     for item in _json_list(value):
         if isinstance(item, str):
-            token = item.strip().casefold()
+            token = normalize_skill(item)
         elif isinstance(item, dict):
-            token = str(item.get("name") or item.get("title") or "").strip().casefold()
+            token = normalize_skill(item.get("name") or item.get("title") or "")
         else:
             token = ""
         if token:
