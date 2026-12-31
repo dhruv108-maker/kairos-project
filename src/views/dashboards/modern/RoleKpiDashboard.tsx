@@ -5,9 +5,7 @@ import {
   ChevronDown, FileCheck2, GraduationCap, RefreshCw,
   ShieldCheck
 } from "lucide-react";
-import {
-  CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis
-} from "recharts";
+import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useWorkspaceAppearance } from "@/context/WorkspaceAppearanceContext";
@@ -229,17 +227,18 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
         setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(comprehensiveData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList,dsData,comprehensiveData]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData,comprehensiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<FacultyDS>("/analytics/faculty/ds-insights"),
+          optional<CollectivePerformanceData>("/analytics/performance/collective"),
           optional<FacultyComprehensive>("/faculty/comprehensive-dashboard")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(collectiveData??null);
       } else {
         const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -490,7 +489,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </div>
         <div className="grid gap-4 xl:grid-cols-2"><IndividualPerformanceChart data={comprehensive} title="My performance vs cohort benchmark"/>
           <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Level progression & experience</h3><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600" style={{width:(comprehensive.student_level?.progress_pct??0)+"%"}}/></div><p className="mt-2 text-xs text-slate-600">{comprehensive.student_level?.xp_points??0} XP · Next level threshold {comprehensive.student_level?.next_level_threshold??0}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.experience_breakdown??{}).filter(([key])=>key!=="naac_criteria").map(([key,value])=><div key={key} className="rounded-xl bg-white/35 p-3"><p className="text-slate-500">{key.replace(/_/g," ")}</p><p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{String(value)}</p></div>)}</div><p className="mt-3 text-xs text-slate-600">Learner tier: <strong>{comprehensive.learner_tier??"standard"}</strong></p></article></div>
-        <div className="grid gap-4 xl:grid-cols-2"><article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Complete profile</h3><div className="mt-3 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.complete_profile??{}).filter(([key,value])=>key!=="bio"&&key!=="skills"&&value!==null&&typeof value!=="object").map(([key,value])=><p key={key} className="rounded-lg bg-white/35 p-2"><span className="block text-[10px] capitalize text-slate-500">{key.replaceAll("_"," ")}</span><strong className="break-words text-slate-800">{typeof value==="boolean"?(value?"Verified":"Pending"):String(value)}</strong></p>)}</div><p className="mt-3 text-xs text-slate-600">Skills: {(comprehensive.complete_profile?.skills??[]).join(", ")||"No skills added yet"}</p></article>
+        <div className="grid gap-4 xl:grid-cols-2"><article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Complete profile</h3><div className="mt-3 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.complete_profile??{}).filter(([key,value])=>key!=="bio"&&key!=="skills"&&value!==null&&typeof value!=="object").map(([key,value])=><p key={key} className="rounded-lg bg-white/35 p-2"><span className="block text-[10px] capitalize text-slate-500">{key.replace(/_/g," ")}</span><strong className="break-words text-slate-800">{typeof value==="boolean"?(value?"Verified":"Pending"):String(value)}</strong></p>)}</div><p className="mt-3 text-xs text-slate-600">Skills: {(comprehensive.complete_profile?.skills??[]).join(", ")||"No skills added yet"}</p></article>
           <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Kairos & external applications</h3><div className="mt-3 max-h-72 space-y-2 overflow-auto">{(comprehensive.all_applications??[]).map(app=><div key={app.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/35 p-3"><div><p className="text-xs font-semibold text-slate-900">{app.company}</p><p className="text-[11px] text-slate-600">{app.role} · {app.source==="external"?"External / Foreign":"Kairos"}</p><p className="text-[10px] text-slate-500">{app.country??app.applied_date??"Date not recorded"}</p></div><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-800">{app.status}</span></div>)}{(comprehensive.all_applications??[]).length===0&&<p className="text-xs text-slate-500">No applications recorded yet.</p>}</div></article></div>
       </section>}
       {isFaculty&&facultyComprehensive&&<section className="grid gap-4" aria-label="Assigned mentee performance">
