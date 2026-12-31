@@ -8,7 +8,7 @@ from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, ac
 from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School, Programme
 from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
-from app.models.internship import InternshipParticipation, InternshipWorkLog, InternshipWeeklyFeedback, IndustryMentorAssignment
+from app.models.internship import InternshipParticipation, InternshipWorkLog, InternshipWeeklyFeedback, IndustryMentorAssignment, InternshipProvider
 from app.models.evaluation import ReportVersion, ReportSubmission, GriffinEvaluation, GriffinEvaluationAttempt, GriffinResultSnapshot
 from app.models.storage import StorageFile
 from app.modules.audit.service import AuditService
@@ -30,18 +30,35 @@ async def mentee(db,fid,sid,tid):
  if not row: raise HTTPException(404,"Mentee not found")
  return row
 async def summary(db,s,p,a,tid):
- ps=(await db.scalars(select(InternshipParticipation).where(InternshipParticipation.institution_id==tid,InternshipParticipation.student_id==p.id,InternshipParticipation.status=="active"))).all(); ids=[x.id for x in ps]
- total=await db.scalar(select(func.count(InternshipWorkLog.id)).where(InternshipWorkLog.participation_id.in_(ids))) if ids else 0
- done=await db.scalar(select(func.count(InternshipWorkLog.id)).where(InternshipWorkLog.participation_id.in_(ids),InternshipWorkLog.status.in_(["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"]))) if ids else 0
- pending=await db.scalar(select(func.count(InternshipWeeklyFeedback.id)).where(InternshipWeeklyFeedback.institution_id==tid,InternshipWeeklyFeedback.participation_id.in_(ids),InternshipWeeklyFeedback.reviewer_type=="faculty_mentor",InternshipWeeklyFeedback.status!="submitted")) if ids else 0
- mentor=await db.scalar(select(Account.full_name).join(IndustryMentorAssignment,IndustryMentorAssignment.mentor_account_id==Account.id).where(IndustryMentorAssignment.institution_id==tid,IndustryMentorAssignment.participation_id.in_(ids),IndustryMentorAssignment.is_active.is_(True)).limit(1)) if ids else None
- return {"id":s.id,"student_profile_id":p.id,"student_number":s.student_number,"name":a.full_name,"email":a.email,"department":await db.scalar(select(Department.name).where(Department.id==p.department_id)) if p.department_id else None,"programme":await db.scalar(select(Programme.name).where(Programme.id==p.programme_id)) if p.programme_id else None,"internship_status":"active" if ps else "none","participations":[{"id":x.id,"title":x.title,"status":x.status,"starts_on":x.starts_on.isoformat(),"ends_on":x.ends_on.isoformat()} for x in ps],"industry_mentor_name":mentor,"log_completion_rate":round(done*100/total,1) if total else 0,"pending_weekly_feedback_count":pending}
+ ps=(await db.scalars(select(InternshipParticipation).where(InternshipParticipation.institution_id==tid,InternshipParticipation.student_id==p.id,InternshipParticipation.status=="active"))).all()
+ ids=[x.id for x in ps]
+ logs=(await db.scalars(select(InternshipWorkLog).where(InternshipWorkLog.institution_id==tid,InternshipWorkLog.student_id==p.id,InternshipWorkLog.participation_id.in_(ids or [-1])))).all()
+ total=len(logs)
+ approved=sum(1 for item in logs if item.status in {"REVIEWED","INDUSTRY_REVIEWED"})
+ pending_logs=sum(1 for item in logs if item.status=="SUBMITTED")
+ revisions=sum(1 for item in logs if item.status=="REVISION_REQUIRED")
+ reviewed=approved+pending_logs+revisions
+ pending_feedback=await db.scalar(select(func.count(InternshipWeeklyFeedback.id)).where(InternshipWeeklyFeedback.institution_id==tid,InternshipWeeklyFeedback.participation_id.in_(ids or [-1]),InternshipWeeklyFeedback.reviewer_type=="faculty_mentor",InternshipWeeklyFeedback.status!="submitted")) if ids else 0
+ mentor=await db.scalar(select(Account.full_name).join(IndustryMentorAssignment,IndustryMentorAssignment.mentor_account_id==Account.id).where(IndustryMentorAssignment.institution_id==tid,IndustryMentorAssignment.participation_id.in_(ids or [-1]),IndustryMentorAssignment.is_active.is_(True)).limit(1)) if ids else None
+ company=await db.scalar(select(InternshipProvider.company_name).join(InternshipParticipation,InternshipParticipation.provider_id==InternshipProvider.id).where(InternshipParticipation.institution_id==tid,InternshipParticipation.student_id==p.id,InternshipParticipation.status=="active").limit(1))
+ latest=(await db.execute(select(ReportVersion,GriffinResultSnapshot).join(ReportSubmission,ReportSubmission.id==ReportVersion.submission_id).join(InternshipParticipation,InternshipParticipation.placement_id==ReportSubmission.placement_id).join(GriffinEvaluation,GriffinEvaluation.report_version_id==ReportVersion.id).join(GriffinResultSnapshot,GriffinResultSnapshot.griffin_evaluation_id==GriffinEvaluation.id).where(InternshipParticipation.institution_id==tid,InternshipParticipation.student_id==p.id,GriffinEvaluation.current_status=="COMPLETED").order_by(ReportVersion.version_number.desc(),GriffinEvaluation.created_at.desc()).limit(2))).all()
+ griffin_score=float(latest[0][1].alignment_score) if latest else None
+ griffin_delta=round(float(latest[0][1].alignment_score)-float(latest[1][1].alignment_score),1) if len(latest)>1 else None
+ weekly_feedback=(await db.scalars(select(InternshipWeeklyFeedback).where(InternshipWeeklyFeedback.institution_id==tid,InternshipWeeklyFeedback.participation_id.in_(ids or [-1]),InternshipWeeklyFeedback.status=="submitted").order_by(InternshipWeeklyFeedback.week_number.desc()))).all()
+ latest_rating={}
+ for row in weekly_feedback:
+  if row.reviewer_type not in latest_rating and row.overall_rating is not None:
+   latest_rating[row.reviewer_type]=float(row.overall_rating)
+ return {"id":s.id,"student_profile_id":p.id,"student_number":s.student_number,"name":a.full_name,"email":a.email,"department":await db.scalar(select(Department.name).where(Department.id==p.department_id)) if p.department_id else None,"programme":await db.scalar(select(Programme.name).where(Programme.id==p.programme_id)) if p.programme_id else None,"internship_status":"active" if ps else "none","participations":[{"id":x.id,"title":x.title,"status":x.status,"starts_on":x.starts_on.isoformat(),"ends_on":x.ends_on.isoformat()} for x in ps],"industry_mentor_name":mentor,"company_name":company,"hours_logged":round(sum(float(item.hours_worked or 0) for item in logs),2),"total_work_logs":total,"approved_logs_pct":round(approved*100/reviewed,1) if reviewed else None,"pending_log_count":pending_logs,"revision_log_count":revisions,"latest_griffin_score":griffin_score,"griffin_delta":griffin_delta,"student_self_rating":latest_rating.get("student_self"),"industry_mentor_rating":latest_rating.get("industry_mentor"),"faculty_rating":latest_rating.get("faculty_mentor"),"log_completion_rate":round(approved*100/total,1) if total else 0,"pending_weekly_feedback_count":pending_feedback}
+
 @router.get("/dashboard")
 async def dashboard(account:CurrentAccount,db:DbSession,tenant:TenantContextDep):
  await require_faculty_supervision_role(db, account)
  f=await faculty(db,account,tenant); rows=(await db.execute(select(Student,StudentProfile,Account).join(FacultyStudentMentorship,FacultyStudentMentorship.student_id==Student.id).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(FacultyStudentMentorship.institution_id==tenant.institution_id,FacultyStudentMentorship.faculty_id==f.id,FacultyStudentMentorship.is_active.is_(True),School.institution_id==tenant.institution_id))).all(); items=[await summary(db,*r,tenant.institution_id) for r in rows]; pending=sum(x["pending_weekly_feedback_count"] for x in items)
  actions=[{"type":"weekly_review","student_id":x["id"],"student_name":x["name"],"count":x["pending_weekly_feedback_count"],"priority":"high"} for x in items if x["pending_weekly_feedback_count"]]
- return {"faculty":{"id":f.id,"name":f.display_name or account.full_name,"department":await db.scalar(select(Department.name).where(Department.id==f.department_id)) if f.department_id else None,"designation":f.designation},"kpis":{"active_mentees":len(items),"active_internships":sum(len(x["participations"]) for x in items),"pending_weekly_reviews":pending,"reports_ready_for_review":0,"latest_griffin_average":None},"needs_faculty_action":actions,"mentees":items}
+ scored=[item["latest_griffin_score"] for item in items if item["latest_griffin_score"] is not None]
+ average_quality=round(sum(scored)/len(scored),1) if scored else None
+ return {"faculty":{"id":f.id,"name":f.display_name or account.full_name,"department":await db.scalar(select(Department.name).where(Department.id==f.department_id)) if f.department_id else None,"designation":f.designation},"kpis":{"active_mentees":len(items),"active_internships":sum(len(x["participations"]) for x in items),"pending_weekly_reviews":pending,"reports_ready_for_review":len(scored),"latest_griffin_average":average_quality},"needs_faculty_action":actions,"mentees":items}
 @router.get("/mentees")
 async def list_mentees(account:CurrentAccount,db:DbSession,tenant:TenantContextDep,include_history:bool=False):
  await require_faculty_supervision_role(db, account)
