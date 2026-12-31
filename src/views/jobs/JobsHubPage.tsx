@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, useParams } from "react-router";
 import {
-  ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, Building2, CalendarDays,
+  ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, Building2,
   CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ExternalLink,
   MapPin, RefreshCw, Search, SlidersHorizontal, Users, X,
 } from "lucide-react";
