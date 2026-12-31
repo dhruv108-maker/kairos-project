@@ -471,8 +471,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={[
                       ...(performance.weekly_logs??[]).map(log=>({week:log.week,hours:log.hours,score:null as number|null})),
-                      ...(performance.report_versions??[]).map(version=>({week:version.date ?? "Report "+version.label,hours:null as number|null,score:version.score}))
-                    ].sort((a,b)=>a.week.localeCompare(b.week))} margin={{top:10,right:12,left:0,bottom:4}}>
+                      ...(performance.report_versions??[]).map(version=>({week:version.date ?? "Report "+version.label,sort_timestamp:version.sort_timestamp ?? version.version,hours:null as number|null,score:version.score}))
+                    ].sort((a,b)=>(a.sort_timestamp ?? Number.MAX_SAFE_INTEGER)-(b.sort_timestamp ?? Number.MAX_SAFE_INTEGER))} margin={{top:10,right:12,left:0,bottom:4}}>
                       <CartesianGrid stroke={chartGrid} vertical={false}/>
                       <XAxis dataKey="week" tick={{fontSize:9,fill:chartInk}} tickFormatter={value=>String(value).length>8?String(value).slice(5):String(value)}/>
                       <YAxis yAxisId="hours" domain={[0,40]} tick={{fontSize:9,fill:chartInk}} label={{value:"hrs",angle:-90,position:"insideLeft",fontSize:9}}/>
