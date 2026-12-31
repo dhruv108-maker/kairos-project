@@ -8,6 +8,7 @@ import ts from "typescript";
 const source = await readFile(resolve("src/__tests__/settingsAppearance.test.tsx"), "utf8");
 const context = await readFile(resolve("src/context/WorkspaceAppearanceContext.tsx"), "utf8");
 const bootstrap = await readFile(resolve("index.html"), "utf8");
+const stylesheet = await readFile(resolve("src/index.css"), "utf8");
 assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(safe\)\)/);
 assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(next\)\)/);
 assert.match(bootstrap, /kairos\.workspace-appearance\.v1/);
