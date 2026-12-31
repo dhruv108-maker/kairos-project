@@ -93,7 +93,7 @@ const Router = [
       { path: '/faculty', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyDashboardPage /></RoleGuardBoundary> },
       { path: '/faculty/mentees', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteesListPage /></RoleGuardBoundary> },
       { path: '/faculty/reviews', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyReviewsPage /></RoleGuardBoundary> },
-      { path: '/faculty/dashboard', element: <Navigate to="/faculty" replace /> },
+      { path: '/faculty/dashboard', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><Navigate to="/faculty" replace /></RoleGuardBoundary> },
       { path: '/faculty/mentees/:studentId', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMenteeWorkspacePage /></RoleGuardBoundary> },
       { path: '/faculty/mentorship', element: <RoleGuardBoundary allowed={["FACULTY", "FACULTY_MENTOR"]}><FacultyMentorshipPage /></RoleGuardBoundary> },
       { path: '/internships/hub', element: <RoleGuardBoundary allowed={["STUDENT"]}><InternshipHubPage /></RoleGuardBoundary> },

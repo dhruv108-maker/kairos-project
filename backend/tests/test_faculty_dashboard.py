@@ -79,7 +79,7 @@ def test_legacy_faculty_profile_routes_require_active_tenant_membership():
     import inspect
     from app.api.faculty import require_active_faculty
     source = inspect.getsource(require_active_faculty)
-    assert "InstitutionMembership.status == \\"ACTIVE\\"" in source
+    assert 'InstitutionMembership.status == "ACTIVE"' in source
     assert "InstitutionMembership.institution_id == tenant.institution_id" in source
 
 
