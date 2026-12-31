@@ -16,7 +16,7 @@ from app.api.dependencies import get_current_account
 from app.core.database import get_db_session
 from app.main import app
 from app.models import Account, AccountRole, Base, Institution, InstitutionMembership
-from app.models.academic import Student, StudentProfile, Role
+from app.models.academic import Student, StudentProfile, Role, School, Department, Programme
 from app.models.audit import AuditEvent
 from app.models.faculty_tools import StudentRepositoryItem
 from app.models.portfolio import StudentPortfolioEntry, StudentResume
@@ -56,6 +56,9 @@ async def resume_api(tmp_path, monkeypatch):
             id="institution-a", name="Example Institute", slug="example-institute",
             status="ACTIVE", created_by_account_id="account-student",
         )
+        school = School(id="school-a", institution_id=institution.id, code="SCH-A", name="School of Computing")
+        department = Department(id="department-a", school_id=school.id, code="CSE-A", name="Computer Science")
+        programme = Programme(id="programme-a", department_id=department.id, code="BTECH-A", name="B.Tech Computer Science", degree_level="undergraduate", duration_years=4)
         student_role = Role(id="role-student", name="STUDENT", description="Student")
         faculty_role = Role(id="role-faculty", name="FACULTY_MENTOR", description="Faculty")
         student_account = Account(
@@ -66,7 +69,7 @@ async def resume_api(tmp_path, monkeypatch):
             id="account-faculty", email="faculty@example.test", password_hash="x",
             full_name="Faculty One", is_active=True, is_verified=True,
         )
-        session.add_all([institution, student_role, faculty_role, student_account, faculty_account])
+        session.add_all([institution, school, department, programme, student_role, faculty_role, student_account, faculty_account])
         await session.flush()
         session.add_all([
             AccountRole(account_id=student_account.id, role_id=student_role.id),
@@ -80,7 +83,7 @@ async def resume_api(tmp_path, monkeypatch):
         )
         profile = StudentProfile(
             id=1, student_id=student.id, account_id=student_account.id,
-            enrollment_number="ENR-001", current_semester=1, skills=["Java"],
+            enrollment_number="ENR-001", department_id=department.id, programme_id=programme.id, current_semester=1, skills=["Java"],
         )
         session.add_all([student, profile])
         await session.commit()
