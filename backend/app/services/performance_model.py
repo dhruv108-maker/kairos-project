@@ -26,7 +26,7 @@ from app.models.external_applications import StudentExternalApplication
 from app.models.student_application_tracker import StudentApplicationTracker
 from app.models.identity_verification import IdentityVerification
 from app.models.internship import (
-    InternshipApplication, InternshipParticipation, InternshipPlacement,
+    InternshipApplication, InternshipOpportunity, InternshipParticipation, InternshipPlacement,
     InternshipWeeklyFeedback, InternshipWorkLog,
 )
 from app.models.naac import NaacStudentRecord
@@ -141,6 +141,7 @@ class StudentPerformanceModel:
             .join(Department, Department.id == StudentProfile.department_id)
             .join(School, School.id == Department.school_id)
             .where(School.institution_id == self.institution_id)
+            .order_by(StudentProfile.id.asc())
         )
 
     async def _load_rows(self, visible_profile_ids: set[int] | None = None) -> list[dict[str, Any]]:
@@ -207,10 +208,10 @@ class StudentPerformanceModel:
 
         application_rows = await rows(
             select(InternshipApplication)
-            .join(InternshipPlacement, InternshipPlacement.application_id == InternshipApplication.id, isouter=True)
+            .join(InternshipOpportunity, InternshipOpportunity.id == InternshipApplication.opportunity_id)
             .where(
                 InternshipApplication.student_id.in_(profile_ids),
-                (InternshipPlacement.institution_id == self.institution_id) | InternshipPlacement.id.is_(None),
+                InternshipOpportunity.institution_id == self.institution_id,
             )
         )
         for item, in application_rows:
@@ -349,6 +350,7 @@ class StudentPerformanceModel:
 
     async def _job_match_scores(self, students: list[dict]) -> dict[int, list[float]]:
         """Reuse the tenant-aware production recommender for each eligible student."""
+        from fastapi import HTTPException
         from app.services.job_recommender import JobRecommendationService
         from app.modules.shared.tenant_context import TenantContext
 
@@ -363,7 +365,7 @@ class StudentPerformanceModel:
                 recommendations = await JobRecommendationService(self.db, context).recommend(
                     str(row["account"].id), limit=5, include_applied=True
                 )
-            except Exception:
+            except HTTPException:
                 recommendations = {"top_recommendations": []}
             results[row["id"]] = [
                 _clamp(float(item.get("match_percentage") or 0))
