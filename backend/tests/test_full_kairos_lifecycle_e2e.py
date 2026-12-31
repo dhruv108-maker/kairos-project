@@ -153,9 +153,10 @@ async def test_full_kairos_lifecycle_e2e(connected_lifecycle, monkeypatch):
 
     # Stage 1: identity/profile readiness and internship recommendation domain data.
     active["account"] = ctx["accounts"]["student"]
-    profile_response = await client.get("/api/v1/students/me")
+    headers = {"X-Institution-ID": ids["institution"]}
+    profile_response = await client.get("/api/v1/students/me", headers=headers)
     assert profile_response.status_code == 200
-    dashboard_response = await client.get("/api/v1/student/comprehensive-dashboard")
+    dashboard_response = await client.get("/api/v1/student/comprehensive-dashboard", headers=headers)
     assert dashboard_response.status_code in {200, 404}
     assert dashboard_response.status_code == 200, dashboard_response.text
 
