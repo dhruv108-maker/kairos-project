@@ -368,25 +368,20 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
     from app.models.mentorship import FacultyStudentMentorship
     from app.services.student_statistical_inference import compute_student_inference
     from app.modules.shared.tenant_context import resolve_tenant_context
-    from app.api.dependencies import TenantContextDep
     from sqlalchemy import func
-    from fastapi import Header
-    from datetime import date
-    from uuid import uuid4
     profile = await _student(account, db)
     student = await db.scalar(select(Student).where(Student.id == profile.student_id))
     if student is None:
         raise HTTPException(status_code=404, detail="Student record not found")
-    membership = (await db.execute(
-        select(InstitutionMembership).where(
+    institution_id = getattr(profile, "institution_id", None)
+    if institution_id is None:
+        membership = await db.scalar(select(InstitutionMembership).where(
             InstitutionMembership.account_id == str(account.id),
-            InstitutionMembership.status == "ACTIVE",
-            InstitutionMembership.role == "STUDENT",
-        ).order_by(InstitutionMembership.created_at.desc())
-    )).scalars().first()
-    if membership is None:
-        raise HTTPException(status_code=403, detail="Active student institution membership required")
-    institution_id = membership.institution_id
+            InstitutionMembership.status == "ACTIVE", InstitutionMembership.role == "STUDENT"
+        ).order_by(InstitutionMembership.created_at.desc()).limit(1))
+        if membership is None:
+            raise HTTPException(status_code=403, detail="Active student institution membership required")
+        institution_id = membership.institution_id
     semesters = (await db.scalars(select(StudentSemesterPerformance).where(
         StudentSemesterPerformance.institution_id == institution_id,
         StudentSemesterPerformance.student_id == student.id
@@ -439,7 +434,7 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
     griffin_scores = [float(row.alignment_score) for row in griffin_rows]
     cohort_profiles = (await db.scalars(select(StudentProfile).where(
         StudentProfile.programme_id == profile.programme_id if profile.programme_id else StudentProfile.department_id == profile.department_id
-    ))).all()
+    ).join(Student, Student.id == StudentProfile.student_id).join(Department, Department.id == StudentProfile.department_id).join(School, School.id == Department.school_id).where(School.institution_id == institution_id))).all()
     cohort_cgpa = [float(row.cgpa) for row in cohort_profiles if row.cgpa is not None and row.id != profile.id]
     cohort_hours = []
     for peer in cohort_profiles:
