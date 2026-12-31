@@ -352,3 +352,161 @@ async def delete_portfolio_entry(collection: str, record_id: str, account: Curre
     profile = await _student(account, db)
     await _service_call(StudentPortfolioService(db).delete_entry(profile.id, COLLECTION_KIND[collection], record_id))
 
+
+
+
+@router.get("/me/deep-profile")
+async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
+    from app.models.academic import Student
+    from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
+    from app.models.identity_verification import IdentityVerification
+    from app.models.external_applications import StudentExternalApplication
+    from app.models.internship import InternshipParticipation, InternshipWorkLog
+    from app.models.evaluation import ReportSubmission, ReportVersion, GriffinEvaluation, GriffinResultSnapshot
+    from app.models.storage import StorageFile
+    from app.models.institutions import InstitutionMembership
+    from app.models.mentorship import FacultyStudentMentorship
+    from app.services.student_statistical_inference import compute_student_inference
+    from app.modules.shared.tenant_context import resolve_tenant_context
+    from app.api.dependencies import TenantContextDep
+    from sqlalchemy import func
+    from fastapi import Header
+    from datetime import date
+    from uuid import uuid4
+    profile = await _student(account, db)
+    student = await db.scalar(select(Student).where(Student.id == profile.student_id))
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student record not found")
+    membership = (await db.execute(
+        select(InstitutionMembership).where(
+            InstitutionMembership.account_id == str(account.id),
+            InstitutionMembership.status == "ACTIVE",
+            InstitutionMembership.role == "STUDENT",
+        ).order_by(InstitutionMembership.created_at.desc())
+    )).scalars().first()
+    if membership is None:
+        raise HTTPException(status_code=403, detail="Active student institution membership required")
+    institution_id = membership.institution_id
+    semesters = (await db.scalars(select(StudentSemesterPerformance).where(
+        StudentSemesterPerformance.institution_id == institution_id,
+        StudentSemesterPerformance.student_id == student.id
+    ).order_by(StudentSemesterPerformance.semester_number))).all()
+    evidence = (await db.scalars(select(NaacStudentRecord).where(
+        NaacStudentRecord.institution_id == institution_id,
+        NaacStudentRecord.student_id == student.id
+    ).order_by(NaacStudentRecord.event_date.desc()))).all()
+    external = (await db.scalars(select(StudentExternalApplication).where(
+        StudentExternalApplication.institution_id == institution_id,
+        StudentExternalApplication.student_id == student.id
+    ).order_by(StudentExternalApplication.created_at.desc()))).all()
+    participation_rows = (await db.scalars(select(InternshipParticipation).where(
+        InternshipParticipation.institution_id == institution_id,
+        InternshipParticipation.student_id == profile.id
+    ))).all()
+    participation_ids = [row.id for row in participation_rows]
+    logs = (await db.scalars(select(InternshipWorkLog).where(
+        InternshipWorkLog.institution_id == institution_id,
+        InternshipWorkLog.student_id == profile.id,
+        InternshipWorkLog.participation_id.in_(participation_ids)
+    ).order_by(InternshipWorkLog.work_date))).all() if participation_ids else []
+    latest_identity = await db.scalar(select(IdentityVerification).where(
+        IdentityVerification.account_id == str(account.id)
+    ).order_by(IdentityVerification.created_at.desc()).limit(1))
+    versions = (await db.execute(
+        select(ReportVersion, ReportSubmission, StorageFile)
+        .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+        .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+        .join(StorageFile, StorageFile.id == ReportVersion.file_id)
+        .where(InternshipParticipation.institution_id == institution_id,
+               InternshipParticipation.student_id == profile.id)
+        .order_by(ReportVersion.submitted_at.desc())
+    )).all()
+    griffin_rows = (await db.execute(
+        select(GriffinResultSnapshot)
+        .join(GriffinEvaluation, GriffinEvaluation.id == GriffinResultSnapshot.griffin_evaluation_id)
+        .join(ReportVersion, ReportVersion.id == GriffinEvaluation.report_version_id)
+        .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+        .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+        .where(InternshipParticipation.institution_id == institution_id,
+               InternshipParticipation.student_id == profile.id)
+    )).scalars().all()
+    weekday_labels = [row.work_date.strftime("%a") for row in logs]
+    weekly = {}
+    for row in logs:
+        key = row.work_date.isocalendar()[:2]
+        weekly[key] = weekly.get(key, 0.0) + float(getattr(row, "hours_worked", 0) or 0)
+    weekly_hours = [weekly[key] for key in sorted(weekly)]
+    griffin_scores = [float(row.alignment_score) for row in griffin_rows]
+    cohort_profiles = (await db.scalars(select(StudentProfile).where(
+        StudentProfile.programme_id == profile.programme_id if profile.programme_id else StudentProfile.department_id == profile.department_id
+    ))).all()
+    cohort_cgpa = [float(row.cgpa) for row in cohort_profiles if row.cgpa is not None and row.id != profile.id]
+    cohort_hours = []
+    for peer in cohort_profiles:
+        if peer.id == profile.id:
+            continue
+        peer_logs = (await db.scalars(select(InternshipWorkLog).where(
+            InternshipWorkLog.institution_id == institution_id, InternshipWorkLog.student_id == peer.id
+        ))).all()
+        cohort_hours.append(sum(float(getattr(item, "hours_worked", 0) or 0) for item in peer_logs))
+    inference = compute_student_inference(
+        db, institution_id, student.id, cgpa=float(profile.cgpa) if profile.cgpa is not None else None,
+        academic_series=[float(row.sgpa) for row in semesters if row.sgpa is not None],
+        weekly_hours=weekly_hours, griffin_scores=griffin_scores,
+        cohort_values={"cgpa": cohort_cgpa, "internship_logged_hours": cohort_hours},
+        log_weekdays=weekday_labels, career_track=getattr(profile, "career_track", None),
+        verified_naac_count=sum(row.dvv_status in {"mentor_verified", "iqac_approved"} for row in evidence),
+        internship_hours=sum(weekly_hours),
+        attendance_pct=next((row.attendance_pct for row in reversed(semesters) if row.attendance_pct is not None), None),
+    )
+    completeness_items = {
+        "academic_bank_credit_id": bool(getattr(profile, "abc_id", None)),
+        "cgpa": profile.cgpa is not None,
+        "skills": bool(profile.skills),
+        "bio": bool(profile.bio),
+        "portfolio_url": bool(profile.portfolio_url),
+        "linkedin_url": bool(profile.linkedin_url),
+        "github_url": bool(profile.github_url),
+        "academic_semester_records": bool(semesters),
+        "naac_evidence": bool(evidence),
+    }
+    completeness = round(sum(completeness_items.values()) * 100 / len(completeness_items))
+    profile.profile_completeness_pct = completeness
+    await db.commit()
+    return {
+        "student": {"student_id": student.id, "student_number": student.student_number,
+                    "legal_name": student.legal_name, "full_name": account.full_name,
+                    "abc_id": getattr(profile, "abc_id", None), "admission_year": getattr(profile, "admission_year", None),
+                    "current_semester": profile.current_semester, "cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
+                    "learner_tier": getattr(profile, "learner_tier", "standard"),
+                    "recommended_learner_tier": inference["recommended_learner_tier"],
+                    "career_track": getattr(profile, "career_track", None), "bio": profile.bio,
+                    "headline": getattr(profile, "headline", None), "skills": profile.skills or [],
+                    "linkedin_url": profile.linkedin_url, "github_url": profile.github_url,
+                    "portfolio_url": profile.portfolio_url, "profile_completeness_pct": completeness,
+                    "missing_profile_items": [key for key, value in completeness_items.items() if not value]},
+        "identity": {"email_verified": bool(account.is_verified),
+                     "identity_verified": bool(account.identity_verified and latest_identity and latest_identity.status == "verified"),
+                     "verification_status": latest_identity.status if latest_identity else "not_started"},
+        "academic_records": [{"semester_number": row.semester_number, "sgpa": row.sgpa,
+                              "credits_earned": row.credits_earned, "attendance_pct": row.attendance_pct,
+                              "backlog_count": row.backlog_count, "recorded_at": row.recorded_at.isoformat()} for row in semesters],
+        "internship_participations": [{"id": row.id, "title": row.title, "status": row.status,
+                                       "starts_on": row.starts_on.isoformat(), "ends_on": row.ends_on.isoformat()} for row in participation_rows],
+        "internship_logs": [{"work_date": row.work_date.isoformat(), "summary": row.summary,
+                             "status": row.status} for row in logs],
+        "report_versions": [{"id": version.id, "submission_id": submission.id,
+                             "version_number": version.version_number, "submitted_at": version.submitted_at.isoformat(),
+                             "sha256_hash": storage.sha256_hash} for version, submission, storage in versions],
+        "griffin_assessments": [{"alignment_score": float(row.alignment_score), "created_at": row.created_at.isoformat()}
+                                for row in griffin_rows],
+        "external_applications": [{"id": row.id, "category": row.category, "organization_name": row.organization_name,
+                                   "country_or_location": row.country_or_location, "program_or_role_title": row.program_or_role_title,
+                                   "status": row.status, "applied_date": row.applied_date.isoformat() if row.applied_date else None}
+                                  for row in external],
+        "naac_evidence": [{"id": row.id, "criterion": row.naac_criterion, "academic_year": row.academic_year,
+                           "title": row.title, "level": row.level, "outcome_or_score": row.outcome_or_score,
+                           "sha256_hash": row.sha256_hash, "dvv_status": row.dvv_status,
+                           "event_date": row.event_date.isoformat()} for row in evidence],
+        "statistical_inference": inference,
+    }
