@@ -553,3 +553,9 @@ html[data-kairos-reduce-motion="true"] *::after { animation-duration:.01ms !impo
 html[data-theme="light"] #root [data-slot="card"],
 html[data-theme="light"] #root .liquid-glass-card { background: rgba(255,255,255,.46) !important; }
 html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,255,255,.76) !important; }
+
+
+/* Global typography override: slate-100 for all rendered UI text, while preserving form control text. */
+#root :where(*:not(input):not(textarea):not(select):not(option):not(svg):not(path)) {
+  color: #f1f5f9 !important;
+}
