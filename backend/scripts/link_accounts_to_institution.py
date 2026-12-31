@@ -83,7 +83,7 @@ async def main() -> None:
     async with AsyncSessionLocal() as db:
         institution = await choose_institution(db)
         accounts = list(
-            (await db.scalars(select(Account).order_by(Account.email))).all()
+            (await db.scalars(select(Account).where(\n                Account.is_active.is_(True),\n                func.lower(Account.account_status) == "active",\n            ).order_by(Account.email))).all()
         )
         if not accounts:
             raise SystemExit("No accounts found. Nothing to link.")
@@ -121,7 +121,7 @@ async def main() -> None:
         faculty_accounts = [account for account in accounts if account.id in faculty_ids]
         print("\nChange preview")
         print(f"Institution: {institution.name} ({institution.slug})")
-        print(f"Accounts found: {len(accounts)}")
+        print(f"Active accounts found: {len(accounts)}")
         print(f"New memberships: {len(missing)}")
         print(f"Existing memberships to verify/update: {len(existing)}")
         print(f"Faculty accounts detected: {len(faculty_accounts)}")
