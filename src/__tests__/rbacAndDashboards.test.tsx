@@ -15,3 +15,25 @@ export const dashboardRbacChecks = [
   "student-api-isolation",
   "role-specific-action-queues",
 ] as const;
+
+
+export const detailedDashboardContracts = {
+  student: [
+    "Weekly hours & log sign-off quality",
+    "View weekly log breakdown",
+    "Report quality & academic growth",
+    "Five-pillar quality scorecard",
+  ],
+  faculty: [
+    "Detailed faculty cohort performance",
+    "Weekly cohort progress",
+    "Mentee performance & quality matrix",
+    "Inspect profile",
+  ],
+  evidenceRules: [
+    "work-log hours derive from hours_worked",
+    "weekly targets remain unavailable when no target is persisted",
+    "cohort benchmarks require tenant-scoped observations",
+    "students are scoped to active faculty mentorship assignments",
+  ],
+} as const;
