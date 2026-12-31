@@ -521,7 +521,7 @@ html[data-theme="dark"] {
 .kairos-landscape-image {
   position: fixed !important;
   inset: 0 !important;
-  z-index: -1 !important;
+  z-index: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
   height: 100dvh !important;
@@ -573,4 +573,26 @@ html[data-theme="dark"][data-glass-perf="lite"] .kairos-glass-primary,
 html[data-theme="dark"][data-glass-perf="lite"] .kairos-modal-glass {
   background: rgba(255,255,255,.06) !important;
   border-color: rgba(255,255,255,.15) !important;
+}
+
+/* Lite mode and OS transparency preference share the same alpha-only fallback. */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-perf="standard"]) .liquid-glass-card,
+  html:not([data-glass-perf="standard"]) .liquid-glass-sidebar,
+  html:not([data-glass-perf="standard"]) .kairos-glass-primary,
+  html:not([data-glass-perf="standard"]) .kairos-modal-glass,
+  html[data-glass-perf="lite"] .liquid-glass-card,
+  html[data-glass-perf="lite"] .liquid-glass-sidebar,
+  html[data-glass-perf="lite"] .kairos-glass-primary,
+  html[data-glass-perf="lite"] .kairos-modal-glass {
+    background: rgba(255,255,255,.28) !important;
+    border-color: rgba(255,255,255,.50) !important;
+  }
+  html[data-theme="dark"][data-glass-perf="lite"] .liquid-glass-card,
+  html[data-theme="dark"][data-glass-perf="lite"] .liquid-glass-sidebar,
+  html[data-theme="dark"][data-glass-perf="lite"] .kairos-glass-primary,
+  html[data-theme="dark"][data-glass-perf="lite"] .kairos-modal-glass {
+    background: rgba(255,255,255,.06) !important;
+    border-color: rgba(255,255,255,.15) !important;
+  }
 }
