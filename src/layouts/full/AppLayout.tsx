@@ -19,7 +19,7 @@ const AppLayout: FC<AppLayoutProps> = ({ allowAnonymous = false }) => {
         <div className="mx-auto w-full max-w-[1600px] px-1 pb-6 sm:px-2">
           <Topbar />
           {account && !allowAnonymous && account.roles.some(role => role.toLowerCase() === "student") && <AadhaarVerificationBanner />}
-          <div className="kairos-main-content min-h-[calc(100vh-96px)]">
+          <div className="kairos-main-content mt-0 min-h-0 pt-0">
             <Outlet />
           </div>
           <div className="ios-liquid-glass mt-6 rounded-[20px] px-4 py-3 pt-4 text-slate-700">
