@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  Activity, ArrowUpRight, Award, BriefcaseBusiness, CalendarCheck,
-  ChevronDown, Clock3, FileCheck2, GraduationCap, RefreshCw,
-  ShieldCheck, Users
+  Activity, ArrowUpRight, Award, BriefcaseBusiness,
+  ChevronDown, FileCheck2, GraduationCap, RefreshCw,
+  ShieldCheck
 } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ComposedChart, Line,
@@ -261,7 +261,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
         setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(dsData);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       } else {
-        const [overview,placementData,reportData]=await Promise.all([
+        const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/internships/placements/pending-confirmation"),
           optional<{items:Row[]}>("/reports"),
@@ -366,17 +366,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const facultyFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="faculty_mentor").length);
   const industryFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="industry_mentor").length);
   const griffinScore=results?.[0]?.total_score==null?"—":String(results[0].total_score);
-  const activePlacements=summary?.active_internships==null?"—":String(summary.active_internships);
   const pendingMentorships=summary?.pending_mentorships==null?"—":String(summary.pending_mentorships);
-  const griffinEvaluations=summary?.griffin_evaluations==null?"—":String(summary.griffin_evaluations);
-  const blindQaPassRate=summary?.blind_qa_pass_rate==null?"—":`${summary.blind_qa_pass_rate.toFixed(1)}%`;
 
-  const totalHoursLogged=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.hours_logged,0)??null;
-  const totalApprovedLogs=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.approved_logs,0)??0;
-  const totalResolvedLogs=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.approved_logs+item.revision_logs,0)??0;
-  const logQualityPct=totalResolvedLogs?Math.round(totalApprovedLogs/totalResolvedLogs*100):null;
-  const overallIndex=studentInsights?.overall_performance_index?.score??null;
-  const latestGriffin=studentInsights?.griffin.trajectory.length?studentInsights.griffin.trajectory[studentInsights.griffin.trajectory.length-1].score:null;
   const performance = studentPerformance;
   const cohort = collectivePerformance?.collective_kpis;
   const trendRows = collectivePerformance?.collective_weekly_trend ?? [];
