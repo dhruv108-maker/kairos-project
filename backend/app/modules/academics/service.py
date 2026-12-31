@@ -11,45 +11,9 @@ class AcademicService:
         self.session = session
 
     async def student_profile_for_account(self, account_id: str) -> StudentProfile | None:
-        """Resolve the profile through either supported student identity link.
-
-        Older/imported accounts can have a canonical students row before their
-        student_profiles extension row was backfilled. Resolve that canonical
-        identity first, then repair only the missing profile extension. Never
-        infer a student from an email address or create a student without an
-        existing students row.
-        """
-        profile = await self.session.scalar(
+        return await self.session.scalar(
             select(StudentProfile).where(StudentProfile.account_id == account_id)
         )
-        if profile is not None:
-            return profile
-
-        student = await self.session.scalar(
-            select(Student).where(Student.account_id == account_id)
-        )
-        if student is None:
-            return None
-
-        profile = await self.session.scalar(
-            select(StudentProfile).where(StudentProfile.student_id == student.id)
-        )
-        if profile is not None:
-            # Repair a stale/missing account-side link using the canonical
-            # students.account_id relationship.
-            profile.account_id = student.account_id
-            await self.session.flush()
-            return profile
-
-        profile = StudentProfile(
-            student_id=student.id,
-            account_id=student.account_id,
-            enrollment_number=student.student_number,
-            current_semester=1,
-        )
-        self.session.add(profile)
-        await self.session.flush()
-        return profile
 
     async def enrollment_context(self, account_id: str) -> dict | None:
         row = (await self.session.execute(
