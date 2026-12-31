@@ -544,19 +544,18 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
 from fastapi import File, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from app.api.dependencies import TenantContextDep
-from app.models.academic import Account, InstitutionMembership
+from app.models.academic import Account
 from app.models.faculty_tools import StudentRepositoryItem
-from app.models.audit import AuditEvent
 from app.modules.shared.tenant_context import require_role as require_tenant_role
 from app.services.resume_parser import parse_resume_bytes, MAX_RESUME_BYTES
 from app.core.config import settings
 import hashlib
+import io
 import re
 from pathlib import Path
 import uuid
-from datetime import datetime, timezone
 from app.modules.audit.service import AuditService
-from app.modules.storage.service import StorageService, StorageWorkflowError
+from app.modules.storage.service import StorageService
 
 resume_router = APIRouter(prefix="/student/deep-profile", tags=["student-deep-profile"])
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -702,8 +701,8 @@ async def parse_student_resume(
         "suggested_naac_records": parsed["suggested_naac_records"],
         "repository": {"folder_category": "resumes_cv", "title": filename[:255]},
     }
-    if auto_apply:
-        return await _apply_resume_data(account, db, tenant.institution_id, profile, student, file_id,
+    if auto_apply and not current["headline"] and not current["bio"] and not current["skills"]:
+        return await _apply_resume_data(account, db, institution_id, profile, student, file_id,
                                         parsed["extracted_profile"], ["identity","skills","projects","certifications","experience","education"],
                                         "merge_smart", False)
     return result
