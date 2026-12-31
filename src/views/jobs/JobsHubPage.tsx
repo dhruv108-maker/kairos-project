@@ -151,37 +151,31 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger
   const company = job.company?.name || "Employer";
   const salary = salaryLabel(job);
   const skills = job.required_skills || [];
+  const isInternship = opportunityKind(job).includes("internship");
+  const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;
   return (
-    <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/[0.46] shadow-[0_8px_28px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.74] hover:shadow-[0_14px_34px_rgba(15,23,42,0.10)] ${selected ? "ring-2 ring-emerald-500/50 bg-white/[0.68]" : ""}`} style={{"--stagger": stagger} as CSSProperties}>
-      <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative block h-20 shrink-0 overflow-hidden bg-slate-200 dark:bg-slate-900">
-        <img src={jobImageUrl(job)} alt={`${company} workplace`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.src = JOB_IMAGE_URLS[0]; }} />
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/25 to-transparent" />
-        <div className="absolute inset-y-0 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/50 bg-white/90 text-xs font-bold tracking-wide text-slate-800 shadow-lg">{companyInitials(company)}</span>
-          <span className="min-w-0 truncate text-sm font-semibold text-white drop-shadow">{company}</span>
-        </div>
-        <Badge variant="secondary" className="absolute right-2.5 top-2.5 max-w-[44%] truncate border border-white/50 bg-white/90 text-[10px] capitalize text-slate-800">{opportunityKind(job)}</Badge>
+    <article className={`group flex min-h-[5.75rem] min-w-0 items-center justify-between gap-4 rounded-2xl border border-white/80 bg-white/[0.48] p-3.5 shadow-[0_8px_28px_rgba(15,23,42,0.05)] backdrop-blur-2xl transition-all duration-200 hover:bg-white/[0.68] hover:shadow-[0_12px_30px_rgba(15,23,42,0.09)] ${selected ? "bg-white/[0.76] ring-2 ring-emerald-500/50" : ""}`} style={{ "--stagger": stagger } as CSSProperties}>
+      <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-200">
+        <img src={jobImageUrl(job)} alt="" loading="lazy" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = JOB_IMAGE_URLS[0]; }} />
+        <span className="absolute inset-0 flex items-center justify-center bg-slate-950/35 text-xs font-bold tracking-wide text-white">{companyInitials(company)}</span>
       </Link>
-      <div className="flex flex-1 flex-col p-4">
-        <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="line-clamp-1 text-[15px] font-semibold leading-snug text-slate-900 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-100">{job.title}</Link>
-        <div className="mt-2 flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
-          {job.location && <span className="min-w-0 truncate">{job.location}</span>}
-          {job.location && job.work_mode && <span aria-hidden="true">•</span>}
-          {job.work_mode && <span className="shrink-0 capitalize">{job.work_mode.toLowerCase().replace(/_/g, " ")}</span>}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link to={`/jobs/${encodeURIComponent(job.id)}`} onClick={onSelect} className="truncate text-[15px] font-semibold text-slate-900 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-100">{job.title}</Link>
+          {isInternship && <span className="shrink-0 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Internship</span>}
         </div>
-        {salary && <p className="mt-1.5 whitespace-nowrap text-xs font-medium tabular-nums text-slate-800 dark:text-slate-200">{salary}</p>}
-        <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-slate-500 dark:text-slate-400">{job.summary || job.description || "Open the opportunity to review the full role details and application instructions."}</p>
-        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-1.5">
-          {skills.slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="rounded-md px-2 py-0.5 text-[11px] font-normal">{skill}</Badge>)}
-          {skills.length > 3 && <Badge variant="outline" className="rounded-md px-2 py-0.5 text-[11px] tabular-nums">+{skills.length - 3}</Badge>}
+        <p className="mt-1 truncate text-xs tabular-nums text-slate-600 dark:text-slate-400">{company}{job.location ? ` • ${job.location}` : ""}{job.work_mode ? ` (${job.work_mode.toLowerCase().replace(/_/g, " ")})` : ""}{salary ? ` • ${salary}` : ""}</p>
+        <div className="mt-1.5 flex min-w-0 items-center gap-1.5 overflow-hidden">
+          {skills.slice(0, 3).map((skill) => <Badge key={skill} variant="secondary" className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-normal">{skill}</Badge>)}
+          {skills.length > 3 && <Badge variant="outline" className="shrink-0 rounded-md px-2 py-0.5 text-[11px] tabular-nums">+{skills.length - 3}</Badge>}
         </div>
-        <div className="mt-auto flex items-center justify-between gap-2 whitespace-nowrap border-t border-slate-900/10 pt-3 text-xs dark:border-white/10">
-          <span className="min-w-0 truncate tabular-nums text-slate-500">{job.application_deadline ? `Closes ${dateLabel(job.application_deadline)}` : job.created_at ? `Posted ${dateLabel(job.created_at)}` : "Open opportunity"}</span>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-3.5 ${saved ? "fill-current text-emerald-700" : ""}`} /></Button>
-            <Button variant="ghost" size="sm" className="h-7 px-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50" onClick={onSelect}>Details <ArrowUpRight className="size-3.5" /></Button>
-          </div>
+      </div>
+      <div className="flex shrink-0 flex-col items-end justify-between self-stretch whitespace-nowrap text-right">
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="ghost" size="icon" className="size-7 rounded-lg" aria-label={saved ? `Remove ${job.title} from saved jobs` : `Save ${job.title}`} aria-pressed={saved} onClick={() => onToggleSave(job)}><Bookmark className={`size-3.5 ${saved ? "fill-current text-emerald-700" : ""}`} /></Button>
+          <span className="text-[11px] tabular-nums text-slate-500">{deadline ? `Closes ${deadline}` : job.created_at ? `Posted ${dateLabel(job.created_at)}` : "Open"}</span>
         </div>
+        <Button variant="ghost" size="sm" className="h-7 px-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" onClick={onSelect}>Details <ArrowUpRight className="size-3.5" /></Button>
       </div>
     </article>
   );
@@ -251,6 +245,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
         {job.education_requirements && <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Education requirements</h3><p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{job.education_requirements}</p></section>}
         {(job.experience_min_years != null || job.experience_max_years != null) && <section><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Experience</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{job.experience_min_years ?? 0}{job.experience_max_years != null ? `–${job.experience_max_years}` : "+"} years</p></section>}
       </div>
+      <div className="mt-auto pt-4"><p className="rounded-[18px] border border-white/70 bg-white/[0.55] px-4 py-3 text-xs leading-5 text-slate-700">Public listings are sourced from Kairos. Campus-linked opportunities are kept in the eligible campus recruitment workflow.</p></div>
     </div>
   );
 }
@@ -613,8 +608,8 @@ export default function JobsHubPage() {
     </main>;
   }
 
-  return <main className="mx-auto max-w-[1440px] space-y-5 py-1">
-    <section className="apple-glass animate-fade-up space-y-1 rounded-[26px] p-6" style={{"--stagger": 1} as CSSProperties}>
+  return <main className="mx-auto flex h-[calc(100vh-1.5rem)] max-w-[1440px] flex-col gap-3 overflow-hidden py-1">
+    <section className="apple-glass animate-fade-up shrink-0 space-y-1 rounded-[26px] p-5" style={{"--stagger": 1} as CSSProperties}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100 sm:text-[28px]">Find your next opportunity</h1>
       <p className="text-sm leading-6 text-muted-foreground">Explore internships, graduate roles, and jobs that fit your goals.</p>
       <form onSubmit={runSearch} className="mt-4 grid gap-2 rounded-[20px] border border-white/80 bg-white/75 p-2 shadow-sm backdrop-blur-2xl sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
@@ -631,7 +626,7 @@ export default function JobsHubPage() {
       </div>
     </section>
 
-    <header className="apple-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/[0.46] px-3 py-2.5 backdrop-blur-2xl">
+    <header className="apple-glass flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/[0.46] px-3 py-2.5 backdrop-blur-2xl">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         <span className="px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Source</span>
         <Button size="sm" variant={source === "all" ? "secondary" : "ghost"} className="h-8 rounded-full px-3" aria-pressed={source === "all"} onClick={() => { setSource("all"); setOffset(0); }}>All opportunities</Button>
@@ -654,8 +649,8 @@ export default function JobsHubPage() {
       <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{providerStatus?.message || "Checking provider availability…"} No sample or fabricated listings are shown.</p>
       <div className="flex flex-wrap gap-2"><a className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90" href={providerStatus?.website_url || "https://hiringcafe.com/"} target="_blank" rel="noopener noreferrer">Search HiringCafe directly <ExternalLink className="size-4" /></a><Button variant="outline" onClick={() => setSource("all")}>Return to all opportunities</Button><a className="inline-flex min-h-9 items-center rounded-md px-3 text-sm underline underline-offset-4" href={providerStatus?.documentation_url || "https://hiringcafe.com/documentation/hiringcafe-chatgpt-app"} target="_blank" rel="noopener noreferrer">Integration documentation</a></div>
       <p className="text-xs text-muted-foreground">Native Kairos jobs, saved jobs, and application tracking continue to work independently.</p>
-    </CardContent></Card> : <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-      <section className="apple-glass animate-fade-up min-w-0 space-y-4 rounded-2xl border border-white/80 bg-white/[0.46] p-5 backdrop-blur-2xl xl:col-span-7" style={{"--stagger": 6} as CSSProperties}>
+    </CardContent></Card> : <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
+      <section className="apple-glass animate-fade-up h-full min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-white/80 bg-white/[0.46] p-4 pr-3 backdrop-blur-2xl lg:col-span-6 xl:col-span-6" style={{"--stagger": 6} as CSSProperties}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">Open opportunities</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
 
         <div className="rounded-xl border border-white/70 bg-white/[0.38] p-3 backdrop-blur-xl">
@@ -673,19 +668,18 @@ export default function JobsHubPage() {
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
         {loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
-          : <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${selected ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
+          : <div className="flex flex-col gap-2.5">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">
           <span className="text-xs text-slate-500 dark:text-slate-400">Page size {PAGE_SIZE}</span>
           <div className="flex gap-2"><Button variant="outline" size="sm" disabled={offset <= 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft className="size-4" /> Previous</Button><Button variant="outline" size="sm" disabled={loading || !result.hasMore} onClick={() => setOffset(offset + PAGE_SIZE)}>Next <ChevronRight className="size-4" /></Button></div>
         </div>
       </section>
 
-      <aside className="hidden min-w-0 xl:col-span-5 xl:block animate-fade-up" style={{"--stagger": 7} as CSSProperties}>
-        <div className="sticky top-4 max-h-[calc(100vh-2rem)] space-y-3 overflow-y-auto overscroll-contain pr-1">
+      <aside className="hidden h-full min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1 lg:col-span-6 lg:block xl:col-span-6 animate-fade-up" style={{"--stagger": 7} as CSSProperties}>
+        <div className="h-full min-h-full">
           {selected && !error ? <DetailPanel job={selected} account={account} appliedIds={appliedIds} saved={savedIds.has(selected.id)} onApply={apply} onToggleSave={toggleSavedJob} applying={applying} />
             : deepLinkError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{deepLinkError}</div>
             : <div className="apple-glass flex min-h-64 flex-col items-center justify-center rounded-[26px] p-8 text-center"><BriefcaseBusiness className="size-8 text-slate-300 dark:text-slate-600" /><p className="mt-3 font-medium text-slate-800 dark:text-slate-200">Select an opportunity</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Role details and application options will appear here.</p></div>}
-          <p className="apple-glass rounded-[18px] px-4 py-3 text-xs leading-5 text-slate-700">Public listings are sourced from Kairos. Campus-linked opportunities are kept in the eligible campus recruitment workflow.</p>
         </div>
       </aside>
     </div>}
