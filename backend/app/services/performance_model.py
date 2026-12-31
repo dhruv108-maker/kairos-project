@@ -516,10 +516,11 @@ class StudentPerformanceModel:
             1 for item in evidence["applications"]
             if str(item.recruitment_stage or "").strip().casefold() not in {"drafting", "draft", ""}
         )
-        external_progressed = sum(
+        external = sum(
             1 for application in evidence["external_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
-        ) + sum(
+        )
+        external_progressed = external + sum(
             1 for application in evidence["tracker_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
         )
