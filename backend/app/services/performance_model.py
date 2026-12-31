@@ -539,6 +539,7 @@ class StudentPerformanceModel:
             "pillar_evidence": evidence_flags,
             "active_pillar_count": sum(evidence_flags.values()),
             "partial_score_basis": [name for name, active in evidence_flags.items() if active],
+            "has_performance_evidence": active_weight > 0,
             "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
             "resume_sha256_count": len(evidence["resumes"]),
@@ -564,6 +565,8 @@ class StudentPerformanceModel:
             "experience_score": experience_score,
             "overall_performance_score": total,
             "tier": tier,
+            "has_performance_evidence": active_weight > 0,
+            "score_basis": [name for name, active in evidence_flags.items() if active],
             "weakest_pillar": min(
                 (("Skills", skill_score), ("Profile & Academics", profile_score),
                  ("Internship Execution", internship_score), ("Experience & Portfolio", experience_score)),
