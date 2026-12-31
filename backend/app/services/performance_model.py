@@ -610,6 +610,58 @@ class StudentPerformanceModel:
         ]
         return students, metrics, evidence
 
+    async def _load_report_progress(self, student_profile_id: int) -> dict:
+        """Return persisted report-version scores and daily work-log observations."""
+        report_rows = (await self.db.execute(
+            select(
+                ReportVersion.version_number,
+                ReportVersion.submitted_at,
+                GriffinResultSnapshot.alignment_score,
+            )
+            .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+            .join(InternshipPlacement, InternshipPlacement.id == ReportSubmission.placement_id)
+            .outerjoin(GriffinEvaluation, GriffinEvaluation.report_version_id == ReportVersion.id)
+            .outerjoin(GriffinResultSnapshot, GriffinResultSnapshot.griffin_evaluation_id == GriffinEvaluation.id)
+            .where(
+                InternshipPlacement.institution_id == self.institution_id,
+                InternshipPlacement.student_id == student_profile_id,
+                GriffinEvaluation.current_status == "COMPLETED",
+                GriffinResultSnapshot.alignment_score.is_not(None),
+            )
+            .order_by(ReportVersion.submitted_at.asc(), ReportVersion.version_number.asc())
+        )).all()
+        versions = [
+            {
+                "version": int(version_number),
+                "label": f"v{int(version_number)}",
+                "date": submitted_at.date().isoformat() if submitted_at else None,
+                "score": round(_clamp(float(alignment_score)), 1),
+            }
+            for version_number, submitted_at, alignment_score in report_rows
+        ]
+        log_rows = (await self.db.execute(
+            select(InternshipWorkLog.work_date, InternshipWorkLog.hours_worked)
+            .join(InternshipPlacement, InternshipPlacement.id == InternshipWorkLog.placement_id)
+            .where(
+                InternshipWorkLog.student_id == student_profile_id,
+                InternshipPlacement.institution_id == self.institution_id,
+                InternshipWorkLog.institution_id == self.institution_id,
+                InternshipWorkLog.status.in_(("SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED")),
+            )
+            .order_by(InternshipWorkLog.work_date.asc())
+        )).all()
+        weekly_hours: dict[date, float] = defaultdict(float)
+        for work_date, hours in log_rows:
+            weekly_hours[_week_start(work_date)] += float(hours or 0)
+        return {
+            "report_versions": versions,
+            "weekly_logs": [
+                {"week": week.isoformat(), "hours": round(hours, 1)}
+                for week, hours in sorted(weekly_hours.items())
+            ],
+            "hours_completed": round(sum(hours for _, hours in log_rows), 1),
+        }
+
     async def compute_student_performance(
         self, student_profile_id: int, visible_profile_ids: set[int] | None = None
     ) -> dict:
@@ -632,6 +684,7 @@ class StudentPerformanceModel:
             "Experience & Portfolio": "Add verifiable projects/certifications and submit experiential evidence for NAAC mentor verification.",
         }
         timeline, collective = await self._weekly_trends(students, metrics)
+        report_progress = await self._load_report_progress(selected[\"id\"])
         return {
             "student_id": selected["canonical_student_id"],
             "student_profile_id": selected["id"],
@@ -642,6 +695,9 @@ class StudentPerformanceModel:
             "cohort_avg_pillars": cohort_avg,
             "percentile_rank": percentile,
             "weekly_performance_timeline": timeline.get(selected["id"], []),
+            "report_versions": report_progress["report_versions"],
+            "weekly_logs": report_progress["weekly_logs"],
+            "hours_completed": report_progress["hours_completed"],
             "weakest_pillar": metric["weakest_pillar"],
             "actionable_boost_tip": tip_map[metric["weakest_pillar"]],
             "data_coverage": metric["data_coverage"],
