@@ -623,13 +623,11 @@ class DSInsightsService:
             if latest_score is None:
                 drivers.append("Griffin score unavailable; risk score uses available signals only")
             tier = "High Attention" if risk_score >= 65 else "Watchlist" if risk_score >= 35 else "Thriving"
-            status_reason = (
-                "; ".join([
-                    f"No submitted daily log in {days_since_log} days" if days_since_log is not None and days_since_log > 5 else "",
-                    f"{len(missing_reviews)} weekly feedback item(s) awaiting completion" if missing_reviews else "",
-                    f"Latest Griffin quality is {latest_score:.1f}/100" if latest_score is not None else "Griffin score not yet available",
-                ]).strip("; ")
-            )
+            status_reason = "; ".join(filter(None, [
+                f"No submitted daily log in {days_since_log} days" if days_since_log is not None and days_since_log > 5 else "",
+                f"{len(missing_reviews)} weekly feedback item(s) awaiting completion" if missing_reviews else "",
+                f"Latest Griffin quality is {latest_score:.1f}/100" if latest_score is not None else "Griffin score not yet available",
+            ])) or "No elevated risk signal in currently available records."
             next_action = (
                 "Contact the student and agree a short recovery plan." if risk_score >= 65 else
                 "Check the missing review items at the next mentoring touchpoint." if missing_reviews else
