@@ -75,7 +75,7 @@ def _pdf_bytes() -> bytes:
         escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
         commands.append(f"({escaped}) Tj")
     commands.append("ET")
-    stream = "\\n".join(commands).encode("latin-1")
+    stream = "\n".join(commands).encode("latin-1")
     from pypdf.generic import DecodedStreamObject
 
     content_stream = DecodedStreamObject()
