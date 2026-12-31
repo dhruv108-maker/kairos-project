@@ -4,42 +4,45 @@ import test from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("role dashboards expose the current four-pillar scorecard and live trajectory charts", async () => {
-  const [dashboard, individual, collective] = await Promise.all([
+test("all role views expose five KPI cards and the typed KPI contract", async () => {
+  const [dashboard, contracts] = await Promise.all([
     read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
-    read("../src/views/dashboards/modern/IndividualPerformanceChart.tsx"),
-    read("../src/views/dashboards/modern/CollectivePerformanceSection.tsx"),
+    read("../src/__tests__/rbacAndDashboards.test.ts"),
   ]);
-  for (const label of [
-    "SKILL SCORE (25%)",
-    "PROFILE & ACADEMICS (20%)",
-    "INTERNSHIP EXECUTION (35%)",
-    "EXPERIENCE & PORTFOLIO (20%)",
-    "Student Performance Breakdown",
-    "Report Quality & Weekly Internship Progress",
-    "Top 5 Job Recommendations",
-  ]) assert.ok(dashboard.includes(label), `missing dashboard section: ${label}`);
-  assert.match(dashboard, /type Metric =/);
-  assert.match(dashboard, /type ComprehensiveMetrics =/);
+  const labels = [
+    "OVERALL PERFORMANCE INDEX", "SKILL SCORE (25%)", "PROFILE & ACADEMICS (20%)",
+    "INTERNSHIP EXECUTION (35%)", "EXPERIENCE & PORTFOLIO (20%)",
+  ];
+  for (const label of labels) {
+    assert.ok(dashboard.includes(label), `missing dashboard KPI: ${label}`);
+  }
+  assert.match(dashboard, /type Metric = \{ label: string; value: string; note: string; icon: typeof Activity; href: string \}/);
   assert.match(dashboard, /IndividualPerformanceChart/);
   assert.match(dashboard, /CollectivePerformanceSection/);
-  assert.match(individual, /<ComposedChart data=\{points\}/);
-  assert.match(individual, /dataKey="overall_index"/);
-  assert.match(individual, /dataKey="cohort_avg_index"/);
-  assert.match(collective, /<AreaChart data=\{data\.collective_weekly_trend\}/);
-  assert.match(collective, /<BarChart data=\{data\.score_distribution_histogram\}/);
-});test("performance chart components expose live student and cohort series", async () => {
-  const [individual, collective] = await Promise.all([
-    read("../src/views/dashboards/modern/IndividualPerformanceChart.tsx"),
-    read("../src/views/dashboards/modern/CollectivePerformanceSection.tsx"),
-  ]);
-  assert.match(individual, /dataKey="overall_index"/);
-  assert.match(individual, /dataKey="cohort_avg_index"/);
-  assert.match(individual, /<ComposedChart data=\{points\}/);
-  assert.match(collective, /collective_weekly_trend/);
-  assert.match(collective, /score_distribution_histogram/);
-  assert.match(collective, /pillar_scatter_correlation/);
-});test("pipeline uses interactive vertical bars with rounded top corners", async () => {
+  assert.match(dashboard, /analytics\/performance\/me/);
+  assert.match(dashboard, /analytics\/performance\/collective/);
+  assert.match(dashboard, /Where You Stand vs\. All Students/);
+  assert.match(dashboard, /type StudentDS = \{/);
+  assert.match(dashboard, /overall_performance_index\?/);
+  assert.match(dashboard, /weekly_work_and_quality\?/);
+  assert.match(dashboard, /jobRecommendations\[0\]/);
+  assert.match(dashboard, /PROFILE & ACADEMICS \(20%\)/);
+  assert.match(dashboard, /grid-cols-2 gap-3 xl:grid-cols-5/);
+});
+
+test("activity trends use two monotone Recharts curves, gradients and timeframe controls", async () => {
+  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
+  for (const period of ['"30 days"', '"6 months"', '"12 months"']) assert.ok(dashboard.includes(period));
+  assert.match(dashboard, /<Area type="monotone" dataKey="primary"/);
+  assert.match(dashboard, /<Area type="monotone" dataKey="secondary"/);
+  assert.match(dashboard, /#D97706/);
+  assert.match(dashboard, /#E11D48/);
+  assert.match(dashboard, /kairosAmberFill/);
+  assert.match(dashboard, /kairosCoralFill/);
+  assert.match(dashboard, /<Tooltip content={<GlassTooltip\/>}/);
+});
+
+test("pipeline uses interactive vertical bars with rounded top corners", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
   assert.match(dashboard, /<BarChart data=/);
   assert.match(dashboard, /setStageFilter/);
@@ -92,26 +95,21 @@ test("faculty, admin, blind QA and audit route families are guarded before page 
   assert.match(auditApi, /require_tenant_permission\(db, account, institution_id, "INSTITUTE_ADMIN"\)/);
 });
 
-test("student loader only calls student-scoped resources", async () => {
+test("student dashboard data and action queue never call faculty or audit services", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  const loadStart = dashboard.indexOf("const load=");
-  const studentStart = dashboard.indexOf("if(isStudent){", loadStart);
-  const facultyStart = dashboard.indexOf("} else if(isFaculty) {", studentStart);
-  assert.ok(loadStart >= 0 && studentStart > loadStart && facultyStart > studentStart);
-  const studentLoader = dashboard.slice(studentStart, facultyStart);
-  for (const path of [
-    "/modules/applications/tracker/me",
-    "/reports/me",
-    "/modules/internships/work-logs/me",
-    "/modules/internships/placements/me",
-    "/academic-results/me",
-    "/internship-feedback/participations",
-    "/student/external-applications",
-    "/student/comprehensive-dashboard",
-  ]) assert.ok(studentLoader.includes(path), `missing student-scoped request: ${path}`);
-  assert.doesNotMatch(studentLoader, /\/faculty\//);
-  assert.doesNotMatch(studentLoader, /audit-events/);
-});test("student, faculty and admin entry points use the shared dashboard with distinct roles", async () => {
+  const apiStart = dashboard.indexOf("if(isStudent){");
+  const apiEnd = dashboard.indexOf("} else if(isFaculty) {", apiStart);
+  const queueStart = dashboard.indexOf("const queue:QueueItem[]=isStudent?");
+  const queueEnd = dashboard.indexOf("]:isFaculty?", queueStart);
+  assert.ok(apiStart >= 0 && apiEnd > apiStart);
+  assert.ok(queueStart >= 0 && queueEnd > queueStart);
+  assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /\/faculty\//);
+  assert.doesNotMatch(dashboard.slice(apiStart, apiEnd), /audit-events/);
+  assert.doesNotMatch(dashboard.slice(queueStart, queueEnd), /\/faculty\//);
+  assert.match(dashboard, /to:"\/student\/external-applications"/);
+});
+
+test("student, faculty and admin entry points use the shared dashboard with distinct roles", async () => {
   const [faculty, admin, modern, router] = await Promise.all([
     read("../src/views/faculty/FacultyDashboardPage.tsx"),
     read("../src/views/institution/PerformanceOverviewPage.tsx"),
@@ -157,56 +155,62 @@ test("student external applications are student-only and mentor view is read-onl
 });
 
 
-test("student dashboard displays comprehensive pillars, report progress and ranked jobs", async () => {
-  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  const analytics = await read("../backend/app/services/performance_model.py");
+test("student detailed dashboard exposes weekly quality, growth and evidence-aware pillars", async () => {
+  const [dashboard, analytics] = await Promise.all([
+    read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
+    read("../backend/app/services/ds_insights.py"),
+  ]);
   for (const label of [
-    "Student Performance Breakdown",
-    "Report Quality & Weekly Internship Progress",
-    "Top 5 Job Recommendations",
-    "External Applications & Due Reminders",
-    "OVERALL PERFORMANCE",
-    "Report Quality & Weekly Internship Progress",
-  ]) assert.ok(dashboard.includes(label), `missing live student section: ${label}`);
-  assert.match(dashboard, /\/student\/comprehensive-dashboard/);
-  assert.match(dashboard, /setJobRecommendations/);
-  assert.match(dashboard, /jobRecommendations\.slice\(0,5\)/);
-  assert.match(analytics, /weekly_performance_timeline/);
+    "Weekly hours & log sign-off quality",
+    "View weekly log breakdown",
+    "Report quality & academic growth",
+    "Five-pillar quality scorecard",
+    "Overall performance",
+    "Top job match",
+  ]) assert.ok(dashboard.includes(label), `missing student detail: ${label}`);
+  assert.ok(analytics.includes("weekly_work_and_quality"));
+  assert.ok(analytics.includes("hours_worked"));
+  assert.ok(analytics.includes("Missing sources are excluded"));
 });
 
-test("faculty dashboard exposes assigned cohort risk, performance and mentee supervision", async () => {
+test("faculty detailed dashboard exposes cohort health, weekly progress and mentee drill-down", async () => {
   const [dashboard, analytics, facultyApi] = await Promise.all([
     read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
     read("../backend/app/services/ds_insights.py"),
     read("../backend/app/api/faculty_dashboard.py"),
   ]);
   for (const label of [
-    "Mentee risk matrix",
-    "Log consistency vs Griffin",
-    "Assigned mentees supervision",
-    "Assigned mentee cohort performance",
-  ]) assert.ok(dashboard.includes(label), `missing faculty supervision section: ${label}`);
-  assert.match(dashboard, /\/faculty\/comprehensive-dashboard/);
-  assert.ok(analytics.includes("risk_matrix"));
+    "Detailed faculty cohort performance",
+    "Weekly cohort progress",
+    "Mentee performance & quality matrix",
+    "Inspect profile",
+  ]) assert.ok(dashboard.includes(label), `missing faculty detail: ${label}`);
   assert.ok(analytics.includes("mentee_detailed_matrix"));
+  assert.ok(analytics.includes("weekly_cohort_progress"));
   assert.ok(facultyApi.includes("hours_logged"));
+  assert.ok(facultyApi.includes("latest_griffin_score"));
 });
 
 
-test("student dashboard exposes four weighted pillar KPIs and a comprehensive score contract", async () => {
+test("student dashboard exposes the five weighted performance KPIs and evidence captions", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
   for (const label of [
+    "OVERALL PERFORMANCE INDEX",
     "SKILL SCORE (25%)",
     "PROFILE & ACADEMICS (20%)",
     "INTERNSHIP EXECUTION (35%)",
     "EXPERIENCE & PORTFOLIO (20%)",
-  ]) assert.ok(dashboard.includes(label), `missing weighted pillar: ${label}`);
-  assert.match(dashboard, /\/student\/comprehensive-dashboard/);
-  assert.match(dashboard, /overall_performance_score/);
-  assert.match(dashboard, /logged_hours/);
+  ]) {
+    assert.ok(dashboard.includes(label), `missing student performance KPI: ${label}`);
+  }
+  assert.ok(dashboard.includes("/analytics/performance/me"));
+  assert.ok(dashboard.includes("/analytics/performance/collective"));
+  assert.match(dashboard, /top_job_match_average/);
   assert.match(dashboard, /approved_logs/);
   assert.match(dashboard, /IndividualPerformanceChart/);
   assert.match(dashboard, /CollectivePerformanceSection/);
+  assert.match(dashboard, /Where You Stand vs\\. All Students/);
+  assert.doesNotMatch(dashboard, /illustrative 40-hour weekly reference|40h reference/);
 });
 
 test("individual and collective performance charts expose cohort trajectory and distribution views", async () => {
@@ -224,11 +228,13 @@ test("individual and collective performance charts expose cohort trajectory and 
   assert.match(collective, /<Scatter data=\{data\.pillar_scatter_correlation\}/);
 });
 
-test("faculty mentee performance chart opens the selected student dossier", async () => {
+test("faculty comparison chart opens the selected mentee dossier and matrix offers review action", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  assert.match(dashboard, /collective_mentees_graph/);
-  assert.match(dashboard, /onClick=\{event=>\{/);
-  assert.match(dashboard, /setSelectedMenteeId\(row\.student_id\)/);
-  assert.match(dashboard, /StudentProfilePopupModal/);
-  assert.match(dashboard, /onOpenWorkspace/);
+  assert.ok(dashboard.includes("Student performance comparison"));
+  assert.ok(dashboard.includes('dataKey="hours_pct"'));
+  assert.ok(dashboard.includes('dataKey="latest_griffin_score"'));
+  assert.ok(dashboard.includes("facultyComparisonRows[index]"));
+  assert.ok(dashboard.includes("setSelectedMenteeId(selected.student_id)"));
+  assert.ok(dashboard.includes("Write review"));
+  assert.ok(dashboard.includes("Pending faculty reviews"));
 });
