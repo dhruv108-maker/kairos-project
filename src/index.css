@@ -30,7 +30,14 @@ body {
   backdrop-filter: blur(32px) saturate(180%) !important;
   transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
 }
-.liquid-glass-sidebar, .liquid-glass-topbar { background: rgba(255,255,255,.65) !important; }
+.liquid-glass-topbar { background: rgba(255,255,255,.65) !important; }
+/* Keep the primary Kairos navigation mint, including the generic glass hover rule. */
+#root .liquid-glass.liquid-glass-sidebar.kairos-mint-sidebar,
+#root .liquid-glass.liquid-glass-sidebar.kairos-mint-sidebar:hover {
+  background: #E8F5E9 !important;
+  background-color: #E8F5E9 !important;
+  border-color: #CFE7D5 !important;
+}
 .liquid-glass-sidebar { border-radius: 24px !important; }
 .liquid-glass-topbar { border-radius: 16px !important; }
 .liquid-glass:hover {
