@@ -260,7 +260,7 @@ async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(pe
     assert (await client.get(f"/api/v1/modules/internships/work-logs/{log1}")).status_code == 404
     assert (await client.get(f"/api/v1/modules/internships/work-logs/{log1}/reviews")).status_code == 404
     assert (await client.patch(f"/api/v1/modules/internships/work-logs/{log1}", json={
-        "placement_id": "placement1", "work_date": today,
+        "placement_id": "placement1", "work_date": today, "hours_worked": "1.50",
         "summary": "Attempt to overwrite", "tasks_completed": "Try changing another student record",
     })).status_code == 404
 
