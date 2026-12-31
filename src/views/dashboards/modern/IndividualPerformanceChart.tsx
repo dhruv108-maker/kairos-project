@@ -52,13 +52,6 @@ export type IndividualPerformanceData = {
   data_coverage: Record<string, unknown>;
 };
 
-const PILLARS = [
-  { key: "skill_score", label: "Skills", weight: "25%", color: "#2563EB" },
-  { key: "profile_score", label: "Profile & Academics", weight: "20%", color: "#0D9488" },
-  { key: "internship_score", label: "Internship Execution", weight: "35%", color: "#7C3AED" },
-  { key: "experience_score", label: "Experience & Portfolio", weight: "20%", color: "#D97706" },
-] as const;
-
 type Props = {
   data?: IndividualPerformanceData | null;
   title?: string;
