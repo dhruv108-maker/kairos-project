@@ -129,7 +129,7 @@ async def test_resume_upload_archives_hash_and_returns_review_diff(resume_api):
     result = response.json()
     assert result["storage_file_id"]
     assert len(result["sha256_hash"]) == 64
-    assert result["extracted_profile"]["skills"] == ["FastAPI", "Java", "Python", "React", "SQL"] or {"Python", "SQL", "React"} <= set(result["extracted_profile"]["skills"])
+    assert {"Python", "SQL", "React"} <= set(result["extracted_profile"]["skills"])
     assert "skills" in result["diff_preview"]
     assert result["confidence_scores"]["cgpa"] > 0.9
     async with resume_api["factory"]() as session:
