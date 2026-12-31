@@ -12,6 +12,9 @@ const stylesheet = await readFile(resolve("src/index.css"), "utf8");
 assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(safe\)\)/);
 assert.match(context, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(next\)\)/);
 assert.match(bootstrap, /kairos\.workspace-appearance\.v1/);
+assert.match(stylesheet, /image-free ambient orb wallpaper/);
+assert.match(stylesheet, /50% 43%/);
+assert.doesNotMatch(stylesheet, /images\.unsplash\.com/i);
 
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
