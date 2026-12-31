@@ -575,7 +575,8 @@ class StudentPerformanceModel:
             "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
             "resume_sha256_count": len(evidence["resumes"]),
-            "academic_cgpa_available": profile.cgpa is not None or bool(semester_history),\n            "semester_history_count": len(semester_history),
+            "academic_cgpa_available": profile.cgpa is not None or bool(semester_history),
+            "semester_history_count": len(semester_history),
             "attendance_available": bool(attendance_rating),
             "target_hours_available": target_hours > 0,
             "zero_backlog_available": False,
@@ -610,7 +611,11 @@ class StudentPerformanceModel:
                 "applied_skill_count": applied_count,
                 "declared_skill_count": declared_count,
                 "profile_completeness_pct": completeness,
-                "cgpa": float(profile.cgpa) if profile.cgpa is not None else (round(semester_sgpa, 2) if semester_sgpa is not None else None),\n                "semester_performance_history": [\n                    {"semester": int(item.semester_number), "sgpa": round(float(item.sgpa), 2) if item.sgpa is not None else None, "credits_earned": float(item.credits_earned or 0), "attendance_pct": float(item.attendance_pct) if item.attendance_pct is not None else None, "backlog_count": int(item.backlog_count or 0)}\n                    for item in semester_history\n                ],
+                "cgpa": float(profile.cgpa) if profile.cgpa is not None else (round(semester_sgpa, 2) if semester_sgpa is not None else None),
+                "semester_performance_history": [
+                    {"semester": int(item.semester_number), "sgpa": round(float(item.sgpa), 2) if item.sgpa is not None else None, "credits_earned": float(item.credits_earned or 0), "attendance_pct": float(item.attendance_pct) if item.attendance_pct is not None else None, "backlog_count": int(item.backlog_count or 0)}
+                    for item in semester_history
+                ],
                 "logged_hours": round(logged_hours, 1),
                 "hours_completed": round(logged_hours, 1),
                 "total_logged_hours": round(logged_hours, 1),
