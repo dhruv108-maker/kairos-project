@@ -156,7 +156,8 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger
   const skills = job.required_skills || [];
   const isInternship = opportunityKind(job).includes("internship");
   const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;
-  const recommendation = job.recommendation;\n  const matchTone = !recommendation ? "" : recommendation.match_percentage >= 80 ? "bg-emerald-600/15 text-emerald-800" : recommendation.match_percentage >= 65 ? "bg-blue-600/15 text-blue-800" : "bg-amber-500/20 text-amber-900";
+  const recommendation = job.recommendation;
+  const matchTone = !recommendation ? "" : recommendation.match_percentage >= 80 ? "bg-emerald-600/15 text-emerald-800" : recommendation.match_percentage >= 65 ? "bg-blue-600/15 text-blue-800" : "bg-amber-500/20 text-amber-900";
   return (
     <article className={`group flex min-h-[5.75rem] min-w-0 items-center justify-between gap-4 rounded-2xl border border-white/50 bg-white/[0.28] p-3.5 shadow-[0_8px_28px_rgba(15,23,42,0.05)] transition-[transform,opacity,border-color] duration-150 ease-out hover:border-white/70 ${selected ? "bg-white/[0.76] ring-2 ring-emerald-500/50" : ""}`} style={{ "--stagger": stagger } as CSSProperties}>
       <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-200">
