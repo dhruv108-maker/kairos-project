@@ -54,11 +54,11 @@ def upgrade() -> None:
             sa.Column("evaluated_at", sa.TIMESTAMP(), nullable=False, server_default=sa.func.now()),
             sa.CheckConstraint("evaluation_period IN ('week_check','mid_term','final_viva','milestone')", name="ck_faculty_eval_period"),
             sa.CheckConstraint("grade_recommendation IS NULL OR grade_recommendation IN ('O','A+','A','B+','B','C','NEEDS_IMPROVEMENT')", name="ck_faculty_eval_grade"),
-            sa.CheckConstraint("technical_competency_score IS NULL OR technical_competency_score BETWEEN 0 AND 100", name="ck_faculty_eval_technical"),
-            sa.CheckConstraint("communication_score IS NULL OR communication_score BETWEEN 0 AND 100", name="ck_faculty_eval_communication"),
-            sa.CheckConstraint("punctuality_consistency_score IS NULL OR punctuality_consistency_score BETWEEN 0 AND 100", name="ck_faculty_eval_punctuality"),
-            sa.CheckConstraint("problem_solving_score IS NULL OR problem_solving_score BETWEEN 0 AND 100", name="ck_faculty_eval_problem_solving"),
-            sa.CheckConstraint("overall_weighted_score IS NULL OR overall_weighted_score BETWEEN 0 AND 100", name="ck_faculty_eval_overall"),
+            sa.CheckConstraint("technical_competency_score IS NULL OR technical_competency_score BETWEEN 0 AND 100", name="ck_faculty_eval_technical_competency_score"),
+            sa.CheckConstraint("communication_score IS NULL OR communication_score BETWEEN 0 AND 100", name="ck_faculty_eval_communication_score"),
+            sa.CheckConstraint("punctuality_consistency_score IS NULL OR punctuality_consistency_score BETWEEN 0 AND 100", name="ck_faculty_eval_punctuality_consistency_score"),
+            sa.CheckConstraint("problem_solving_score IS NULL OR problem_solving_score BETWEEN 0 AND 100", name="ck_faculty_eval_problem_solving_score"),
+            sa.CheckConstraint("overall_weighted_score IS NULL OR overall_weighted_score BETWEEN 0 AND 100", name="ck_faculty_eval_overall_weighted_score"),
         )
     if not _has_table("student_repository_items"):
         op.create_table(
