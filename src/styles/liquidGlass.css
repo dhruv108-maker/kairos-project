@@ -460,10 +460,12 @@ html[data-theme="dark"] .liquid-glass-icon-chip {
 /* GPU budget: one blur pass on top-level glass surfaces; nested surfaces are alpha-only. */
 :root {
   --kairos-glass-inner-light: rgba(255,255,255,.28);
+  --kairos-glass-popover-blur: blur(18px) saturate(145%);
   --kairos-glass-inner-border-light: rgba(255,255,255,.50);
 }
 html[data-theme="dark"] {
   --kairos-glass-inner-light: rgba(255,255,255,.06);
+  --kairos-glass-popover-blur: blur(18px) saturate(145%);
   --kairos-glass-inner-border-light: rgba(255,255,255,.15);
 }
 .liquid-glass-card,
@@ -476,8 +478,8 @@ html[data-theme="dark"] {
 .liquid-glass-tooltip,
 .kairos-floating-popover,
 [role="dialog"].liquid-glass-card {
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: var(--kairos-glass-popover-blur);
+  backdrop-filter: var(--kairos-glass-popover-blur);
 }
 .liquid-glass-base,
 .liquid-glass-nav,
@@ -488,6 +490,7 @@ html[data-theme="dark"] {
 .liquid-glass-card .liquid-glass-card,
 .liquid-glass-card .liquid-glass-recessed,
 .liquid-glass-card [data-slot="card"],
+.liquid-glass-card [class*="bg-white/"],
 .liquid-glass-card .bg-white\/60,
 .liquid-glass-card .bg-white\/70,
 .liquid-glass-card .bg-white\/75,
@@ -552,4 +555,20 @@ html[data-glass-perf="lite"] :where(.liquid-glass-card,.liquid-glass-sidebar,.ka
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+}
+
+html[data-glass-perf="lite"] .liquid-glass-card,
+html[data-glass-perf="lite"] .liquid-glass-sidebar,
+html[data-glass-perf="lite"] .kairos-glass-primary,
+html[data-glass-perf="lite"] .kairos-modal-glass {
+  background: rgba(255,255,255,.28) !important;
+  border: 1px solid rgba(255,255,255,.50) !important;
+  box-shadow: var(--kairos-glass-card-shadow);
+}
+html[data-theme="dark"][data-glass-perf="lite"] .liquid-glass-card,
+html[data-theme="dark"][data-glass-perf="lite"] .liquid-glass-sidebar,
+html[data-theme="dark"][data-glass-perf="lite"] .kairos-glass-primary,
+html[data-theme="dark"][data-glass-perf="lite"] .kairos-modal-glass {
+  background: rgba(255,255,255,.06) !important;
+  border-color: rgba(255,255,255,.15) !important;
 }
