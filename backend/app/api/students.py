@@ -357,7 +357,6 @@ async def delete_portfolio_entry(collection: str, record_id: str, account: Curre
 
 @router.get("/me/deep-profile")
 async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
-    from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
     from app.models.identity_verification import IdentityVerification
     from app.models.external_applications import StudentExternalApplication
     from app.models.internship import InternshipParticipation, InternshipWorkLog
@@ -554,6 +553,7 @@ from pathlib import Path
 import uuid
 from app.modules.audit.service import AuditService
 from app.modules.storage.service import StorageService
+from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
 resume_router = APIRouter(prefix="/student/deep-profile", tags=["student-deep-profile"])
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME = "application/pdf"
@@ -707,7 +707,7 @@ async def _apply_resume_data(
         raise HTTPException(status_code=422, detail="Unknown resume section selected")
     allowed_profile_keys = {
         "full_name", "email", "phone_number", "headline", "bio", "abc_id", "cgpa",
-        "percentage", "admission_year", "degree", "current_semester", "skills",
+        "percentage", "admission_year", "degree", "education", "current_semester", "skills",
         "projects", "certifications", "experience", "semester_records",
         "linkedin_url", "github_url", "portfolio_url",
     }
@@ -721,6 +721,10 @@ async def _apply_resume_data(
                 raise HTTPException(status_code=422, detail=f"{url_key} must be a valid HTTP or HTTPS URL")
     if extracted.get("cgpa") is not None and not 0 <= float(extracted["cgpa"]) <= 10:
         raise HTTPException(status_code=422, detail="CGPA must be between 0 and 10")
+    if extracted.get("abc_id") and not re.fullmatch(r"\\d{12}", str(extracted["abc_id"])):
+        raise HTTPException(status_code=422, detail="ABC ID must contain exactly 12 digits")
+    if extracted.get("admission_year") is not None and not 1900 <= int(extracted["admission_year"]) <= 2100:
+        raise HTTPException(status_code=422, detail="Admission year is outside the supported range")
     resume = await db.scalar(
         select(StudentResume).where(
             StudentResume.student_profile_id == profile.id,
@@ -788,17 +792,23 @@ async def _apply_resume_data(
         entries = extracted.get("experience") or []
         upsert_entries("experience", entries, "role")
     if "education" in selected_sections:
-        education = extracted.get("degree")
-        if education:
+        education_records = extracted.get("education") or []
+        for education in education_records:
+            institution_name = str(education.get("institution_name") or "").strip()
+            qualification = str(education.get("qualification") or "").strip()
+            if not institution_name or not qualification:
+                continue
             exists = await db.scalar(select(StudentAcademicRecord.id).where(
                 StudentAcademicRecord.student_profile_id == profile.id,
-                StudentAcademicRecord.qualification == education,
+                StudentAcademicRecord.institution_name == institution_name,
+                StudentAcademicRecord.qualification == qualification,
             ))
             if exists is None:
                 db.add(StudentAcademicRecord(
                     id=str(uuid.uuid4()), student_profile_id=profile.id,
-                    institution_name="Institution not specified", qualification=str(education)[:255],
-                    field_of_study=None, description="Imported from student-provided resume; pending verification.",
+                    institution_name=institution_name[:255], qualification=qualification[:255],
+                    field_of_study=str(education.get("field_of_study") or "")[:255] or None,
+                    description="Imported from a student-provided resume; pending institutional verification.",
                 ))
         for item in extracted.get("semester_records") or []:
             semester_number = int(item["semester_number"])
