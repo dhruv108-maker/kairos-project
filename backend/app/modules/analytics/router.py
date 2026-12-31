@@ -199,7 +199,7 @@ async def faculty_mentee_comprehensive(
     if assigned is None:
         raise HTTPException(status_code=403, detail="Student is not an actively assigned mentee")
     profile = await db.scalar(select(StudentProfile).join(Student, Student.id == StudentProfile.student_id)
-        .join(Department, Department.id == StudentProfile.department_id)
+        .outerjoin(Department, Department.id == StudentProfile.department_id)
         .join(School, School.id == Department.school_id)
         .where(Student.id == student_id, School.institution_id == tenant.institution_id))
     if profile is None:
