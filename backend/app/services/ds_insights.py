@@ -615,7 +615,7 @@ class DSInsightsService:
             total_hours = sum(value["hours"] for value in hours_by_week.values())
             latest_week = max(hours_by_week, default=None)
             approved_count = sum(value["approved"] for value in hours_by_week.values())
-            reviewed_count = approved_count + sum(value["pending"] + value["revision"] for value in hours_by_week.values())
+            reviewed_count = sum(value["approved"] for value in hours_by_week.values())
             hours_target = None
             quality_pct = round(approved_count / reviewed_count * 100, 1) if reviewed_count else None
             log_risk = 35.0 if days_since_log is None else min(35.0, max(0.0, (days_since_log - 2) * 7.0))
@@ -632,7 +632,7 @@ class DSInsightsService:
             for week_key, values in hours_by_week.items():
                 bucket = weekly_totals[week_key]
                 bucket["approved"] += values["approved"]
-                bucket["reviewed"] += values["approved"] + values["revision"]
+                bucket["reviewed"] += values["approved"]
                 bucket["hours_pct_count"] += 1
                 bucket["hours_pct_total"] += min(100.0, values["hours"] / 40 * 100)
                 if latest_score is not None:
@@ -702,8 +702,9 @@ class DSInsightsService:
                 "latest_griffin_score": latest_score,
                 "griffin_version_delta": score_delta,
                 "log_consistency_percent": round(consistency["rolling_14_day_ratio"] * 100, 1),
-                "hours_deficit_percent": None,
-                "hours_signal_available": False,
+                "hours_deficit_percent": round(max(0.0, 40.0 - total_hours) / 40.0 * 100, 1) if total_hours else None,
+                "hours_signal_available": bool(hours_by_week),
+                "hours_reference_basis": "illustrative_40_hour_week",
             })
             if latest_score is not None:
                 correlation_points.append((consistency["rolling_14_day_ratio"] * 100, latest_score))
