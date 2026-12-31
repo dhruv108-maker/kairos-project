@@ -22,27 +22,27 @@ const groups: NavGroup[] = [
   ]},
   { heading: "FACULTY", items: [
     {label:"Faculty Overview",to:"/faculty",allowedRoles:faculty},
-    {label:"Assigned Mentees",to:"/faculty/mentees",icon:Users,allowedRoles:faculty},
+    {label:"Assigned Mentees",to:"/faculty/mentees",allowedRoles:faculty},
     {label:"Pending Reviews",to:"/faculty/reviews",allowedRoles:faculty},
-    {label:"Mentee Reports & Griffin",to:"/faculty/mentees",icon:Sparkles,allowedRoles:faculty},
+    {label:"Mentee Reports & Griffin",to:"/faculty/mentees",allowedRoles:faculty},
     {label:"Faculty Mentorship",to:"/faculty/mentorship",allowedRoles:faculty},
     {label:"Student Applications",to:"/faculty/applications",allowedRoles:faculty},
   ]},
   { heading: "INSTITUTE ADMINISTRATION", items: [
     {label:"Institution Dashboard",to:"/institution/dashboard",allowedRoles:admins},
     {label:"Blind QA",to:"/faculty/blind-assessments",allowedRoles:admins},
-    {label:"Audit Trail",to:"/institution/audit",icon:ClipboardList,allowedRoles:admins},
+    {label:"Audit Trail",to:"/institution/audit",allowedRoles:admins},
   ]},
   { heading: "RECRUITMENT", items: [
-    {label:"Jobs Hub",to:"/jobs",icon:BriefcaseBusiness,allowedRoles:["STUDENT","EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
-    {label:"Recruitment Management",to:"/jobs/recruiter",icon:ClipboardList,allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
+    {label:"Jobs Hub",to:"/jobs",allowedRoles:["STUDENT","EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
+    {label:"Recruitment Management",to:"/jobs/recruiter",allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
   ]},
   { heading: "ACCOUNT", items: [
-    {label:"My Profile",to:"/pages/user-profile",icon:UserRound,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"My Profile",to:"/pages/user-profile",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
     {label:"Settings",to:"/settings",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
     {label:"Notes",to:"/apps/notes",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
     {label:"Support Tickets",to:"/apps/tickets",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
-    {label:"Blog",to:"/apps/blog/post",icon:FileText,allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
+    {label:"Blog",to:"/apps/blog/post",allowedRoles:[...faculty,...admins,"INDUSTRY_MENTOR","EMPLOYER","RECRUITER","EMPLOYER_ADMIN"]},
   ]},
 ];
 
