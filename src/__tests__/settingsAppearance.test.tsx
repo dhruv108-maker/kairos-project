@@ -26,6 +26,7 @@ export function runSettingsAppearanceTests(applyWorkspaceAppearance: ApplyAppear
       colorScheme: "",
       setProperty: (key: string, value: string) => properties.set(key, value),
       getPropertyValue: (key: string) => properties.get(key) ?? "",
+      removeProperty: (key: string) => properties.delete(key),
     },
     classList: {
       toggle: (key: string, enabled: boolean) => enabled ? classes.add(key) : classes.delete(key),
@@ -44,7 +45,7 @@ export function runSettingsAppearanceTests(applyWorkspaceAppearance: ApplyAppear
   applyWorkspaceAppearance({ ...base, theme: "dark" });
   assertEqual(root.dataset.theme, "dark", "Dark Theme sets data-theme");
   assertEqual(classes.has("dark"), true, "Dark Theme toggles the dark root class");
-  assertEqual(properties.get("--kairos-dark-wallpaper-image"), 'url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=85")', "Dark Theme sets a dark natural landscape wallpaper");
+  assertEqual(properties.get("--kairos-dark-wallpaper-image") ?? "", "", "Dark Theme keeps the background image-free");
   assertEqual(properties.get("--glass-card-bg"), "rgba(255,255,255,0.08)", "Dark Theme keeps glass cards transparent");
   assertEqual(properties.get("--text-primary"), "#FFFFFF", "Dark Theme uses crisp white primary text");
   assertEqual(properties.get("--text-secondary"), "rgba(255,255,255,0.78)", "Dark Theme sets secondary text contrast");
@@ -56,7 +57,7 @@ export function runSettingsAppearanceTests(applyWorkspaceAppearance: ApplyAppear
   passed += 1;
 
   applyWorkspaceAppearance({ ...base, theme: "dark", wallpaper: "misty-pine-ridge" });
-  assertEqual(properties.get("--kairos-dark-wallpaper-image"), 'url("https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=85")', "Dark wallpaper preset switches Layer 0 only");
+  assertEqual(properties.get("--kairos-dark-wallpaper-image") ?? "", "", "Dark wallpaper presets remain image-free");
   assertEqual(properties.get("--glass-card-bg"), "rgba(255,255,255,0.08)", "Wallpaper switching preserves transparent glass");
   passed += 1;
 
