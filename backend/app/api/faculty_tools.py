@@ -442,3 +442,132 @@ async def student_evaluations(account: CurrentAccount, db: DbSession, tenant: Te
         FacultyStudentEvaluation.student_id == student.id, FacultyStudentEvaluation.is_finalized.is_(True)))).all()
     return {"items": [{"id": x.id, "period_label": x.period_label, "overall_weighted_score": x.overall_weighted_score,
         "grade_recommendation": x.grade_recommendation, "strengths_notes": x.strengths_notes, "improvement_plan": x.improvement_plan} for x in rows]}
+
+
+@router.get("/faculty/mentees/{student_id}/deep-profile")
+async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    faculty = await faculty_for(db, account, tenant)
+    student, profile, owner = await assigned(db, faculty.id, student_id, tenant.institution_id)
+    from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
+    from app.models.identity_verification import IdentityVerification
+    from app.models.external_applications import StudentExternalApplication
+    from app.models.evaluation import ReportSubmission, ReportVersion
+    from app.models.storage import StorageFile
+    from app.services.student_statistical_inference import compute_student_inference
+    from app.modules.audit.service import AuditService
+    semesters = (await db.scalars(select(StudentSemesterPerformance).where(
+        StudentSemesterPerformance.institution_id == tenant.institution_id,
+        StudentSemesterPerformance.student_id == student.id
+    ).order_by(StudentSemesterPerformance.semester_number))).all()
+    evidence = (await db.scalars(select(NaacStudentRecord).where(
+        NaacStudentRecord.institution_id == tenant.institution_id,
+        NaacStudentRecord.student_id == student.id
+    ).order_by(NaacStudentRecord.event_date.desc()))).all()
+    external = (await db.scalars(select(StudentExternalApplication).where(
+        StudentExternalApplication.institution_id == tenant.institution_id,
+        StudentExternalApplication.student_id == student.id
+    ).order_by(StudentExternalApplication.created_at.desc()))).all()
+    participations = (await db.scalars(select(InternshipParticipation).where(
+        InternshipParticipation.institution_id == tenant.institution_id,
+        InternshipParticipation.student_id == profile.id
+    ))).all()
+    pids = [row.id for row in participations]
+    logs = (await db.scalars(select(InternshipWorkLog).where(
+        InternshipWorkLog.institution_id == tenant.institution_id,
+        InternshipWorkLog.student_id == profile.id,
+        InternshipWorkLog.participation_id.in_(pids)
+    ).order_by(InternshipWorkLog.work_date))).all() if pids else []
+    versions = (await db.execute(
+        select(ReportVersion, ReportSubmission, StorageFile)
+        .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+        .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+        .join(StorageFile, StorageFile.id == ReportVersion.file_id)
+        .where(InternshipParticipation.institution_id == tenant.institution_id,
+               InternshipParticipation.student_id == profile.id)
+        .order_by(ReportVersion.submitted_at.desc())
+    )).all()
+    griffin = (await db.execute(
+        select(GriffinResultSnapshot)
+        .join(GriffinEvaluation, GriffinEvaluation.id == GriffinResultSnapshot.griffin_evaluation_id)
+        .join(ReportVersion, ReportVersion.id == GriffinEvaluation.report_version_id)
+        .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+        .join(InternshipParticipation, InternshipParticipation.placement_id == ReportSubmission.placement_id)
+        .where(InternshipParticipation.institution_id == tenant.institution_id,
+               InternshipParticipation.student_id == profile.id)
+    )).scalars().all()
+    weekly = {}
+    for log in logs:
+        key = log.work_date.isocalendar()[:2]
+        weekly[key] = weekly.get(key, 0.0) + float(getattr(log, "hours_worked", 0) or 0)
+    weekly_hours = [weekly[key] for key in sorted(weekly)]
+    self_ratings = [float(row.overall_rating) for row in feedback_rows
+                    if row.reviewer_type == "student_self" and row.overall_rating is not None]
+    mentor_ratings = [float(row.overall_rating) for row in feedback_rows
+                      if row.reviewer_type == "faculty_mentor" and row.overall_rating is not None]
+    inference = compute_student_inference(
+        db, tenant.institution_id, student.id,
+        cgpa=float(profile.cgpa) if profile.cgpa is not None else None,
+        attendance_pct=next((row.attendance_pct for row in reversed(semesters) if row.attendance_pct is not None), None),
+        academic_series=[float(row.sgpa) for row in semesters if row.sgpa is not None],
+        weekly_hours=weekly_hours,
+        griffin_scores=[float(row.alignment_score) for row in griffin],
+        log_weekdays=[row.work_date.strftime("%a") for row in logs],
+        career_track=getattr(profile, "career_track", None),
+        verified_naac_count=sum(row.dvv_status in {"mentor_verified", "iqac_approved"} for row in evidence),
+        internship_hours=sum(weekly_hours), self_ratings=self_ratings, mentor_ratings=mentor_ratings,
+    )
+    identity_verification = await db.scalar(select(IdentityVerification).where(
+        IdentityVerification.account_id == str(owner.id)
+    ).order_by(IdentityVerification.created_at.desc()).limit(1))
+    history = (await db.scalars(select(FacultyStudentMentorship).where(
+        FacultyStudentMentorship.institution_id == tenant.institution_id,
+        FacultyStudentMentorship.student_id == student.id
+    ).order_by(FacultyStudentMentorship.assigned_at.desc()))).all()
+    sessions = (await db.scalars(select(FacultyMentoringSession).where(
+        FacultyMentoringSession.institution_id == tenant.institution_id,
+        FacultyMentoringSession.faculty_id == faculty.id,
+        FacultyMentoringSession.student_id == student.id
+    ).order_by(FacultyMentoringSession.session_date.desc()).limit(20))).all()
+    evaluations = (await db.scalars(select(FacultyStudentEvaluation).where(
+        FacultyStudentEvaluation.institution_id == tenant.institution_id,
+        FacultyStudentEvaluation.faculty_id == faculty.id,
+        FacultyStudentEvaluation.student_id == student.id
+    ).order_by(FacultyStudentEvaluation.evaluated_at.desc()).limit(20))).all()
+    AuditService(db).record(str(account.id), tenant.institution_id, "student.deep_profile_viewed",
+                            "student", str(student.id), {"view": "faculty_mentor"})
+    await db.commit()
+    return {
+        "identity": {"student_id": student.id, "full_name": owner.full_name, "student_number": student.student_number,
+                     "email": owner.email, "avatar_url": profile.profile_photo_url, "skills": profile.skills or [],
+                     "bio": profile.bio, "headline": getattr(profile, "headline", None),
+                     "linkedin_url": profile.linkedin_url, "github_url": profile.github_url,
+                     "portfolio_url": profile.portfolio_url, "identity_verified": bool(owner.identity_verified and identity_verification and identity_verification.status == "verified"),
+                     "abc_id": getattr(profile, "abc_id", None), "cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
+                     "career_track": getattr(profile, "career_track", None)},
+        "academic_records": [{"semester_number": row.semester_number, "sgpa": row.sgpa, "credits_earned": row.credits_earned,
+                              "attendance_pct": row.attendance_pct, "backlog_count": row.backlog_count} for row in semesters],
+        "internships": [{"participation_id": row.id, "title": row.title, "status": row.status,
+                         "starts_on": row.starts_on.isoformat(), "ends_on": row.ends_on.isoformat()} for row in participations],
+        "internship_logs": [{"work_date": row.work_date.isoformat(), "summary": row.summary, "status": row.status} for row in logs],
+        "report_versions": [{"id": version.id, "submission_id": submission.id, "version_number": version.version_number,
+                             "sha256_hash": storage.sha256_hash, "submitted_at": version.submitted_at.isoformat()}
+                            for version, submission, storage in versions],
+        "griffin_assessments": [{"score": float(row.alignment_score), "created_at": row.created_at.isoformat()} for row in griffin],
+        "external_applications": [{"id": row.id, "organization_name": row.organization_name, "category": row.category,
+                                   "country_or_location": row.country_or_location, "status": row.status,
+                                   "program_or_role_title": row.program_or_role_title} for row in external],
+        "naac_evidence": [{"id": row.id, "criterion": row.naac_criterion, "academic_year": row.academic_year,
+                           "title": row.title, "level": row.level, "sha256_hash": row.sha256_hash,
+                           "dvv_status": row.dvv_status, "event_date": row.event_date.isoformat()} for row in evidence],
+        "statistical_inference": inference,
+        "mentorship_history": [{"faculty_id": row.faculty_id, "assigned_at": row.assigned_at.isoformat(),
+                                "ended_at": row.ended_at.isoformat() if row.ended_at else None,
+                                "is_active": row.is_active} for row in history],
+        "mentoring_sessions": [{"id": row.id, "session_date": row.session_date.isoformat(), "agenda_topics": row.agenda_topics,
+                                "discussion_summary": row.discussion_summary, "action_items": row.action_items_json} for row in sessions],
+        "evaluations": [{"id": row.id, "period_label": row.period_label, "overall_weighted_score": row.overall_weighted_score,
+                         "technical_competency_score": row.technical_competency_score,
+                         "communication_score": row.communication_score,
+                         "punctuality_consistency_score": row.punctuality_consistency_score,
+                         "problem_solving_score": row.problem_solving_score} for row in evaluations],
+    }
