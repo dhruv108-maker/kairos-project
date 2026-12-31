@@ -555,9 +555,9 @@ html[data-theme="light"] #root .liquid-glass-card { background: rgba(255,255,255
 html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,255,255,.76) !important; }
 
 
-/* Global typography override: slate-100 for all rendered UI text, while preserving form control text. */
-#root :where(*:not(input):not(textarea):not(select):not(option):not(svg):not(path)) {
-  color: #f1f5f9 !important;
+/* Main workspace copy uses slate-500. Navigation and form controls are outside this rule. */
+.kairos-main-content :where(.text-slate-500):not(input):not(textarea):not(select):not(option):not([contenteditable="true"]) {
+  color: #64748B !important;
 }
 
 
