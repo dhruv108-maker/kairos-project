@@ -58,6 +58,7 @@ class WorkLogCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     placement_id: str = Field(min_length=1, max_length=36)
     work_date: date
+    hours_worked: Decimal = Field(gt=0, le=24, max_digits=5, decimal_places=2)
     summary: str = Field(min_length=3, max_length=255)
     tasks_completed: str = Field(min_length=3, max_length=10000)
     skills_used: str | None = Field(default=None, max_length=5000)
