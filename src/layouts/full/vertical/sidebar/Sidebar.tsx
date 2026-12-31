@@ -181,8 +181,8 @@ export function SidebarBody({ collapsed, onNavigate, mobile = false }: SidebarBo
                 <span className="mt-0.5 truncate text-[11px] text-zinc-500">{email}</span>
               </motion.span>
             </NavLink>
-            <button type="button" onClick={signOut} title="Sign out" className={cn("mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "mt-0 size-8 w-8 p-0")}>
-              {!collapsed && "Sign out"}
+            <button type="button" onClick={signOut} title="Sign out" className={cn("kairos-keep-icon mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "mt-0 size-8 w-8 p-0")}>
+              <LogOut className="size-4 shrink-0" aria-hidden="true" />{!collapsed && "Sign out"}
             </button>
           </div>
         )}
