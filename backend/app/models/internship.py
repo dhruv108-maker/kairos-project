@@ -180,6 +180,7 @@ class InternshipWorkLog(Base):
     institution_id: Mapped[str | None] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=True)
     student_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("student_profiles.id", ondelete="RESTRICT"), nullable=False)
     work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    hours_worked: Mapped[Decimal] = mapped_column(Numeric(7, 2), nullable=False, server_default="0")
     summary: Mapped[str] = mapped_column(String(255), nullable=False)
     tasks_completed: Mapped[str] = mapped_column(Text, nullable=False)
     skills_used: Mapped[str | None] = mapped_column(Text)
