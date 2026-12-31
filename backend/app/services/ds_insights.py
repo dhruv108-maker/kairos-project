@@ -174,6 +174,48 @@ class DSInsightsService:
             query = query.where(InternshipWorkLog.id == "__no_participation__")
         return list((await self.db.scalars(query.order_by(InternshipWorkLog.work_date.asc()))).all())
 
+    async def _weekly_work(self, profile_id: int, participation_ids: list[int]) -> list[dict[str, Any]]:
+        """Aggregate persisted work-log hours and review outcomes by ISO week."""
+        if not participation_ids:
+            return []
+        logs = list((await self.db.scalars(
+            select(InternshipWorkLog).where(
+                InternshipWorkLog.institution_id == self.tenant.institution_id,
+                InternshipWorkLog.student_id == profile_id,
+                InternshipWorkLog.participation_id.in_(participation_ids),
+            ).order_by(InternshipWorkLog.work_date.asc())
+        )).all())
+        weeks: dict[tuple[int, int], dict[str, Any]] = {}
+        for log in logs:
+            work_day = log.log_date or log.work_date
+            if work_day is None:
+                continue
+            iso = work_day.isocalendar()
+            key = (iso.year, iso.week)
+            bucket = weeks.setdefault(key, {
+                "week_label": f"Week {iso.week}",
+                "week_start": (work_day - timedelta(days=work_day.weekday())).isoformat(),
+                "hours_logged": 0.0,
+                "approved_logs": 0,
+                "pending_logs": 0,
+                "revision_logs": 0,
+                "total_logs": 0,
+            })
+            bucket["hours_logged"] += float(log.hours_worked or 0)
+            bucket["total_logs"] += 1
+            state = str(log.status).upper()
+            if state in {"REVIEWED", "INDUSTRY_REVIEWED"}:
+                bucket["approved_logs"] += 1
+            elif state == "SUBMITTED":
+                bucket["pending_logs"] += 1
+        rows = list(weeks.values())
+        for row in rows:
+            row["hours_logged"] = round(row["hours_logged"], 2)
+            reviewed = row["approved_logs"] + row["pending_logs"] + row["revision_logs"]
+            row["quality_pct"] = round(row["approved_logs"] / reviewed * 100, 1) if reviewed else None
+            row["target_hours"] = None
+        return rows[-12:]
+
     async def _griffin(self, profile_id: int, participation_ids: list[int]) -> list[dict[str, Any]]:
         if not participation_ids:
             return []
@@ -253,20 +295,25 @@ class DSInsightsService:
         log_dates = [item.log_date or item.work_date for item in submitted_logs]
         consistency = _consistency(log_dates, self.today)
 
-        # The persisted daily-log schema contains no duration or target-hours field.
-        # Never fabricate hour totals from log counts; expose the real cadence separately.
+        weekly_work = await self._weekly_work(profile.id, participation_ids)
+        observed_hours = [item["hours_logged"] for item in weekly_work]
         log_days = len(set(log_dates))
         span_days = max(1, (self.today - min(log_dates)).days + 1) if log_dates else 0
         activity_run_rate = round(log_days / span_days * 7, 2) if span_days else 0.0
+        average_hours = round(sum(observed_hours) / len(observed_hours), 2) if observed_hours else None
         hours_pace = {
-            "available": False,
-            "avg_hours_per_week": None,
+            "available": bool(observed_hours),
+            "avg_hours_per_week": average_hours,
             "projected_end_hours": None,
             "required_target_hours": None,
-            "pace_status": "unavailable",
+            "pace_status": "observed" if observed_hours else "unavailable",
             "recommended_daily_hours": None,
             "activity_logs_per_week": activity_run_rate,
-            "reason": "Daily work-log records do not persist duration or target-hour values.",
+            "reason": (
+                "Hours are summed from saved daily work logs. No weekly target is stored, so target pace is not calculated."
+                if observed_hours else
+                "No persisted work-log hour values are available for this period."
+            ),
         }
 
         official = (await self.db.execute(
@@ -357,6 +404,18 @@ class DSInsightsService:
         delta = round(score_rows[-1]["score"] - score_rows[0]["score"], 2) if len(score_rows) > 1 else None
         latest_dimensions = score_rows[-1]["dimensions"] if score_rows else {}
         benchmark = await self._rubric_benchmark(profile)
+        quality_dimensions = [
+            {"dimension": "Work Consistency", "score": consistency["consistency_score"],
+             "cohort_avg": None, "improvement_tip": "Keep a steady submission rhythm across the week."},
+            {"dimension": "Report Depth & Evidence", "score": latest_dimensions.get("Evidence"),
+             "cohort_avg": benchmark["dimensions"].get("Evidence"), "improvement_tip": "Add traceable sources, results and evidence for each key claim."},
+            {"dimension": "Industry Mentor Approval", "score": None, "cohort_avg": None,
+             "improvement_tip": "Submit complete logs early and respond to mentor revision requests."},
+            {"dimension": "Academic Standing", "score": None, "cohort_avg": None,
+             "improvement_tip": "Academic score is not available in the connected result records."},
+            {"dimension": "Skill & Job Readiness", "score": None, "cohort_avg": None,
+             "improvement_tip": "Add evidence-backed skills to your profile and portfolio."},
+        ]
         dimensions = [
             {"dimension": name, "score": latest_dimensions.get(name)}
             for name in ("Methodology", "Technical Depth", "Evidence", "Reflection", "Clarity")
@@ -368,6 +427,25 @@ class DSInsightsService:
             "institution_id": self.tenant.institution_id,
             "student_id": profile.student_id,
             "hours_pace": hours_pace,
+            "weekly_work_and_quality": {
+                "items": weekly_work,
+                "plain_summary": (
+                    f"You logged {sum(item['hours_logged'] for item in weekly_work):.1f} hours across "
+                    f"{len(weekly_work)} recorded week(s). Weekly targets are not stored."
+                    if weekly_work else "No weekly work-log hours have been recorded yet."
+                ),
+                "weekly_target_available": False,
+            },
+            "report_and_academic_growth": [
+                {"stage": f"Report v{item['version']}", "academic_score": None,
+                 "report_quality": item["score"], "note": "Griffin report quality"}
+                for item in trajectory
+            ],
+            "quality_dimensions": quality_dimensions,
+            "overall_performance_index": {
+                "score": None, "tier": "Insufficient data",
+                "explanation": "A comparable academic score, approved-hour target and three-way ratings are not all available."
+            },
             "logging_consistency": consistency,
             "applications": funnel,
             "griffin": {
@@ -424,6 +502,12 @@ class DSInsightsService:
         )).all()
 
         risk_rows: list[dict[str, Any]] = []
+        detailed_rows: list[dict[str, Any]] = []
+        weekly_totals: dict[tuple[int, int], dict[str, float]] = defaultdict(lambda: {
+            "hours_pct_total": 0.0, "hours_pct_count": 0.0, "approved": 0.0,
+            "reviewed": 0.0, "griffin": 0.0, "griffin_count": 0.0,
+            "faculty_submitted": 0.0, "faculty_expected": 0.0,
+        })
         correlation_points: list[tuple[float, float]] = []
         divergence: list[dict[str, Any]] = []
         turnaround_hours: list[float] = []
@@ -476,6 +560,33 @@ class DSInsightsService:
             scores = [item for item in griffin if item["score"] is not None]
             latest_score = scores[-1]["score"] if scores else None
             score_delta = round(scores[-1]["score"] - scores[-2]["score"], 2) if len(scores) > 1 else None
+            review_by_week: dict[tuple[int, int], dict[str, Any]] = defaultdict(dict)
+            for review in feedback_rows:
+                if review.status.lower() == "submitted":
+                    review_by_week[(review.week_start.isocalendar().year, review.week_start.isocalendar().week)][review.reviewer_type.lower()] = review
+            hours_by_week: dict[tuple[int, int], dict[str, float]] = defaultdict(lambda: {"hours": 0.0, "approved": 0.0, "pending": 0.0, "revision": 0.0})
+            for log in logs:
+                day = log.log_date or log.work_date
+                if day is None:
+                    continue
+                iso = day.isocalendar()
+                bucket = hours_by_week[(iso.year, iso.week)]
+                bucket["hours"] += float(log.hours_worked or 0)
+                state = str(log.status).upper()
+                if state in {"REVIEWED", "INDUSTRY_REVIEWED"}:
+                    bucket["approved"] += 1
+                elif state == "SUBMITTED":
+                    bucket["pending"] += 1
+                elif state == "REVISION_REQUIRED":
+                    bucket["revision"] += 1
+            total_hours = sum(value["hours"] for value in hours_by_week.values())
+            latest_week = max(hours_by_week, default=None)
+            approved_count = sum(value["approved"] for value in hours_by_week.values())
+            reviewed_count = approved_count + sum(value["pending"] + value["revision"] for value in hours_by_week.values())
+            hours_target = None
+            quality_pct = round(approved_count / reviewed_count * 100, 1) if reviewed_count else None
+            reasons = list(drivers) if "drivers" in locals() else []
+
             log_risk = 35.0 if days_since_log is None else min(35.0, max(0.0, (days_since_log - 2) * 7.0))
             review_risk = 25.0 if missing_reviews else 0.0
             griffin_risk = 0.0
@@ -501,6 +612,41 @@ class DSInsightsService:
             if latest_score is None:
                 drivers.append("Griffin score unavailable; risk score uses available signals only")
             tier = "High Attention" if risk_score >= 65 else "Watchlist" if risk_score >= 35 else "Thriving"
+            status_reason = (
+                "; ".join([
+                    f"No submitted daily log in {days_since_log} days" if days_since_log is not None and days_since_log > 5 else "",
+                    f"{len(missing_reviews)} weekly feedback item(s) awaiting completion" if missing_reviews else "",
+                    f"Latest Griffin quality is {latest_score:.1f}/100" if latest_score is not None else "Griffin score not yet available",
+                ]).strip("; ")
+            )
+            next_action = (
+                "Contact the student and agree a short recovery plan." if risk_score >= 65 else
+                "Check the missing review items at the next mentoring touchpoint." if missing_reviews else
+                "Continue the current mentoring cadence."
+            )
+            detailed_rows.append({
+                "student_id": student.id,
+                "student_name": student_account.full_name,
+                "student_number": student.student_number,
+                "company_name": participations[0].title if participations else None,
+                "hours_logged": round(total_hours, 2),
+                "target_hours": None,
+                "hours_pct": None,
+                "approved_logs_pct": quality_pct,
+                "latest_griffin_score": latest_score,
+                "griffin_delta": score_delta,
+                "student_self_rating": next((float(x.overall_rating) for x in reversed(feedback_rows) if x.reviewer_type.lower()=="student_self" and x.overall_rating is not None), None),
+                "industry_mentor_rating": next((float(x.overall_rating) for x in reversed(feedback_rows) if x.reviewer_type.lower()=="industry_mentor" and x.overall_rating is not None), None),
+                "faculty_rating": next((float(x.overall_rating) for x in reversed(feedback_rows) if x.reviewer_type.lower()=="faculty_mentor" and x.overall_rating is not None), None),
+                "status_badge": tier,
+                "plain_reason": status_reason or "No elevated risk signal in currently available records.",
+                "next_recommended_action": next_action,
+                "log_consistency_percent": round(consistency["rolling_14_day_ratio"] * 100, 1),
+                "weekly_reviews_missing": len(missing_reviews),
+            })
+            if latest_week:
+                week = weekly_totals[latest_week]
+                week["hours_pct_count"] += 0
             risk_rows.append({
                 "student_id": student.id,
                 "student_name": student_account.full_name,
@@ -550,6 +696,15 @@ class DSInsightsService:
             "institution_id": self.tenant.institution_id,
             "faculty_id": faculty.id,
             "cohort_size": len(risk_rows),
+            "cohort_health_summary": {
+                "total_active_mentees": len(risk_rows),
+                "thriving": sum(1 for row in risk_rows if row["risk_tier"] == "Thriving"),
+                "needs_attention": sum(1 for row in risk_rows if row["risk_tier"] in {"Watchlist", "High Attention"}),
+                "average_report_quality": round(sum(row["latest_griffin_score"] for row in risk_rows if row["latest_griffin_score"] is not None) / max(1, sum(1 for row in risk_rows if row["latest_griffin_score"] is not None)), 1) if any(row["latest_griffin_score"] is not None for row in risk_rows) else None,
+                "weekly_log_approval_rate": round(sum(row["approved_logs_pct"] for row in detailed_rows if row["approved_logs_pct"] is not None) / max(1, sum(1 for row in detailed_rows if row["approved_logs_pct"] is not None)), 1) if any(row["approved_logs_pct"] is not None for row in detailed_rows) else None,
+            },
+            "mentee_detailed_matrix": detailed_rows,
+            "weekly_cohort_progress": [],
             "risk_matrix": risk_rows,
             "engagement_griffin_correlation": {
                 "pearson_r": correlation,
