@@ -774,3 +774,92 @@ async def create_naac_faculty_activity(payload: NaacFacultyActivityIn, account: 
                              "naac_faculty_activity", row.id, {"criterion": row.naac_criterion, "sha256": digest})
     await db.commit()
     return {"id": row.id, "sha256_hash": row.sha256_hash}
+
+
+class NaacIqacDecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str
+    remarks: str | None = Field(default=None, max_length=10000)
+
+    @field_validator("decision")
+    @classmethod
+    def valid_decision(cls, value: str) -> str:
+        if value not in {"iqac_approved", "rejected"}:
+            raise ValueError("Decision must be iqac_approved or rejected")
+        return value
+
+
+@router.post("/institution/naac/evidence/{record_id}/iqac-decision")
+async def iqac_decide_naac_evidence(record_id: str, payload: NaacIqacDecisionIn,
+                                    account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    roles = {role.upper() for role in await account_roles(db, str(account.id))}
+    if not roles.intersection({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Institution IQAC access required")
+    membership = await db.scalar(select(InstitutionMembership.account_id).where(
+        InstitutionMembership.account_id == str(account.id),
+        InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.status == "ACTIVE",
+        InstitutionMembership.role.in_({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN"}),
+    ))
+    if membership is None and not roles.intersection({"ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Active institution administrator membership required")
+    row = await db.scalar(select(NaacStudentRecord).where(
+        NaacStudentRecord.id == record_id,
+        NaacStudentRecord.institution_id == tenant.institution_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "NAAC evidence not found in this institution")
+    if row.dvv_status != "mentor_verified":
+        raise HTTPException(409, "Only mentor-verified evidence can receive an IQAC decision")
+    row.dvv_status = payload.decision
+    if payload.remarks is not None:
+        row.remarks = payload.remarks
+    _AuditService(db).record(str(account.id), tenant.institution_id, "naac.student_evidence_iqac_decision",
+                             "naac_student_record", row.id,
+                             {"decision": row.dvv_status, "sha256": row.sha256_hash})
+    await db.commit()
+    return {"id": row.id, "dvv_status": row.dvv_status}
+
+
+@router.get("/institution/naac/ssr-readiness")
+async def institution_naac_ssr_readiness(account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    roles = {role.upper() for role in await account_roles(db, str(account.id))}
+    if not roles.intersection({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Institution SSR access required")
+    membership = await db.scalar(select(InstitutionMembership.account_id).where(
+        InstitutionMembership.account_id == str(account.id),
+        InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.status == "ACTIVE",
+        InstitutionMembership.role.in_({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN"}),
+    ))
+    if membership is None and not roles.intersection({"ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Active institution administrator membership required")
+    student_rows = (await db.execute(
+        select(NaacStudentRecord.naac_criterion, NaacStudentRecord.dvv_status, func.count())
+        .where(NaacStudentRecord.institution_id == tenant.institution_id)
+        .group_by(NaacStudentRecord.naac_criterion, NaacStudentRecord.dvv_status)
+    )).all()
+    faculty_rows = (await db.execute(
+        select(NaacFacultyActivity.naac_criterion, func.count(), func.sum(NaacFacultyActivity.beneficiary_count))
+        .where(NaacFacultyActivity.institution_id == tenant.institution_id)
+        .group_by(NaacFacultyActivity.naac_criterion)
+    )).all()
+    criteria = {}
+    for criterion in NaacStudentRecord.__table__.columns:
+        del criterion
+    from app.models.naac import STUDENT_CRITERIA, FACULTY_CRITERIA
+    for criterion in STUDENT_CRITERIA:
+        status_counts = {status: 0 for status in ("pending_mentor", "mentor_verified", "iqac_approved", "rejected")}
+        for key, status, count in student_rows:
+            if key == criterion:
+                status_counts[status] = int(count)
+        criteria[criterion] = {"evidence": status_counts,
+                               "total": sum(status_counts.values()),
+                               "dvv_approved": status_counts["iqac_approved"]}
+    for criterion in FACULTY_CRITERIA:
+        rows = [row for row in faculty_rows if row[0] == criterion]
+        criteria[criterion] = {"activity_count": int(rows[0][1]) if rows else 0,
+                               "beneficiary_count": int(rows[0][2] or 0) if rows else 0}
+    return {"institution_id": tenant.institution_id, "criteria": criteria,
+            "student_evidence_total": sum(value["total"] for key, value in criteria.items() if key in STUDENT_CRITERIA),
+            "faculty_activity_total": sum(value["activity_count"] for key, value in criteria.items() if key in FACULTY_CRITERIA)}
