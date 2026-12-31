@@ -561,3 +561,10 @@ html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,25
 }
 
 
+/* Minimal icon-free action controls with one consistent button footprint. */
+#root [data-slot="button"] {
+  width: 10rem !important;
+  min-width: 10rem !important;
+  max-width: 10rem !important;
+}
+#root [data-slot="button"] svg { display: none !important; }
