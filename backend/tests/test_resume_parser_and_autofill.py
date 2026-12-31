@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import io
 import hashlib
-import zipfile
-from datetime import date
 
 import pytest
 from docx import Document
-from reportlab.pdfgen import canvas
+from pypdf import PdfWriter
 
 from app.services.resume_parser import parse_resume_bytes
 
@@ -40,9 +38,20 @@ def _docx_bytes() -> bytes:
 
 
 def _pdf_bytes() -> bytes:
-    stream = io.BytesIO()
-    document = canvas.Canvas(stream)
-    text = document.beginText(48, 790)
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    metadata = writer.add_metadata({"/Title": "Resume"})
+    page = writer.pages[0]
+    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+
+    resources = DictionaryObject()
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    })
+    resources[NameObject("/Font")] = DictionaryObject({NameObject("/F1"): writer._add_object(font)})
+    page[NameObject("/Resources")] = resources
     lines = [
         "Dhruv Sharma",
         "dhruv@example.com | +91 98765 43210",
@@ -60,12 +69,22 @@ def _pdf_bytes() -> bytes:
         "Certifications",
         "NPTEL Programming Certificate 2025",
     ]
-    for line in lines:
-        text.textLine(line)
-    document.drawText(text)
-    document.save()
-    return stream.getvalue()
+    commands = ["BT", "/F1 10 Tf", "50 760 Td"]
+    for index, line in enumerate(lines):
+        if index:
+            commands.append("0 -16 Td")
+        escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        commands.append(f"({escaped}) Tj")
+    commands.append("ET")
+    stream = "\\n".join(commands).encode("latin-1")
+    from pypdf.generic import DecodedStreamObject
 
+    content_stream = DecodedStreamObject()
+    content_stream.set_data(stream)
+    page[NameObject("/Contents")] = writer._add_object(content_stream)
+    result = io.BytesIO()
+    writer.write(result)
+    return result.getvalue()
 
 @pytest.mark.parametrize(("filename", "content_factory"), [
     ("student.docx", _docx_bytes),
