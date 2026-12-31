@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academic import (
-    Account, Cohort, Department, FacultyProfile, School, Student, StudentProfile,
+    Account, Cohort, Department, FacultyProfile, Programme, School, Student, StudentProfile,
 )
 from app.models.evaluation import (
     GriffinEvaluation, GriffinResultSnapshot, ReportSubmission, ReportVersion,
@@ -893,6 +893,7 @@ async def compute_student_comprehensive_metrics(
 ) -> dict[str, Any]:
     from app.models.academic import Department, Programme, School, Student, StudentProfile, Account
     from app.models.external_applications import StudentExternalApplication
+    from app.models.mentorship import FacultyStudentMentorship
     from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipProvider
     from app.models.portfolio import StudentPortfolioEntry, StudentResume
     from app.models.storage import StorageFile
@@ -934,7 +935,7 @@ async def compute_student_comprehensive_metrics(
         select(StudentProfile, Student, Account, Department, Programme)
         .join(Student, Student.id == StudentProfile.student_id)
         .join(Account, Account.id == StudentProfile.account_id)
-        .join(Department, Department.id == StudentProfile.department_id)
+        .outerjoin(Department, Department.id == StudentProfile.department_id)
         .outerjoin(Programme, Programme.id == StudentProfile.programme_id)
         .join(School, School.id == Department.school_id)
         .where(StudentProfile.id == int(student_profile_id), School.institution_id == institution_id)
@@ -957,12 +958,12 @@ async def compute_student_comprehensive_metrics(
         select(StorageFile.sha256_hash).join(StudentResume, StudentResume.storage_file_id == StorageFile.id)
         .where(StudentResume.student_profile_id == profile.id)
     )).all()
-    resume_verified = any(value and len(value) == 64 for (value,) in resume_rows)
+    resume_verified = any(value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value) for (value,) in resume_rows)
     from app.models.identity_verification import IdentityVerification
-    identity_verified = await db.scalar(select(IdentityVerification.id).where(
+    identity_verified = bool(account.identity_verified) or (await db.scalar(select(IdentityVerification.id).where(
         IdentityVerification.account_id == profile.account_id,
         IdentityVerification.status == "verified",
-    ).limit(1)) is not None
+    ).limit(1)) is not None)
 
     kairos_rows = (await db.execute(
         select(InternshipApplication, InternshipOpportunity, InternshipProvider)
@@ -1038,7 +1039,7 @@ async def compute_student_comprehensive_metrics(
     learner_tier = "advanced" if overall >= 85 else "standard" if overall >= 55 else "remedial_support"
     profile_bundle = {
         "student_number": student.student_number,
-        "department": department.name,
+        "department": department.name if department else None,
         "programme": programme.name if programme else None,
         "semester": int(profile.current_semester or 1),
         "cgpa": float(profile.cgpa) if profile.cgpa is not None else base.get("metrics", {}).get("cgpa"),
