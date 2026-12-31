@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.auth import _account_public
 from app.api.dependencies import CurrentAccount, DbSession, require_role
 from app.api.schemas import ProfileUpdate, StudentProfileResponse
-from app.models.academic import AcademicYear, Cohort, Department, Programme, School, StudentProfile
+from app.models.academic import AcademicYear, Cohort, Department, Programme, School, Student, StudentProfile
 from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, StudentResume
 from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipPlacement, InternshipProvider
 from app.models.storage import StorageFile
@@ -357,7 +357,6 @@ async def delete_portfolio_entry(collection: str, record_id: str, account: Curre
 
 @router.get("/me/deep-profile")
 async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
-    from app.models.academic import Student
     from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
     from app.models.identity_verification import IdentityVerification
     from app.models.external_applications import StudentExternalApplication
