@@ -25,7 +25,7 @@ export default function StudentProfilePopupModal({studentId,onClose,onOpenWorksp
   apiRequest<Profile>("/faculty/mentees/"+studentId+"/complete-profile"),
   apiRequest<DeepProfile>("/faculty/mentees/"+studentId+"/deep-profile"),
   apiRequest<{items:RepoItem[]}>("/students/"+studentId+"/repository"),
-  apiRequest<IndividualPerformanceData>("/analytics/performance/student/"+studentId)]);setData(p);setDeep(d);setItems(r.items);setPerformanceModel(performanceData);
+  apiRequest<IndividualPerformanceData>("/faculty/mentees/"+studentId+"/comprehensive")]);setData(p);setDeep(d);setItems(r.items);setPerformanceModel(performanceData);
  }catch(e){setError(e instanceof ApiError?e.message:"Unable to load student dossier.");}finally{setBusy(false);}},[studentId]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",fn);return()=>window.removeEventListener("keydown",fn);},[onClose]);
