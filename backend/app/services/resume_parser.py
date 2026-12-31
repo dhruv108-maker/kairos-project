@@ -271,6 +271,29 @@ def parse_resume_bytes(content: bytes, filename: str) -> dict[str, Any]:
     cgpa_match = CGPA_PATTERN.search(text)
     percentage_match = PERCENT_PATTERN.search(text)
     degree_match = DEGREE_PATTERN.search(sections.get("education", "") or text)
+    education_records = []
+    education_text = sections.get("education", "")
+    for education_line in education_text.splitlines():
+        line = education_line.strip(" •|-–")
+        if not line:
+            continue
+        degree = DEGREE_PATTERN.search(line)
+        if not degree:
+            continue
+        remainder = line[degree.end():].strip(" ,|–-")
+        institution_name = None
+        field_of_study = remainder or None
+        if " | " in line:
+            parts = [part.strip() for part in line.split(" | ") if part.strip()]
+            if len(parts) >= 2:
+                institution_name = parts[1][:255]
+                field_of_study = parts[0][:255]
+        if institution_name:
+            education_records.append({
+                "qualification": degree.group(0).strip(),
+                "institution_name": institution_name,
+                "field_of_study": field_of_study,
+            })
     year_matches = [int(value) for value in DATE_PATTERN.findall(text)]
     admission_year = min(year_matches) if year_matches else None
     skills = _extract_skills("\n".join([sections.get("skills", ""), sections.get("projects", ""), sections.get("experience", ""), text]))
@@ -307,6 +330,7 @@ def parse_resume_bytes(content: bytes, filename: str) -> dict[str, Any]:
         "percentage": float(percentage_match.group(1)) if percentage_match else None,
         "admission_year": admission_year,
         "degree": degree_match.group(0).strip() if degree_match else None,
+        "education": education_records,
         "current_semester": max((item["semester_number"] for item in semester_records), default=None),
         "skills": skills,
         "projects": projects,
