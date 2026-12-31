@@ -1,4 +1,9 @@
 from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
+from app.models.academic import Department, School, StudentProfile, FacultyProfile, Student
+from app.models.mentorship import FacultyStudentMentorship
+from app.modules.shared.tenant_context import require_permission
+from app.services.performance_model import compute_collective_performance, compute_student_performance
 
 from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep
 from app.modules.analytics.service import AnalyticsAccessError, AnalyticsService
@@ -50,12 +55,9 @@ async def faculty_ds_insights(
 ):
     return await DSInsightsService(db, tenant).faculty(account)
 
-from sqlalchemy import select
 from app.models.academic import Department, School
 from app.models.academic import StudentProfile, FacultyProfile, Student
-from app.models.mentorship import FacultyStudentMentorship
 from app.models.institutions import InstitutionMembership
-from app.modules.shared.tenant_context import require_permission
 from app.services.performance_model import (
     compute_collective_performance,
     compute_student_performance,
@@ -123,11 +125,29 @@ async def student_performance_detail(
         )
         if assigned is None:
             raise HTTPException(status_code=403, detail="Student is not an actively assigned mentee")
-    result = await compute_student_performance(db, tenant.institution_id, int(profile.id))
+    visible_profile_ids = None
+    if tenant.role == "FACULTY_MENTOR":
+        visible_profile_ids = {int(value) for value in (await db.scalars(
+            select(StudentProfile.id)
+            .join(Student, Student.id == StudentProfile.student_id)
+            .join(Department, Department.id == StudentProfile.department_id)
+            .join(School, School.id == Department.school_id)
+            .join(FacultyStudentMentorship, FacultyStudentMentorship.student_id == Student.id)
+            .where(
+                School.institution_id == tenant.institution_id,
+                FacultyStudentMentorship.institution_id == tenant.institution_id,
+                FacultyStudentMentorship.faculty_id == faculty.id,
+                FacultyStudentMentorship.is_active.is_(True),
+                FacultyStudentMentorship.status == "active",
+            )
+        )).all()}
+    result = await compute_student_performance(
+        db, tenant.institution_id, int(profile.id), visible_profile_ids=visible_profile_ids
+    )
     collective = await compute_collective_performance(
         db, tenant.institution_id,
-        names_visible=tenant.role in {"INSTITUTE_ADMIN", "PLATFORM_ADMIN"},
-        visible_profile_ids=None if tenant.role in {"INSTITUTE_ADMIN", "PLATFORM_ADMIN"} else {int(profile.id)},
+        names_visible=tenant.role in {"FACULTY_MENTOR", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"},
+        visible_profile_ids=visible_profile_ids,
     )
     result["collective"] = collective
     return result
