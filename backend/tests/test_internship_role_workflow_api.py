@@ -168,7 +168,7 @@ async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(pe
     async def create_and_submit(account_id: str, placement_id: str, summary: str) -> str:
         ctx["account"]["value"] = ctx["accounts"][account_id]
         created = await client.post("/api/v1/modules/internships/work-logs", json={
-            "placement_id": placement_id, "work_date": today,
+            "placement_id": placement_id, "work_date": today, "hours_worked": "1.50",
             "summary": summary, "tasks_completed": "Completed assigned project tasks",
             "skills_used": "Python and SQL", "learning_outcomes": "Improved data analysis",
             "next_steps": "Document implementation",
@@ -192,6 +192,8 @@ async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(pe
         stored2 = await session.get(InternshipWorkLog, log2)
         assert stored1 is not None and stored1.student_id == 101 and stored1.status == "SUBMITTED"
         assert stored2 is not None and stored2.student_id == 102 and stored2.status == "SUBMITTED"
+        assert str(stored1.hours_worked) == "1.50"
+        assert str(stored2.hours_worked) == "1.50"
         assert str(stored1.hours_worked) == "1.00"
         assert stored1.participation_id is None
         assert stored1.log_date is None
