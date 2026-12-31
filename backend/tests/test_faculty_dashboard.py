@@ -73,3 +73,19 @@ def test_faculty_supervision_role_allowlist_excludes_students_and_admins():
     assert '"STUDENT"' not in source
     assert '"INSTITUTION_ADMIN"' not in source
     assert '"PLATFORM_ADMIN"' not in source
+
+
+def test_legacy_faculty_profile_routes_require_active_tenant_membership():
+    import inspect
+    from app.api.faculty import require_active_faculty
+    source = inspect.getsource(require_active_faculty)
+    assert "InstitutionMembership.status == \\"ACTIVE\\"" in source
+    assert "InstitutionMembership.institution_id == tenant.institution_id" in source
+
+
+def test_blind_assessment_router_requires_explicit_tenant_role_boundary():
+    from app.modules.assessment.router import router as blind_router
+    routes = {route.path: route for route in blind_router.routes}
+    for path in ("/assessment-rubrics", "/blind-assessments/me", "/blind-assessments/assignments/{assignment_id}/scores"):
+        assert path in routes
+        assert "tenant" in routes[path].endpoint.__code__.co_varnames

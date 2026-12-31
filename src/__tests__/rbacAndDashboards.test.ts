@@ -13,6 +13,7 @@ export const dashboardRbacChecks = [
   "student-navigation-allowlist",
   "faculty-and-admin-route-guards",
   "student-api-isolation",
+  "student-blocked-from-faculty-and-blind-qa-routes",
   "three-plane-liquid-glass",
   "external-applications-and-reminders",
 ] as const;

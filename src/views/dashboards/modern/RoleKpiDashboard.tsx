@@ -83,7 +83,6 @@ const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
 const surface = "liquid-glass-card";
 const AMBER = "#D97706";
 const CORAL = "#E11D48";
-const GREEN = "#059669";
 const STAGE_PALETTE = ["#0F766E", "#0D9488", "#14B8A6", "#2DD4BF", "#99F6E4"];
 const SAMPLE_TREND: TrendPoint[] = [
   {period:"Jul",primary:8,secondary:5,dateKey:"Sample"},
@@ -428,112 +427,28 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </LiquidGlassCard>
       )}
 
-      {isStudent && studentInsights && (
-        <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12" aria-label="Student data science insights">
-          <article className="liquid-glass-card flex min-w-0 flex-col overflow-hidden p-4 sm:p-5 lg:col-span-5">
-            <div className="flex items-start justify-between gap-3 border-b border-white/55 pb-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Griffin quality trajectory</p>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Rubric strengths & growth</h2>
-                <p className="mt-1 text-[11px] leading-5 text-slate-600">Latest scored version against {studentInsights.griffin.cohort_benchmark.scope} benchmark.</p>
-              </div>
-              <span className="shrink-0 rounded-full border border-white/80 bg-white/70 px-2.5 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">
-                {studentInsights.griffin.version_delta === null ? "First scored version" : (studentInsights.griffin.version_delta >= 0 ? "+" : "") + studentInsights.griffin.version_delta + " pts"}
-              </span>
-            </div>
-            <div className="mt-3 h-[260px] min-w-0">
-              {studentInsights.griffin.rubric_dimensions.some(item => item.score !== null) ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={studentInsights.griffin.rubric_dimensions.map(item => ({dimension:item.dimension,latest:item.score,benchmark:studentInsights.griffin.cohort_benchmark.dimensions[item.dimension] ?? null}))} margin={{top:12,right:22,bottom:8,left:22}}>
-                    <PolarGrid stroke="#CBD5E1" />
-                    <PolarAngleAxis dataKey="dimension" tick={{fontSize:10,fill:"#475569"}} />
-                    <PolarRadiusAxis domain={[0,100]} tick={{fontSize:9,fill:"#94A3B8"}} />
-                    <Radar name="Latest version" dataKey="latest" stroke="#0D9488" fill="#2DD4BF" fillOpacity={0.28} strokeWidth={2.5} />
-                    <Radar name="Benchmark" dataKey="benchmark" stroke="#D97706" fill="#FBBF24" fillOpacity={0.13} strokeWidth={1.8} />
-                    <Tooltip content={<GlassTooltip/>}/>
-                  </RadarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">No persisted rubric dimension scores yet.</div>
-              )}
-            </div>
-            <div className="mt-auto rounded-xl border border-white/65 bg-white/35 p-3">
-              <p className="text-xs leading-5 text-slate-700">{studentInsights.griffin.recommendation}</p>
-              <p className="mt-2 text-[10px] font-medium text-slate-500">{studentInsights.griffin.cohort_benchmark.sample_size} scored evaluation(s) in benchmark.</p>
-            </div>
-          </article>
-
-          <article className="liquid-glass-card flex min-w-0 flex-col p-4 sm:p-5 lg:col-span-7">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/55 pb-3">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Learning operations telemetry</p>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Logging cadence & application conversion</h2>
-                <p className="mt-1 text-[11px] text-slate-600">A quick view of consistency and application outcomes.</p>
-              </div>
-              <span className="shrink-0 rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">Consistency {studentInsights.logging_consistency.consistency_score}/100</span>
-            </div>
-
-            <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-              <div className="liquid-glass-recessed min-w-0 rounded-2xl p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Weekly cadence</p>
-                  <span className="text-[10px] text-slate-500">{studentInsights.logging_consistency.current_streak_days} day streak</span>
-                </div>
-                <div className="mt-2 h-[175px] min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={studentInsights.logging_consistency.weekday_distribution} margin={{top:8,right:4,left:-22,bottom:0}}>
-                      <CartesianGrid stroke="#D8E3E8" vertical={false}/>
-                      <XAxis dataKey="day" tick={{fontSize:9,fill:"#64748b"}} axisLine={false} tickLine={false}/>
-                      <YAxis allowDecimals={false} tick={{fontSize:9,fill:"#94a3b8"}} axisLine={false} tickLine={false}/>
-                      <Tooltip content={<GlassTooltip/>}/>
-                      <Bar dataKey="count" name="Submitted logs" fill="#0D9488" radius={[6,6,0,0]} maxBarSize={34}/>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="mt-1 text-[10px] leading-4 text-slate-600">{Math.round(studentInsights.logging_consistency.rolling_14_day_ratio*100)}% of the last 14 days had a submitted log.</p>
-              </div>
-
-              <div className="liquid-glass-recessed min-w-0 rounded-2xl p-3">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Stage conversion</p>
-                  <span className="text-[9px] text-slate-500">Conversion rate</span>
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                  {([
-                    {label:"Kairos · Applied → Interview",value:studentInsights.applications.kairos.applied_to_interview_rate,count:studentInsights.applications.kairos.applied},
-                    {label:"Kairos · Interview → Offer",value:studentInsights.applications.kairos.interview_to_offer_rate,count:studentInsights.applications.kairos.interviews},
-                    {label:"External · Applied → Interview",value:studentInsights.applications.external.applied_to_interview_rate,count:studentInsights.applications.external.applied},
-                    {label:"External · Interview → Offer",value:studentInsights.applications.external.interview_to_offer_rate,count:studentInsights.applications.external.interviews}
-                  ]).map(item => (
-                    <div key={item.label} className="rounded-xl border border-white/75 bg-white/55 px-3 py-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="min-w-0 text-[10px] font-medium text-slate-600">{item.label}</p>
-                        <strong className="shrink-0 text-sm tabular-nums text-slate-900">{item.value === null ? "—" : item.value + "%"}</strong>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
-                        <div className="h-full rounded-full bg-teal-600" style={{width:item.value === null ? "0%" : Math.max(0,Math.min(100,item.value)) + "%"}}/>
-                      </div>
-                      <p className="mt-1 text-[9px] text-slate-500">Based on {item.count} preceding-stage record(s)</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Next best action</p>
-                <p className="mt-1 text-xs leading-5 text-amber-950">{studentInsights.applications.next_best_action}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200/70 bg-white/55 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Hours forecast</p>
-                <p className="mt-1 text-xs leading-5 text-slate-700">{studentInsights.hours_pace.reason}</p>
-                <p className="mt-1 text-[10px] text-slate-500">Observed activity: {studentInsights.hours_pace.activity_logs_per_week} distinct log days/week.</p>
-              </div>
-            </div>
-          </article>
-        </section>
-      )}
+      {isStudent&&studentInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Student data science insights">
+        <article className="liquid-glass-card relative min-w-0 overflow-hidden p-4 sm:p-5 lg:col-span-5">
+          <div className="liquid-glass-highlight absolute inset-x-0 top-0 h-12 rounded-t-2xl opacity-60"/>
+          <div className="relative flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Griffin quality trajectory</p><h2 className="mt-1 text-base font-semibold text-slate-900">Rubric strengths & growth</h2><p className="mt-1 text-[11px] text-slate-500">Latest scored version against {studentInsights.griffin.cohort_benchmark.scope} benchmark.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-700">{studentInsights.griffin.version_delta===null?"First scored version":(studentInsights.griffin.version_delta>=0?"+":"")+studentInsights.griffin.version_delta+" pts"}</span></div>
+          <div className="relative mt-3 h-[285px]">
+            {studentInsights.griffin.rubric_dimensions.some(item=>item.score!==null)&&<ResponsiveContainer width="100%" height="100%"><RadarChart data={studentInsights.griffin.rubric_dimensions.map(item=>({dimension:item.dimension,latest:item.score,benchmark:studentInsights.griffin.cohort_benchmark.dimensions[item.dimension]??null}))}>
+              <PolarGrid stroke="#CBD5E1" /><PolarAngleAxis dataKey="dimension" tick={{fontSize:10,fill:"#475569"}} /><PolarRadiusAxis domain={[0,100]} tick={{fontSize:9,fill:"#94A3B8"}} />
+              <Radar name="Latest version" dataKey="latest" stroke="#2563EB" fill="#60A5FA" fillOpacity={0.24} strokeWidth={2}/><Radar name="Benchmark" dataKey="benchmark" stroke="#D97706" fill="#FBBF24" fillOpacity={0.12} strokeWidth={1.5}/><Tooltip content={<GlassTooltip/>}/>
+            </RadarChart></ResponsiveContainer>}
+            {!studentInsights.griffin.rubric_dimensions.some(item=>item.score!==null)&&<div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">No persisted rubric dimension scores yet.</div>}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-600">{studentInsights.griffin.recommendation}</p><p className="mt-1 text-[10px] text-slate-400">{studentInsights.griffin.cohort_benchmark.sample_size} scored evaluation(s) in benchmark.</p>
+        </article>
+        <article className="liquid-glass-card min-w-0 p-4 sm:p-5 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Learning operations telemetry</p><h2 className="mt-1 text-base font-semibold text-slate-900">Logging cadence & application conversion</h2></div><div className="rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">Consistency {studentInsights.logging_consistency.consistency_score}/100</div></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="liquid-glass-recessed rounded-2xl p-3"><div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Weekly cadence</p><span className="text-[10px] text-slate-500">{studentInsights.logging_consistency.current_streak_days} day streak</span></div><div className="mt-3 h-[185px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={studentInsights.logging_consistency.weekday_distribution} margin={{top:8,right:2,left:-25,bottom:0}}><CartesianGrid stroke="#E2E8F0" vertical={false}/><XAxis dataKey="day" tick={{fontSize:9,fill:"#64748b"}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fontSize:9,fill:"#94a3b8"}} axisLine={false} tickLine={false}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="count" name="Submitted logs" fill="#0D9488" radius={[6,6,0,0]} maxBarSize={34}/></BarChart></ResponsiveContainer></div><p className="text-[10px] text-slate-500">{Math.round(studentInsights.logging_consistency.rolling_14_day_ratio*100)}% of the last 14 days had a submitted log.</p></div>
+            <div className="space-y-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stage conversion</p>{([{label:"Kairos · Applied → Interview",value:studentInsights.applications.kairos.applied_to_interview_rate,count:studentInsights.applications.kairos.applied},{label:"Kairos · Interview → Offer",value:studentInsights.applications.kairos.interview_to_offer_rate,count:studentInsights.applications.kairos.interviews},{label:"External · Applied → Interview",value:studentInsights.applications.external.applied_to_interview_rate,count:studentInsights.applications.external.applied},{label:"External · Interview → Offer",value:studentInsights.applications.external.interview_to_offer_rate,count:studentInsights.applications.external.interviews}]).map(item=><div key={item.label} className="liquid-glass-highlight rounded-xl px-3 py-2"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-medium text-slate-600">{item.label}</p><strong className="text-sm tabular-nums text-slate-900">{item.value===null?"—":item.value+"%"}</strong></div><p className="mt-0.5 text-[9px] text-slate-400">Based on {item.count} preceding-stage record(s)</p></div>)}</div>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Next best action</p><p className="mt-1 text-xs leading-5 text-amber-950">{studentInsights.applications.next_best_action}</p></div><div className="rounded-xl border border-slate-200/70 bg-white/55 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Hours forecast</p><p className="mt-1 text-xs leading-5 text-slate-700">{studentInsights.hours_pace.reason}</p><p className="mt-1 text-[10px] text-slate-500">Observed activity: {studentInsights.hours_pace.activity_logs_per_week} distinct log days/week.</p></div></div>
+        </article>
+      </section>}
       {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
         <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
           <div className="mt-4 space-y-2">{facultyInsights.risk_matrix.map(item=><div key={item.student_id} className="liquid-glass-highlight rounded-xl p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="truncate text-left text-xs font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.risk_drivers.join(" · ")}</p></div><div className="flex shrink-0 items-center gap-2"><div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{Math.round(item.risk_score)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Risk / 100</p></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold "+(item.risk_tier==="High Attention"?"bg-rose-100 text-rose-800":item.risk_tier==="Watchlist"?"bg-amber-100 text-amber-800":"bg-emerald-100 text-emerald-800")}>{item.risk_tier}</span><Link to={"/faculty/mentees/"+item.student_id} className="rounded-lg border border-white/90 bg-white/75 px-2.5 py-2 text-[10px] font-semibold text-slate-800">Open Review ↗</Link></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className={"h-full rounded-full "+(item.risk_tier==="High Attention"?"bg-rose-500":item.risk_tier==="Watchlist"?"bg-amber-500":"bg-emerald-500")} style={{width:item.risk_score+"%"}}/></div></div>)}{!facultyInsights.risk_matrix.length&&<p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div>
