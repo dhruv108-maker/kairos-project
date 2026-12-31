@@ -10,7 +10,7 @@ test("all role views expose five KPI cards and the typed KPI contract", async ()
     read("../src/__tests__/rbacAndDashboards.test.ts"),
   ]);
   const labels = [
-    "PROFILE READINESS", "ACTIVE APPLICATIONS", "LOGGED HOURS", "WEEKLY REVIEWS", "GRIFFIN SCORE",
+    "OVERALL SCORE", "HOURS COMPLETED", "LOG QUALITY", "LATEST GRIFFIN QUALITY", "TOP JOB MATCH",
     "ASSIGNED MENTEES", "ACTIVE INTERNSHIPS", "PENDING REVIEWS", "SUBMITTED REPORTS", "COHORT GRIFFIN AVG",
     "TOTAL STUDENTS", "PENDING MENTORSHIPS", "GRIFFIN EVALUATIONS", "BLIND QA PASS RATE",
   ];
@@ -161,7 +161,7 @@ test("student detailed dashboard exposes weekly quality, growth and evidence-awa
   ]) assert.ok(dashboard.includes(label), `missing student detail: ${label}`);
   assert.ok(analytics.includes("weekly_work_and_quality"));
   assert.ok(analytics.includes("hours_worked"));
-  assert.ok(analytics.includes("A comparable academic score"));
+  assert.ok(analytics.includes("Missing sources are excluded"));
 });
 
 test("faculty detailed dashboard exposes cohort health, weekly progress and mentee drill-down", async () => {
@@ -190,7 +190,7 @@ test("student KPI strip uses five performance and work-quality measures", async 
   }
   assert.ok(dashboard.includes("totalHoursLogged"));
   assert.ok(dashboard.includes("overallIndex"));
-  assert.ok(dashboard.includes("Illustrative 40-hour reference"));
+  assert.ok(dashboard.includes("illustrative 40-hour weekly reference"));
 });
 
 test("student weekly chart exposes quality split, benchmark reference and radar toggle", async () => {
@@ -207,7 +207,8 @@ test("faculty comparison chart opens the selected mentee dossier and matrix offe
   assert.ok(dashboard.includes("Student performance comparison"));
   assert.ok(dashboard.includes('dataKey="hours_pct"'));
   assert.ok(dashboard.includes('dataKey="latest_griffin_score"'));
-  assert.ok(dashboard.includes('setSelectedMenteeId(active.student_id)'));
+  assert.ok(dashboard.includes("facultyComparisonRows[index]"));
+  assert.ok(dashboard.includes("setSelectedMenteeId(selected.student_id)"));
   assert.ok(dashboard.includes("Write review"));
   assert.ok(dashboard.includes("Pending faculty reviews"));
 });
