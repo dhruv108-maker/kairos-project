@@ -141,8 +141,13 @@ class StudentPerformanceModel:
             .where(School.institution_id == self.institution_id)
         )
 
-    async def _load_rows(self) -> list[dict[str, Any]]:
-        result = (await self.db.execute(await self._student_scope())).all()
+    async def _load_rows(self, visible_profile_ids: set[int] | None = None) -> list[dict[str, Any]]:
+        statement = await self._student_scope()
+        if visible_profile_ids is not None:
+            if not visible_profile_ids:
+                return []
+            statement = statement.where(StudentProfile.id.in_(visible_profile_ids))
+        result = (await self.db.execute(statement)).all()
         students = []
         for profile, student, account in result:
             students.append({
@@ -468,8 +473,8 @@ class StudentPerformanceModel:
             },
         }
 
-    async def _batch(self) -> tuple[list[dict], list[dict], dict[int, dict]]:
-        students = await self._load_rows()
+    async def _batch(self, visible_profile_ids: set[int] | None = None) -> tuple[list[dict], list[dict], dict[int, dict]]:
+        students = await self._load_rows(visible_profile_ids)
         evidence = await self._load_evidence(students)
         profile_ids = [row["id"] for row in students]
         attendance = await self._attendance_by_student(profile_ids)
@@ -523,7 +528,7 @@ class StudentPerformanceModel:
         }
 
     async def compute_collective_performance(self, *, names_visible: bool = False, visible_profile_ids: set[int] | None = None) -> dict:
-        students, metrics, _ = await self._batch()
+        students, metrics, _ = await self._batch(visible_profile_ids)
         if not students:
             return {
                 "collective_kpis": {
