@@ -575,7 +575,8 @@ class StudentPerformanceModel:
         }
         timeline, collective = await self._weekly_trends(students, metrics)
         return {
-            "student_id": selected["id"],
+            "student_id": selected["canonical_student_id"],
+            "student_profile_id": selected["id"],
             "student_name": selected["name"],
             "overall_performance_score": metric["overall_performance_score"],
             "tier": metric["tier"],
