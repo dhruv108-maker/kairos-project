@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, useLocation, useNavigate } from "react-router";
-import {
-  ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, X,
-  type LucideIcon,
-} from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -59,7 +55,6 @@ interface SidebarLinkProps {
 export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarLinkProps) {
   const location = useLocation();
   const [open, setOpen] = useState(hasActiveDescendant(item, location.pathname));
-  const Icon = item.icon as LucideIcon | undefined;
   const active = hasActiveDescendant(item, location.pathname);
   const hasChildren = Boolean(item.items?.length);
 
@@ -83,11 +78,9 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
             depth > 0 && "text-[13px]",
           )}
         >
-          {Icon && <Icon className={cn("size-[18px] shrink-0 text-zinc-500", item.id.startsWith("griffin") && "text-emerald-600")} />}
           <motion.span animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto", x: collapsed ? -5 : 0 }} transition={{ duration: 0.18, ease: EASE }} className="min-w-0 flex-1 overflow-hidden whitespace-nowrap group-hover/sidebar:translate-x-1">
             {item.name}
           </motion.span>
-          {!collapsed && (item.id.startsWith("griffin") ? <Sparkles className="size-3.5 shrink-0 text-emerald-600" /> : <ChevronDown className={cn("size-4 shrink-0 text-zinc-400 transition-transform", open && "rotate-180")} />)}
         </button>
         <AnimatePresence initial={false}>
           {open && !collapsed && (
@@ -121,7 +114,6 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
         )}
       >
         {current && <span aria-hidden="true" className="absolute -left-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[#34D399]" />}
-        {Icon && <Icon className={cn("size-[18px] shrink-0 text-zinc-500 transition-colors", current && "text-emerald-700", item.id.startsWith("griffin") && "text-emerald-700")} />}
         <motion.span animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto", x: collapsed ? -5 : 0 }} transition={{ duration: 0.18, ease: EASE }} className="min-w-0 flex-1 overflow-hidden whitespace-nowrap group-hover/sidebar:translate-x-1">
           {item.name}
         </motion.span>
@@ -165,11 +157,9 @@ export function SidebarBody({ collapsed, onNavigate, onToggleCollapse, mobile = 
           </motion.span>
         </NavLink>
         {!mobile && (
-          <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "absolute bottom-2 right-2")}>
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </button>
+          <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("flex h-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "absolute bottom-2 right-2")}>{collapsed ? "Expand" : "Collapse"}</button>
         )}
-        {mobile && <button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700"><X className="size-4" /></button>}
+        {mobile && <button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex h-9 items-center justify-center rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700">Close</button>}
       </header>
 
       <nav aria-label="Kairos workspace navigation" className={cn("kairos-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4", collapsed && "px-2")}>
@@ -196,7 +186,7 @@ export function SidebarBody({ collapsed, onNavigate, onToggleCollapse, mobile = 
               </motion.span>
             </NavLink>
             <button type="button" onClick={signOut} title="Sign out" className={cn("mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "mt-0 size-8 w-8 p-0")}>
-              <LogOut className="size-3.5 shrink-0" />{!collapsed && "Sign out"}
+              {!collapsed && "Sign out"}
             </button>
           </div>
         )}
@@ -236,7 +226,7 @@ export function MobileSidebar() {
   return (
     <>
       <button type="button" onClick={() => setOpenMobile(true)} aria-label="Open navigation" className="fixed left-4 top-4 z-40 flex size-10 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-800 shadow-sm md:hidden">
-        <Menu className="size-5" />
+        <span className="text-xs font-semibold">Menu</span>
       </button>
       <AnimatePresence>
         {openMobile && (
