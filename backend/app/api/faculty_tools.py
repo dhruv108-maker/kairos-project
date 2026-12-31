@@ -39,16 +39,32 @@ async def assigned(db, faculty_id: int, student_id: int, institution_id: str):
         select(Student, StudentProfile, Account)
         .join(StudentProfile, StudentProfile.student_id == Student.id)
         .join(Account, Account.id == Student.account_id)
-        .join(Department, Department.id == StudentProfile.department_id)
-        .join(School, School.id == Department.school_id)
-        .join(FacultyStudentMentorship, FacultyStudentMentorship.student_id == Student.id)
-        .where(Student.id == student_id, School.institution_id == institution_id,
-               FacultyStudentMentorship.institution_id == institution_id,
-               FacultyStudentMentorship.faculty_id == faculty_id,
-               FacultyStudentMentorship.is_active.is_(True))
+        .join(
+            FacultyStudentMentorship,
+            FacultyStudentMentorship.student_id == Student.id,
+        )
+        .join(
+            InstitutionMembership,
+            InstitutionMembership.account_id == Student.account_id,
+        )
+        .where(
+            Student.id == student_id,
+            FacultyStudentMentorship.institution_id == institution_id,
+            FacultyStudentMentorship.faculty_id == faculty_id,
+            FacultyStudentMentorship.is_active.is_(True),
+            FacultyStudentMentorship.is_primary.is_(True),
+            InstitutionMembership.institution_id == institution_id,
+            InstitutionMembership.status == "ACTIVE",
+            InstitutionMembership.role == "STUDENT",
+        )
     )).first()
+
     if row is None:
-        raise HTTPException(403, "Student is not an active assigned mentee in this institution")
+        raise HTTPException(
+            status_code=403,
+            detail="Student is not an active assigned mentee in this institution",
+        )
+
     return row
 
 
