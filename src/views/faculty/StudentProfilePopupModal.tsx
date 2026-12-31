@@ -21,7 +21,7 @@ export default function StudentProfilePopupModal({studentId,onClose,onOpenWorksp
  const [agenda,setAgenda]=useState(""); const [notes,setNotes]=useState(""); const [actions,setActions]=useState("");
  const [scores,setScores]=useState([75,75,75,75]); const [period,setPeriod]=useState("mid_term");
  const [error,setError]=useState(""); const [busy,setBusy]=useState(true); const [upload,setUpload]=useState<File|null>(null);
- const load=useCallback(async()=>{setBusy(true);setError("");try{const [p,d,r]=await Promise.all([
+ const load=useCallback(async()=>{setBusy(true);setError("");try{const [p,d,r,performanceData]=await Promise.all([
   apiRequest<Profile>("/faculty/mentees/"+studentId+"/complete-profile"),
   apiRequest<DeepProfile>("/faculty/mentees/"+studentId+"/deep-profile"),
   apiRequest<{items:RepoItem[]}>("/students/"+studentId+"/repository"),
