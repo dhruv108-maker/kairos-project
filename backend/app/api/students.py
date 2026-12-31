@@ -753,7 +753,7 @@ async def _apply_resume_data(
                 raise HTTPException(status_code=422, detail=f"{url_key} must be a valid HTTP or HTTPS URL")
     if extracted.get("cgpa") is not None and not 0 <= float(extracted["cgpa"]) <= 10:
         raise HTTPException(status_code=422, detail="CGPA must be between 0 and 10")
-    if extracted.get("abc_id") and not re.fullmatch(r"\\d{12}", str(extracted["abc_id"])):
+    if extracted.get("abc_id") and not re.fullmatch(r"\d{12}", str(extracted["abc_id"])):
         raise HTTPException(status_code=422, detail="ABC ID must contain exactly 12 digits")
     if extracted.get("admission_year") is not None and not 1900 <= int(extracted["admission_year"]) <= 2100:
         raise HTTPException(status_code=422, detail="Admission year is outside the supported range")
