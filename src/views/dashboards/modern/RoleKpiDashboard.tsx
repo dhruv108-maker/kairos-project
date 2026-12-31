@@ -6,8 +6,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ComposedChart, Line,
-  ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Scatter, ScatterChart, ZAxis
+  CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -118,17 +117,6 @@ type FacultyDS = {
 
 const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
 const surface = "liquid-glass-card";
-const AMBER = "#D97706";
-const CORAL = "#E11D48";
-const STAGE_PALETTE = ["#0F766E", "#0D9488", "#14B8A6", "#2DD4BF", "#99F6E4"];
-const SAMPLE_TREND: TrendPoint[] = [
-  {period:"Jul",primary:8,secondary:5,dateKey:"Sample"},
-  {period:"Aug",primary:12,secondary:9,dateKey:"Sample"},
-  {period:"Sep",primary:15,secondary:12,dateKey:"Sample"},
-  {period:"Oct",primary:19,secondary:17,dateKey:"Sample"},
-  {period:"Nov",primary:24,secondary:20,dateKey:"Sample"},
-  {period:"Dec",primary:29,secondary:27,dateKey:"Sample"}
-];
 const SAMPLE_PIPELINE = [
   {stage:"Applied",count:18},{stage:"Shortlisted",count:12},{stage:"Interview",count:8},
   {stage:"Selected",count:5},{stage:"Active",count:4}
@@ -161,13 +149,6 @@ function KpiCard({metric}:{metric:Metric}) {
     <span className="liquid-glass-highlight absolute bottom-3 right-3 flex size-7 items-center justify-center rounded-full text-slate-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-900"><ArrowUpRight className="size-3.5"/></span>
   </Link>;
 }
-function MetricLegend({color,label,enabled,onClick}:{color:string;label:string;enabled:boolean;onClick:()=>void}) {
-  return <button type="button" aria-pressed={enabled} onClick={onClick} className={"inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition "+(enabled?"liquid-glass-highlight text-slate-800":"border-transparent bg-slate-100/35 text-slate-500")}>
-    <span className="size-2 rounded-full" style={{background:enabled?color:"#94a3b8"}}/>{label}
-  </button>;
-}
-
-
 export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const {account}=useAuth();
   const { appearance } = useWorkspaceAppearance();
@@ -236,7 +217,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,performanceData,comprehensiveData]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,comprehensiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
@@ -251,9 +232,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(performanceData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(performanceData?.collective??null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(comprehensiveData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData,comprehensiveData]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,dsData,comprehensiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
@@ -263,7 +244,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(collectiveData??null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(null);
       } else {
         const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -306,40 +287,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       return next;
     });
   };
-  const trend=useMemo(()=>{
-    const length=range==="30 days"?30:range==="6 months"?6:12;
-    const now=new Date();
-    const points:TrendPoint[]=Array.from({length},(_,index)=>{
-      const d=range==="30 days"?new Date(now.getFullYear(),now.getMonth(),now.getDate()-29+index):new Date(now.getFullYear(),now.getMonth()-length+1+index,1);
-      const label=range==="30 days"?d.toLocaleDateString(undefined,{day:"numeric",month:"short"}):d.toLocaleDateString(undefined,{month:"short",year:"2-digit"});
-      return{dateKey:range==="30 days"?localDateKey(d):[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0")].join("-"),period:label,primary:0,secondary:0};
-    });
-    const lookup=new Map(points.map(point=>[point.dateKey,point]));
-    const add=(rows:Row[]|null,keyOf:(row:Row)=>string|undefined,field:"primary"|"secondary")=>{
-      (rows??[]).forEach(row=>{const time=parseTime(keyOf(row));if(!Number.isFinite(time))return;const date=new Date(time);const key=range==="30 days"?localDateKey(date):[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0")].join("-");const point=lookup.get(key);if(point)point[field]+=1;});
-    };
-    if(isStudent){
-      add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");
-      add(reports,row=>row.created_at??undefined,"secondary");
-      add(feedback,row=>row.created_at??undefined,"secondary");
-    } else if(isFaculty){
-      add(logs,row=>row.work_date??row.log_date??row.created_at??undefined,"primary");
-      add(feedback,row=>row.created_at??undefined,"secondary");
-      add(reports,row=>row.created_at??undefined,"secondary");
-    } else {
-      (summary?.activity_by_day??[]).forEach(item=>{
-        const date=new Date(`${item.date}T12:00:00`);
-        const key=range==="30 days"?localDateKey(date):[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0")].join("-");
-        const point=lookup.get(key);
-        if(point){
-          point.primary+=item.applications+item.placements;
-          point.secondary+=item.griffin_evaluations+item.blind_qa_completions;
-        }
-      });
-    }
-    return points;
-  },[range,isStudent,isFaculty,logs,reports,feedback,summary]);
-
   const pipeline=useMemo(()=>{
     if(isStudent){
       const stages=["APPLIED","SHORTLISTED","INTERVIEW","SELECTED","ACTIVE"];
@@ -369,10 +316,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const pendingReviews=isFaculty
     ? summary?.pending_weekly_reviews==null?"—":String(summary.pending_weekly_reviews)
     : feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="student_self"&&["DRAFT","RETURNED"].includes(status(row))).length);
-  const selfFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="student_self").length);
-  const facultyFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="faculty_mentor").length);
-  const industryFeedbackCount=feedback===null?"—":String(feedback.filter(row=>row.reviewer_type==="industry_mentor").length);
-  const griffinScore=results?.[0]?.total_score==null?"—":String(results[0].total_score);
   const pendingMentorships=summary?.pending_mentorships==null?"—":String(summary.pending_mentorships);
 
   const performance = studentPerformance;
@@ -415,7 +358,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           {title:"Review 3-way weekly feedback",detail:feedback===null?"Feedback data unavailable":feedback.length+" feedback record(s) available",to:"/internships/feedback",action:"Open Feedback"},
           {title:"Check pending mentor reviews",detail:pendingReviews+" pending review record(s)",to:isFaculty?"/faculty/progress":"/internships/feedback",action:"Review Queue"}
         ];
-  const facultyComparisonRows=useMemo(()=> (facultyInsights?.mentee_detailed_matrix??[]).slice().sort((a,b)=>(a.hours_pct??-1)-(b.hours_pct??-1)).map(item=>({...item,display_name:item.student_name.length>15?item.student_name.slice(0,14)+"…":item.student_name})),[facultyInsights]);
   return <main className="relative min-h-screen overflow-x-clip kairos-glass-canvas px-3 pb-10 pt-4 text-slate-900 sm:px-4 lg:px-5">
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(220,230,215,.35),transparent_38%),radial-gradient(ellipse_at_88%_12%,rgba(219,234,254,.42),transparent_42%)]"/>
     <div className="mx-auto max-w-[1560px] space-y-5">
@@ -552,13 +494,13 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           {[["OVERALL PERFORMANCE",comprehensive.overall_performance_score.toFixed(1)+"/100"],["STUDENT LEVEL",comprehensive.student_level?.label??"Level 1 • Foundation"],["EXPERIENCE SCORE",(comprehensive.experience_score??0).toFixed(1)+"/100"],["PROFILE & SKILLS",(Math.round((comprehensive.pillars.profile_score+comprehensive.pillars.skill_score)/2)).toFixed(0)+"/100"],["ACTIVE APPLICATIONS",String((comprehensive.all_applications??[]).filter(item=>!["Rejected","Offer"].includes(item.status)).length)]].map(([label,value])=><article key={label} className="liquid-glass-card rounded-2xl p-4"><p className="text-[9px] font-bold tracking-wider text-slate-500">{label}</p><p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{value}</p></article>)}
         </div>
         <div className="grid gap-4 xl:grid-cols-2"><IndividualPerformanceChart data={comprehensive} title="My performance vs cohort benchmark"/>
-          <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Level progression & experience</h3><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600" style={{width:(comprehensive.student_level?.progress_pct??0)+"%"}}/></div><p className="mt-2 text-xs text-slate-600">{comprehensive.student_level?.xp_points??0} XP · Next level threshold {comprehensive.student_level?.next_level_threshold??0}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.experience_breakdown??{}).filter(([key])=>key!=="naac_criteria").map(([key,value])=><div key={key} className="rounded-xl bg-white/35 p-3"><p className="text-slate-500">{key.replaceAll("_"," ")}</p><p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{String(value)}</p></div>)}</div><p className="mt-3 text-xs text-slate-600">Learner tier: <strong>{comprehensive.learner_tier??"standard"}</strong></p></article></div>
+          <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Level progression & experience</h3><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600" style={{width:(comprehensive.student_level?.progress_pct??0)+"%"}}/></div><p className="mt-2 text-xs text-slate-600">{comprehensive.student_level?.xp_points??0} XP · Next level threshold {comprehensive.student_level?.next_level_threshold??0}</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.experience_breakdown??{}).filter(([key])=>key!=="naac_criteria").map(([key,value])=><div key={key} className="rounded-xl bg-white/35 p-3"><p className="text-slate-500">{key.replace(/_/g," ")}</p><p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{String(value)}</p></div>)}</div><p className="mt-3 text-xs text-slate-600">Learner tier: <strong>{comprehensive.learner_tier??"standard"}</strong></p></article></div>
         <div className="grid gap-4 xl:grid-cols-2"><article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Complete profile</h3><div className="mt-3 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.complete_profile??{}).filter(([key,value])=>key!=="bio"&&key!=="skills"&&value!==null&&typeof value!=="object").map(([key,value])=><p key={key} className="rounded-lg bg-white/35 p-2"><span className="block text-[10px] capitalize text-slate-500">{key.replaceAll("_"," ")}</span><strong className="break-words text-slate-800">{typeof value==="boolean"?(value?"Verified":"Pending"):String(value)}</strong></p>)}</div><p className="mt-3 text-xs text-slate-600">Skills: {(comprehensive.complete_profile?.skills??[]).join(", ")||"No skills added yet"}</p></article>
           <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Kairos & external applications</h3><div className="mt-3 max-h-72 space-y-2 overflow-auto">{(comprehensive.all_applications??[]).map(app=><div key={app.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/35 p-3"><div><p className="text-xs font-semibold text-slate-900">{app.company}</p><p className="text-[11px] text-slate-600">{app.role} · {app.source==="external"?"External / Foreign":"Kairos"}</p><p className="text-[10px] text-slate-500">{app.country??app.applied_date??"Date not recorded"}</p></div><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-800">{app.status}</span></div>)}{(comprehensive.all_applications??[]).length===0&&<p className="text-xs text-slate-500">No applications recorded yet.</p>}</div></article></div>
       </section>}
       {isFaculty&&facultyComprehensive&&<section className="grid gap-4" aria-label="Assigned mentee performance">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">{[["ASSIGNED MENTEES",facultyComprehensive.collective_mentees_summary.total_mentees],["COLLECTIVE PERFORMANCE",facultyComprehensive.collective_mentees_summary.avg_performance.toFixed(1)+"/100"],["AVG EXPERIENCE SCORE",facultyComprehensive.collective_mentees_summary.avg_experience.toFixed(1)+"/100"],["TOTAL APPLICATIONS",facultyComprehensive.collective_mentees_graph.reduce((n,item)=>n+item.total_applications,0)],["INDUSTRY READY",facultyComprehensive.collective_mentees_summary.level_distribution.L3+facultyComprehensive.collective_mentees_summary.level_distribution.L4]].map(([label,value])=><article key={String(label)} className="liquid-glass-card rounded-2xl p-4"><p className="text-[9px] font-bold tracking-wider text-slate-500">{label}</p><p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{value}</p></article>)}</div>
-        <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Collective mentee performance</h3><div className="mt-4 h-72"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={facultyComprehensive.collective_mentees_graph} onClick={event=>{const row=event?.activePayload?.[0]?.payload as {student_id?:number}|undefined;if(row?.student_id)setSelectedMenteeId(row.student_id);}}><CartesianGrid strokeDasharray="3 3" stroke={chartGrid}/><XAxis dataKey="student_number" tick={{fill:chartInk,fontSize:10}}/><YAxis domain={[0,100]} tick={{fill:chartInk,fontSize:10}}/><Tooltip/><Bar dataKey="overall_performance" name="Overall" fill="#2563EB" radius={[5,5,0,0]}/><Line dataKey="internship_score" name="Internship quality" stroke="#0D9488" strokeWidth={2}/><Line dataKey="experience_score" name="Experience" stroke="#D97706" strokeWidth={2}/></ComposedChart></ResponsiveContainer></div><div className="mt-3 flex flex-wrap gap-2">{facultyComprehensive.collective_mentees_graph.map(item=><button key={item.student_id} type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className={"rounded-full border px-3 py-2 text-xs font-semibold "+(selectedMenteeId===item.student_id?"border-blue-500 bg-blue-50 text-blue-800":"border-white/60 bg-white/35 text-slate-700")}>{item.student_name}</button>)}</div></article>
+        <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Collective mentee performance</h3><div className="mt-4 h-72"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={facultyComprehensive.collective_mentees_graph} onClick={event=>{const row=event?.activeLabel?facultyComprehensive.collective_mentees_graph.find(item=>item.student_number===String(event.activeLabel)):undefined;if(row?.student_id)setSelectedMenteeId(row.student_id);}}><CartesianGrid strokeDasharray="3 3" stroke={chartGrid}/><XAxis dataKey="student_number" tick={{fill:chartInk,fontSize:10}}/><YAxis domain={[0,100]} tick={{fill:chartInk,fontSize:10}}/><Tooltip/><Bar dataKey="overall_performance" name="Overall" fill="#2563EB" radius={[5,5,0,0]}/><Line dataKey="internship_score" name="Internship quality" stroke="#0D9488" strokeWidth={2}/><Line dataKey="experience_score" name="Experience" stroke="#D97706" strokeWidth={2}/></ComposedChart></ResponsiveContainer></div><div className="mt-3 flex flex-wrap gap-2">{facultyComprehensive.collective_mentees_graph.map(item=><button key={item.student_id} type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className={"rounded-full border px-3 py-2 text-xs font-semibold "+(selectedMenteeId===item.student_id?"border-blue-500 bg-blue-50 text-blue-800":"border-white/60 bg-white/35 text-slate-700")}>{item.student_name}</button>)}</div></article>
       </section>}
       {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
         <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
