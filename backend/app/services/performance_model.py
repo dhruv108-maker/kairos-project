@@ -416,14 +416,14 @@ class StudentPerformanceModel:
         placements = evidence["placements"]
         participations = evidence["participations"]
         target_hours = sum(
-            max(0.0, (item.ends_on - item.starts_on).days * 8.0)
+            float(getattr(item, "target_hours", 0) or 0)
             for item in participations
         )
         logged_hours = sum(float(item.hours_worked or 0) for item in log_rows if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"})
         hours_score = _clamp(logged_hours / target_hours * 100.0) if target_hours > 0 else 0.0
 
         submitted_logs = [item for item in log_rows if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"}]
-        approved_logs = [item for item in log_rows if item.status.upper() in {"REVIEWED", "INDUSTRY_REVIEWED"}]
+        approved_logs = [item for item in log_rows if item.status.upper() == "INDUSTRY_REVIEWED"]
         approval_score = 100.0 * len(approved_logs) / len(submitted_logs) if submitted_logs else 0.0
         griffin = evidence["griffin"]
         latest_griffin = float(griffin[0][0].alignment_score) if griffin else 0.0
@@ -477,6 +477,8 @@ class StudentPerformanceModel:
             "academic_cgpa_available": profile.cgpa is not None,
             "attendance_available": bool(attendance_rating),
             "target_hours_available": target_hours > 0,
+            "zero_backlog_available": False,
+            "internship_hours_target_source": "InternshipParticipation.target_hours" if target_hours > 0 else None,
             "work_logs_available": len(log_rows),
             "approved_logs_available": len(submitted_logs),
             "griffin_available": bool(griffin),
