@@ -25,6 +25,7 @@ export function applyWorkspaceAppearance(appearance) {
   root.dataset.kairosAccent = appearance.accent_color;
   root.dataset.kairosGlassFrost = appearance.glass_frost;
   root.dataset.kairosReduceMotion = String(Boolean(appearance.reduce_motion));
+  root.dataset.glassPerf = appearance.glass_performance === "lite" ? "lite" : "standard";
   root.style.fontSize = ({ compact: "14px", default: "16px", comfortable: "17.5px", large: "19px" })[appearance.font_size] || "16px";
   root.style.zoom = String(Math.min(120, Math.max(85, Number(appearance.ui_zoom) || 100)) / 100);
   root.style.setProperty("--kairos-ui-zoom", String(Math.min(120, Math.max(85, Number(appearance.ui_zoom) || 100)) / 100));
@@ -36,11 +37,12 @@ export function applyWorkspaceAppearance(appearance) {
   root.style.setProperty("--primary-foreground", "#FFFFFF");
   root.style.setProperty("--ring", accent[0]);
   root.style.setProperty("--sidebar-primary", accent[0]);
-  root.style.setProperty("--kairos-glass-opacity", appearance.glass_frost === "airy-clear" ? ".32" : appearance.glass_frost === "high-contrast" ? ".88" : ".56");
-  root.style.setProperty("--kairos-glass-blur", appearance.glass_frost === "airy-clear" ? "18px" : appearance.glass_frost === "high-contrast" ? "40px" : "30px");
+  root.style.setProperty("--kairos-glass-opacity", appearance.glass_frost === "airy-clear" ? ".32" : ".56");
+  root.style.setProperty("--kairos-glass-blur", "14px");
   root.classList.toggle("dark", isDark);
   root.classList.toggle("light", !isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
+  root.style.setProperty("--kairos-glass-performance", appearance.glass_performance === "lite" ? "lite" : "standard");
   root.style.setProperty("--kairos-dark-wallpaper-image", darkWallpaper);
   root.style.setProperty("--text-primary", isDark ? "#FFFFFF" : "#0F172A");
   root.style.setProperty("--text-secondary", isDark ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.78)");
