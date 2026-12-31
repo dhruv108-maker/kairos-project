@@ -461,6 +461,8 @@ html[data-theme="dark"] .liquid-glass-icon-chip {
 :root {
   --kairos-glass-inner-light: rgba(255,255,255,.28);
   --kairos-glass-popover-blur: blur(18px) saturate(145%);
+  --kairos-glass-card-filter: blur(14px) saturate(135%);
+  --kairos-glass-card-filter: blur(14px) saturate(135%);
   --kairos-glass-inner-border-light: rgba(255,255,255,.50);
 }
 html[data-theme="dark"] {
@@ -472,8 +474,8 @@ html[data-theme="dark"] {
 .liquid-glass-sidebar,
 .kairos-glass-primary,
 .kairos-modal-glass {
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: var(--kairos-glass-card-filter);
+  backdrop-filter: var(--kairos-glass-card-filter);
 }
 .liquid-glass-tooltip,
 .kairos-floating-popover,
