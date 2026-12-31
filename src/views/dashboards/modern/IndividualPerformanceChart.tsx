@@ -51,7 +51,7 @@ export type IndividualPerformanceData = {
     approved_logs: number;
     total_submitted_logs: number;
   };
-  data_coverage: Record<string, unknown>;
+  data_coverage: Record<string, unknown> & { has_performance_evidence?: boolean; partial_score_basis?: string[]; };
 };
 
 type Props = {
@@ -91,11 +91,11 @@ export default function IndividualPerformanceChart({
   });
   const points = useMemo(() => data?.weekly_performance_timeline ?? [], [data]);
   const rows = [
-    ["Skills", data?.pillars.skill_score ?? 0, data?.cohort_avg_pillars.skill_score ?? 0],
-    ["Profile & Academics", data?.pillars.profile_score ?? 0, data?.cohort_avg_pillars.profile_score ?? 0],
-    ["Internship Execution", data?.pillars.internship_score ?? 0, data?.cohort_avg_pillars.internship_score ?? 0],
-    ["Experience & Portfolio", data?.pillars.experience_score ?? 0, data?.cohort_avg_pillars.experience_score ?? 0],
-  ] as const;
+    { pillar: "Skills & Match", score: data?.pillars.skill_score ?? 0, cohort: data?.cohort_avg_pillars.skill_score ?? 0 },
+    { pillar: "Profile & Academics", score: data?.pillars.profile_score ?? 0, cohort: data?.cohort_avg_pillars.profile_score ?? 0 },
+    { pillar: "Internship & Logs", score: data?.pillars.internship_score ?? 0, cohort: data?.cohort_avg_pillars.internship_score ?? 0 },
+    { pillar: "Experience & Portfolio", score: data?.pillars.experience_score ?? 0, cohort: data?.cohort_avg_pillars.experience_score ?? 0 },
+  ];
 
   return (
     <section className="liquid-glass-card min-w-0 rounded-2xl p-4 shadow-[0_12px_36px_rgba(15,23,42,.06)] backdrop-blur-[14px] sm:p-5" aria-label={title}>
@@ -131,7 +131,7 @@ export default function IndividualPerformanceChart({
                 <XAxis dataKey="week" tick={{ fontSize: 9, fill: "#64748B" }} tickFormatter={value => String(value).slice(5)} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#64748B" }} />
                 <Tooltip content={<GlassTooltip />} />
-                <ReferenceLine y={data.overall_performance_score} stroke="#059669" strokeDasharray="3 5" />
+          
                 <Line type="monotone" dataKey="overall_index" name="Overall index" stroke="#059669" strokeWidth={3} dot={false} connectNulls />
                 <Line type="monotone" dataKey="cohort_avg_index" name="Institute average" stroke="#64748B" strokeWidth={2} strokeDasharray="6 5" dot={false} connectNulls />
                 {visible.skill && <Line type="monotone" dataKey="skill_idx" name="Skills" stroke="#2563EB" strokeWidth={1.8} dot={false} connectNulls />}
@@ -146,18 +146,18 @@ export default function IndividualPerformanceChart({
                 <h3 className="text-xs font-semibold text-slate-900">Four-pillar benchmark comparison</h3>
                 <span className="text-[10px] tabular-nums text-slate-500">Student score vs institution average</span>
               </div>
-              {rows.map(([label, score, average]) => (
-                <div key={label}>
-                  <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
-                    <span className="font-medium text-slate-700">{label}</span>
-                    <span className="tabular-nums text-slate-600">{score.toFixed(1)} / {average.toFixed(1)}</span>
-                  </div>
-                  <div className="relative h-2 overflow-visible rounded-full bg-slate-200/80">
-                    <div className="h-full rounded-full bg-slate-800/80" style={{ width: score + "%" }} />
-                    <span className="absolute -top-1 h-4 border-l-2 border-dashed border-amber-600" style={{ left: average + "%" }} />
-                  </div>
-                </div>
-              ))}
+              <div className="h-[230px] min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart layout="vertical" data={rows} margin={{top:4,right:20,left:12,bottom:4}} barCategoryGap={18}>
+                    <CartesianGrid stroke="rgba(100,116,139,.17)" horizontal={false}/>
+                    <XAxis type="number" domain={[0,100]} tick={{fontSize:9,fill:"#64748B"}}/>
+                    <YAxis type="category" dataKey="pillar" width={132} tick={{fontSize:9,fill:"#64748B"}}/>
+                    <Tooltip content={<GlassTooltip/>}/>
+                    <Bar dataKey="score" name="Your score" fill="#2563EB" radius={[0,8,8,0]} maxBarSize={20}/>
+                    <Bar dataKey="cohort" name="Cohort average" fill="#CBD5E1" radius={[0,8,8,0]} maxBarSize={20}/>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
             {!compact && (
               <div className="rounded-xl border border-amber-200/70 bg-amber-50/65 p-3 sm:col-span-2">
