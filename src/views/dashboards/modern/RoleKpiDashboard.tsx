@@ -122,8 +122,6 @@ const SAMPLE_PIPELINE = [
   {stage:"Selected",count:5},{stage:"Active",count:4}
 ];
 const status = (row: Row) => (row.status || "").toUpperCase();
-const count = (rows: Row[] | null, states: string[]) =>
-  rows === null ? "—" : String(rows.filter(row => states.includes(status(row))).length);
 const parseTime = (value?: string | null) => value ? new Date(value).getTime() : NaN;
 const localDateKey = (date:Date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
