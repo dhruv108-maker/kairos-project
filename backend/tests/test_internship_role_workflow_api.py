@@ -153,6 +153,107 @@ async def persisted_role_workflow():
 
 
 @pytest.mark.asyncio
+async def test_weekly_feedback_uses_active_assignments_and_isolates_three_reviewer_roles(persisted_role_workflow):
+    from datetime import date, timedelta
+    from app.models import InternshipParticipation, IndustryMentorAssignment, FacultyStudentMentorship, InternshipWeeklyFeedback
+    from app.api.internship_feedback import WeeklyFeedbackInput
+    from sqlalchemy import select
+
+    ctx = persisted_role_workflow
+    factory = ctx["session_factory"]
+    today = date.today()
+    week_start = today - timedelta(days=today.weekday())
+    async with factory() as session:
+        # New participation identity points at StudentProfile 101/102; faculty
+        # mentorship continues to point at the canonical legacy students 501/502.
+        participation1 = InternshipParticipation(
+            institution_id="institution", application_id="application1", placement_id="placement1",
+            student_id=101, provider_id="provider1", title="Placement One",
+            starts_on=week_start - timedelta(days=7), ends_on=week_start + timedelta(days=35),
+            status="active",
+        )
+        participation2 = InternshipParticipation(
+            institution_id="institution", application_id="application2", placement_id="placement2",
+            student_id=102, provider_id="provider2", title="Placement Two",
+            starts_on=week_start - timedelta(days=7), ends_on=week_start + timedelta(days=35),
+            status="active",
+        )
+        session.add_all([participation1, participation2])
+        await session.flush()
+        session.add_all([
+            FacultyStudentMentorship(
+                institution_id="institution", faculty_id=11, student_id=501,
+                is_primary=True, is_active=True, status="active",
+            ),
+            FacultyStudentMentorship(
+                institution_id="institution", faculty_id=22, student_id=502,
+                is_primary=True, is_active=True, status="active",
+            ),
+            IndustryMentorAssignment(
+                institution_id="institution", participation_id=participation1.id,
+                mentor_account_id="mentor1", is_active=True,
+            ),
+            IndustryMentorAssignment(
+                institution_id="institution", participation_id=participation2.id,
+                mentor_account_id="mentor2", is_active=True,
+            ),
+        ])
+        await session.commit()
+        participation_id = participation1.id
+        other_participation_id = participation2.id
+
+    client = ctx["client"]
+    async def save(account_key: str, participation: int, expected_reviewer: str, text_value: str):
+        ctx["account"]["value"] = ctx["accounts"][account_key]
+        response = await client.put(
+            f"/api/v1/internship-feedback/participations/{participation}/weeks/{week_start.isoformat()}",
+            json={"overall_rating": 4.5, "feedback_text": text_value},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["reviewer_type"] == expected_reviewer
+        return response.json()
+
+    student = await save("student1", participation_id, "student_self", "Student self reflection")
+    faculty = await save("faculty1", participation_id, "faculty_mentor", "Faculty weekly feedback")
+    industry = await save("mentor1", participation_id, "industry_mentor", "Industry weekly feedback")
+    assert len({student["id"], faculty["id"], industry["id"]}) == 3
+    assert {student["reviewer_type"], faculty["reviewer_type"], industry["reviewer_type"]} == {
+        "student_self", "faculty_mentor", "industry_mentor"
+    }
+
+    # Each owner can update only their own draft, without replacing the other roles.
+    student_updated = await save("student1", participation_id, "student_self", "Updated student reflection")
+    assert student_updated["id"] == student["id"]
+
+    # A faculty token cannot submit as industry mentor; reviewer role is derived server-side.
+    ctx["account"]["value"] = ctx["accounts"]["faculty1"]
+    spoof = await client.put(
+        f"/api/v1/internship-feedback/participations/{participation_id}/weeks/{week_start.isoformat()}",
+        json={"reviewer_type": "industry_mentor", "feedback_text": "spoof"},
+    )
+    assert spoof.status_code == 422
+
+    # Another student's/faculty's/industry mentor's participation cannot be accessed.
+    for account_key in ("student2", "faculty2", "mentor2"):
+        ctx["account"]["value"] = ctx["accounts"][account_key]
+        denied = await client.put(
+            f"/api/v1/internship-feedback/participations/{participation_id}/weeks/{week_start.isoformat()}",
+            json={"feedback_text": "cross-tenant or unassigned"},
+        )
+        assert denied.status_code == 403
+
+    # All three weekly roles are independently submittable and audited.
+    async with factory() as session:
+        rows = list((await session.scalars(select(InternshipWeeklyFeedback).where(
+            InternshipWeeklyFeedback.participation_id == participation_id,
+            InternshipWeeklyFeedback.week_start == week_start,
+        ))).all())
+        assert {(row.reviewer_type, row.reviewer_account_id) for row in rows} == {
+            ("student_self", "student1"), ("faculty_mentor", "faculty1"), ("industry_mentor", "mentor1")
+        }
+
+
+@pytest.mark.asyncio
 async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(persisted_role_workflow, monkeypatch):
     ctx = persisted_role_workflow
     client = ctx["client"]
