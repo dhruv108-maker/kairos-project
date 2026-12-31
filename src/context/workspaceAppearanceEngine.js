@@ -37,7 +37,11 @@ export function applyWorkspaceAppearance(appearance) {
   root.classList.toggle("light", !isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
   root.style.setProperty("--kairos-glass-performance", litePerformance ? "lite" : "standard");
-  root.style.removeProperty("--kairos-dark-wallpaper-image");
+  if (typeof root.style.removeProperty === "function") {
+    root.style.removeProperty("--kairos-dark-wallpaper-image");
+  } else {
+    root.style.setProperty("--kairos-dark-wallpaper-image", "none");
+  }
   root.style.setProperty("--text-primary", isDark ? "#FFFFFF" : "#0F172A");
   root.style.setProperty("--text-secondary", isDark ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.78)");
   root.style.setProperty("--text-muted", isDark ? "rgba(255,255,255,0.56)" : "rgba(15,23,42,0.56)");
