@@ -23,11 +23,35 @@ async def faculty(db,a,t):
  guard(t); p=await db.scalar(select(FacultyProfile).join(InstitutionMembership,InstitutionMembership.account_id==FacultyProfile.account_id).where(FacultyProfile.account_id==a.id,InstitutionMembership.institution_id==t.institution_id,InstitutionMembership.role.in_({"FACULTY","FACULTY_MENTOR"}),InstitutionMembership.status=="ACTIVE"))
  if p is None: raise HTTPException(403,"Active faculty membership required")
  return p
-async def mentee(db,fid,sid,tid):
- ok=await db.scalar(select(FacultyStudentMentorship.id).where(FacultyStudentMentorship.institution_id==tid,FacultyStudentMentorship.faculty_id==fid,FacultyStudentMentorship.student_id==sid,FacultyStudentMentorship.is_active.is_(True)))
- if not ok: raise HTTPException(404,"Active assigned mentee not found")
- row=(await db.execute(select(Student,StudentProfile,Account).join(StudentProfile,StudentProfile.student_id==Student.id).join(Account,Account.id==Student.account_id).join(Department,Department.id==StudentProfile.department_id).join(School,School.id==Department.school_id).where(Student.id==sid,School.institution_id==tid))).first()
- if not row: raise HTTPException(404,"Mentee not found")
+async def mentee(db, fid: int, sid: int, tid: str):
+ """Resolve a mentee through the faculty active primary assignment in this tenant."""
+ assignment_id = await db.scalar(
+  select(FacultyStudentMentorship.id).where(
+   FacultyStudentMentorship.institution_id == tid,
+   FacultyStudentMentorship.faculty_id == fid,
+   FacultyStudentMentorship.student_id == sid,
+   FacultyStudentMentorship.is_active.is_(True),
+   FacultyStudentMentorship.is_primary.is_(True),
+  ).limit(1)
+ )
+ if assignment_id is None: raise HTTPException(status_code=404, detail="Active assigned mentee not found")
+ row = (await db.execute(
+  select(Student, StudentProfile, Account)
+  .join(StudentProfile, StudentProfile.student_id == Student.id)
+  .join(Account, Account.id == Student.account_id)
+  .join(Department, Department.id == StudentProfile.department_id)
+  .join(School, School.id == Department.school_id)
+  .join(FacultyStudentMentorship, FacultyStudentMentorship.student_id == Student.id)
+  .where(
+   Student.id == sid,
+   School.institution_id == tid,
+   FacultyStudentMentorship.institution_id == tid,
+   FacultyStudentMentorship.faculty_id == fid,
+   FacultyStudentMentorship.is_active.is_(True),
+   FacultyStudentMentorship.is_primary.is_(True),
+  )
+ )).first()
+ if row is None: raise HTTPException(status_code=404, detail="Mentee not found in this institution")
  return row
 async def summary(db,s,p,a,tid):
  ps=(await db.scalars(select(InternshipParticipation).where(InternshipParticipation.institution_id==tid,InternshipParticipation.student_id==p.id,InternshipParticipation.status=="active"))).all()
