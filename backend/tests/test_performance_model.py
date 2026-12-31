@@ -161,7 +161,7 @@ async def test_faculty_cannot_read_unassigned_student_performance(performance_en
     )
     with pytest.raises(HTTPException) as error:
         await student_performance_detail(
-            8202,
+            8102,
             account=await db.get(Account, "p-faculty"),
             db=db,
             tenant=context,
@@ -177,7 +177,7 @@ async def test_cross_tenant_student_profile_is_not_found(performance_env):
     )
     with pytest.raises(HTTPException) as error:
         await student_performance_detail(
-            8203,
+            8103,
             account=await db.get(Account, "p-admin"),
             db=db,
             tenant=context,
@@ -203,7 +203,8 @@ async def test_student_endpoint_requires_student_tenant_role(performance_env):
     result = await student_performance_me(
         account=await db.get(Account, "p-student-a"), db=db, tenant=context
     )
-    assert result["student_id"] == 8201
+    assert result["student_id"] == 8101
+    assert result["student_profile_id"] == 8201
     assert "collective_benchmark" in result
 
 
