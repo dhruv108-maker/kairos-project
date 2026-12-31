@@ -588,3 +588,14 @@ body { font-size: 16px; }
   display: block !important;
   visibility: visible !important;
 }
+
+
+/* Sidebar navigation is text-only; keep the logout and notification glyphs visible. */
+#root .kairos-keep-icon svg {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#root .kairos-keep-icon {
+  color: #0f172a !important;
+}
