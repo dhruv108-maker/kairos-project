@@ -5,7 +5,7 @@ import {
   ChevronDown, FileCheck2, GraduationCap, RefreshCw,
   ShieldCheck
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useWorkspaceAppearance } from "@/context/WorkspaceAppearanceContext";
