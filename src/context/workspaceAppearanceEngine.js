@@ -11,6 +11,13 @@ export function applyWorkspaceAppearance(appearance) {
   const isDark = appearance.theme === "dark" ||
     (appearance.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const accent = accents[appearance.accent_color] || accents.emerald;
+  const darkWallpapers = {
+    "misty-pine-ridge": 'url("https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=85")',
+    "nocturnal-alpine-lake": 'url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85")',
+    "twilight-valley": 'url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85")',
+  };
+  const darkWallpaper = darkWallpapers[appearance.wallpaper] ||
+    'url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=85")';
   root.dataset.theme = isDark ? "dark" : "light";
   root.dataset.kairosThemeMode = appearance.theme;
   root.dataset.kairosWallpaper = appearance.wallpaper;
@@ -34,4 +41,11 @@ export function applyWorkspaceAppearance(appearance) {
   root.classList.toggle("dark", isDark);
   root.classList.toggle("light", !isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
+  root.style.setProperty("--kairos-dark-wallpaper-image", darkWallpaper);
+  root.style.setProperty("--text-primary", isDark ? "#FFFFFF" : "#0F172A");
+  root.style.setProperty("--text-secondary", isDark ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.78)");
+  root.style.setProperty("--text-muted", isDark ? "rgba(255,255,255,0.56)" : "rgba(15,23,42,0.56)");
+  root.style.setProperty("--glass-card-bg", isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.62)");
+  root.style.setProperty("--glass-highlight-bg", isDark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.9)");
+
 }
