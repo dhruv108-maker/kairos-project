@@ -29,7 +29,7 @@ from app.models.internship import (
     InternshipApplication, InternshipOpportunity, InternshipParticipation, InternshipPlacement,
     InternshipWeeklyFeedback, InternshipWorkLog,
 )
-from app.models.naac import NaacStudentRecord
+from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
 from app.models.portfolio import StudentPortfolioEntry, StudentResume
 from app.models.storage import StorageFile
 
@@ -173,7 +173,7 @@ class StudentPerformanceModel:
             return {}
         evidence = {student_id: {
             "logs": [], "participations": [], "placements": [], "applications": [],
-            "feedback": [], "griffin": [], "portfolio": [], "naac": [],
+            "feedback": [], "griffin": [], "portfolio": [], "naac": [], "semester_performance": [],
             "resumes": [], "identity_verified": False, "external_applications": [], "tracker_applications": [],
         } for student_id in profile_ids}
 
@@ -263,6 +263,20 @@ class StudentPerformanceModel:
         )
         for item, in portfolio_rows:
             evidence[item.student_profile_id]["portfolio"].append(item)
+
+        semester_rows = await rows(
+            select(StudentSemesterPerformance).where(
+                StudentSemesterPerformance.institution_id == self.institution_id,
+                StudentSemesterPerformance.student_id.in_(canonical_ids),
+            ).order_by(
+                StudentSemesterPerformance.student_id.asc(),
+                StudentSemesterPerformance.semester_number.asc(),
+            )
+        )
+        for item, in semester_rows:
+            owner = profile_for_canonical.get(item.student_id)
+            if owner is not None:
+                evidence[owner]["semester_performance"].append(item)
 
         verified_naac_rows = await rows(
             select(NaacStudentRecord).where(
@@ -419,12 +433,30 @@ class StudentPerformanceModel:
         ))
         profile_evidence = profile_evidence_count / 5.0 * 100.0
         completeness_score = 0.5 * completeness + 0.5 * profile_evidence
-        cgpa_score = _clamp(float(profile.cgpa or 0) * 10.0)
+        semester_history = evidence["semester_performance"]
+        valid_semesters = [
+            item for item in semester_history
+            if item.sgpa is not None and 0 <= float(item.sgpa) <= 10
+        ]
+        semester_sgpa = mean(float(item.sgpa) for item in valid_semesters) if valid_semesters else None
+        semester_attendance = mean(
+            float(item.attendance_pct) for item in semester_history
+            if item.attendance_pct is not None
+        ) if any(item.attendance_pct is not None for item in semester_history) else None
+        backlog_count = sum(int(item.backlog_count or 0) for item in semester_history)
+        cgpa_value = float(profile.cgpa) if profile.cgpa is not None else semester_sgpa
+        cgpa_score = _clamp((cgpa_value or 0) * 10.0)
         attendance_rating = attendance.get(row["id"])
-        attendance_score = _normalise_feedback(attendance_rating[0]) if attendance_rating else 0.0
-        academic_evidence_available = profile.cgpa is not None or attendance_rating is not None
+        attendance_score = (
+            _normalise_feedback(attendance_rating[0]) if attendance_rating
+            else _clamp(float(semester_attendance or 0))
+        )
+        academic_evidence_available = (
+            profile.cgpa is not None or bool(semester_history) or attendance_rating is not None
+        )
+        backlog_penalty = min(20.0, backlog_count * 2.5)
         academic_score = _score(
-            0.85 * cgpa_score + 0.15 * attendance_score
+            max(0.0, 0.75 * cgpa_score + 0.25 * attendance_score - backlog_penalty)
         ) if academic_evidence_available else 0.0
         profile_source_available = bool(
             profile.profile_completeness_pct is not None
@@ -543,7 +575,7 @@ class StudentPerformanceModel:
             "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
             "resume_sha256_count": len(evidence["resumes"]),
-            "academic_cgpa_available": profile.cgpa is not None,
+            "academic_cgpa_available": profile.cgpa is not None or bool(semester_history),\n            "semester_history_count": len(semester_history),
             "attendance_available": bool(attendance_rating),
             "target_hours_available": target_hours > 0,
             "zero_backlog_available": False,
@@ -578,7 +610,7 @@ class StudentPerformanceModel:
                 "applied_skill_count": applied_count,
                 "declared_skill_count": declared_count,
                 "profile_completeness_pct": completeness,
-                "cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
+                "cgpa": float(profile.cgpa) if profile.cgpa is not None else (round(semester_sgpa, 2) if semester_sgpa is not None else None),\n                "semester_performance_history": [\n                    {"semester": int(item.semester_number), "sgpa": round(float(item.sgpa), 2) if item.sgpa is not None else None, "credits_earned": float(item.credits_earned or 0), "attendance_pct": float(item.attendance_pct) if item.attendance_pct is not None else None, "backlog_count": int(item.backlog_count or 0)}\n                    for item in semester_history\n                ],
                 "logged_hours": round(logged_hours, 1),
                 "hours_completed": round(logged_hours, 1),
                 "total_logged_hours": round(logged_hours, 1),
