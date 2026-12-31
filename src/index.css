@@ -430,9 +430,9 @@ body { font-size: 15px; }
 }
 
 
-/* Keep the photographic landscape visible beneath the dashboard glass. */
+/* Slightly soften the wallpaper without changing its overall look. */
 .kairos-landscape-image {
-  opacity: .92 !important;
+  opacity: .87 !important;
   filter: blur(7px) saturate(1.2) brightness(.88) !important;
 }
 .kairos-landscape-scrim {
@@ -569,3 +569,15 @@ html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,25
 }
 #root button svg,
 #root [role="button"] svg { display: none !important; }
+
+
+/* Readability floor: keep dense UI labels comfortably legible. */
+body { font-size: 16px; }
+#root .text-xs { font-size: 14px !important; line-height: 1.55; }
+#root .text-sm { font-size: 15px !important; line-height: 1.6; }
+#root :where(p, li, label, small, dt, dd) {
+  font-size: max(14px, 1em) !important;
+}
+[data-slot="card-description"] { font-size: 15px !important; }
+[data-slot="alert"] { font-size: 15px !important; }
+[data-slot="badge"] { font-size: 13px !important; }
