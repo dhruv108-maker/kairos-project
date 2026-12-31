@@ -17,6 +17,7 @@ import StudentProfilePopupModal from "@/views/faculty/StudentProfilePopupModal";
 import { facultyDemoData, studentDemoData } from "@/data/dashboardDemoData";
 import IndividualPerformanceChart, { type IndividualPerformanceData } from "@/views/dashboards/modern/IndividualPerformanceChart";
 import CollectivePerformanceSection, { type CollectivePerformanceData } from "@/views/dashboards/modern/CollectivePerformanceSection";
+import { formatPerformanceHours } from "@/views/dashboards/modern/performanceDisplay";
 
 type Role = "student" | "faculty" | "admin";
 type JobRecommendation = {opportunity_id:string;title:string;company_name:string;location:string;workplace_mode:string;stipend_display:string;deadline_date:string|null;match_percentage:number;exact_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;semantic_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;missing_skills:string[];match_reason_summary:string};
@@ -83,6 +84,9 @@ type Metric = { label: string; value: string; note: string; icon: typeof Activit
 type PerformanceResponse = IndividualPerformanceData & {
   collective?: CollectivePerformanceData;
   collective_benchmark?: CollectivePerformanceData["collective_weekly_trend"];
+  report_versions?: Array<{version:number;label:string;date:string|null;score:number}>;
+  weekly_logs?: Array<{week:string;hours:number}>;
+  hours_completed?: number;
 };
 
 type Period = "30 days" | "6 months" | "12 months";
@@ -383,23 +387,11 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {label:"EXPERIENCE & PORTFOLIO (20%)",value:isStudent?(performance?.pillars.experience_score.toFixed(1)??"—"):(cohort?.avg_experience_score.toFixed(1)??"—"),note:isStudent&&performance?`${performance.metrics.verified_portfolio_items} projects/certs · ${performance.metrics.verified_naac_records} NAAC proofs · ${performance.metrics.progressed_applications} applications`:`Verified progression · ${signedDelta(monthDelta("avg_experience"))}`,icon:FileCheck2,href:isStudent?"/student/profile":"/institution/dashboard"}
   ];
 
-  const [previewTrend,setPreviewTrend]=useState(false);
   const [clock,setClock]=useState(()=>new Date());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(new Date()),60000);return()=>window.clearInterval(timer);},[]);
   const greeting=clock.getHours()<12?"Good morning":clock.getHours()<17?"Good afternoon":"Good evening";
   const greetingMark=clock.getHours()<12?" ☀":"";
-  const [previewPipeline,setPreviewPipeline]=useState(false);
-  const hasTrend=trend.some(point=>point.primary>0||point.secondary>0);
-  const hasPipeline=pipeline.some(point=>point.count>0);
-  const useTrendSample=previewTrend&&!hasTrend;
-  const usePipelineSample=previewPipeline&&!hasPipeline;
-  const filteredPipeline=stageFilter?pipeline.filter(item=>item.stage===stageFilter):pipeline;
-  const queue:QueueItem[]=isStudent?[
-    {title:"Log today's internship work",detail:"Keep your participation log current",to:"/internships/during",action:"Log Today's Work"},
-    {title:"Submit your weekly review",detail:"Complete your student self-review",to:"/internships/feedback",action:"Submit Week Review"},
-    {title:"Inspect latest Griffin report",detail:griffinScore==="—"?"No published score yet":"Latest published score: "+griffinScore,to:"/griffin/core",action:"Inspect SHA-256 Report"},
-    {title:"External & Foreign Applications",detail:externalAppCount===null?"Application data unavailable":externalAppCount+" tracked application(s) · "+externalDueReminders.length+" due reminder(s)",to:"/student/external-applications",action:"Manage Applications"}
-  ]:isFaculty?[
+  const queue:QueueItem[]=isFaculty?[
     {title:"Review assigned mentees",detail:(mentees?.length??0)+" mentee records",to:"/faculty/progress",action:"Review Mentees"},
     {title:"Submit outstanding weekly feedback",detail:pendingReviews+" pending review record(s)",to:"/internships/feedback",action:"Submit Reviews"},
     {title:"Open report evaluation queue",detail:(reports?.length??0)+" report record(s)",to:"/faculty/progress",action:"Review Reports"}
@@ -407,14 +399,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {title:"Confirm pending internship placements",detail:pendingMentorships+" placements waiting for a faculty supervisor",to:"/institution/operations",action:"Assign Primary Mentor"},
     {title:"Review institution reports",detail:reports===null?"Report data unavailable":reports.length+" available report record(s)",to:"/institution/operations",action:"Review Reports"},
     {title:"Inspect institution audit trail",detail:"View administrative event history",to:"/institution/operations",action:"Open Audit Trail"}
-  ];
-  const activeQueue=tab==="Action Required"?queue:tab==="Recent Reports & Griffin"?[
-    {title:"Reports in scope",detail:reports===null?"Report data unavailable":reports.length+" report record(s)",to:isStudent?"/griffin/core":isFaculty?"/faculty/progress":"/institution/dashboard",action:"Open Reports"},
-    {title:"Published Griffin score",detail:griffinScore==="—"?"No published score available":griffinScore+" points",to:isStudent?"/griffin/core":"/faculty/progress",action:"Inspect Report"}
-  ]:[
-    {title:"Student self feedback",detail:feedback===null?"Feedback data unavailable":selfFeedbackCount+" weekly self-review records",to:isStudent?"/internships/feedback":"/faculty/progress",action:"Open Self Reviews"},
-    {title:"Faculty mentor feedback",detail:feedback===null?"Feedback data unavailable":facultyFeedbackCount+" weekly faculty reviews",to:isStudent?"/internships/feedback":"/internships/feedback",action:"Open Faculty Reviews"},
-    {title:"Industry mentor feedback",detail:feedback===null?"Feedback data unavailable":industryFeedbackCount+" weekly industry reviews",to:"/internships/feedback",action:"Open Industry Reviews"}
   ];
   const facultyComparisonRows=useMemo(()=> (facultyInsights?.mentee_detailed_matrix??[]).slice().sort((a,b)=>(a.hours_pct??-1)-(b.hours_pct??-1)).map(item=>({...item,display_name:item.student_name.length>15?item.student_name.slice(0,14)+"…":item.student_name})),[facultyInsights]);
   return <main className="relative min-h-screen overflow-x-clip kairos-glass-canvas px-3 pb-10 pt-4 text-slate-900 sm:px-4 lg:px-5">
@@ -425,212 +409,128 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         <div className="flex items-center gap-2">{DEMO_MODE&&<span className="rounded-full border border-amber-300 bg-amber-100/80 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-900">Demo data · local only</span>}<div className="relative"><button type="button" aria-expanded={personalize} onClick={()=>setPersonalize(value=>!value)} className="inline-flex h-9 items-center gap-2 liquid-glass-highlight rounded-xl px-3 text-xs font-semibold text-slate-800">Personalize view <ChevronDown className="size-3.5"/></button>{personalize&&<div className="absolute right-0 z-30 mt-2 w-64 liquid-glass-highlight rounded-xl p-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visible cards & widgets</p>{(["kpis","trends","pipeline","queue"] as const).map(key=><label key={key} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-slate-50"><input type="checkbox" checked={visible[key]} onChange={()=>toggle(key)} className="accent-slate-900"/><span className="capitalize">{key==="kpis"?"Five KPI cards":key==="trends"?"Activity trends":key==="pipeline"?"Pipeline chart":"Action queue"}</span></label>)}{kpis.map(metric=><label key={metric.label} className="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600"><input type="checkbox" checked={kpiVisibility[metric.label]!==false} onChange={event=>setKpiVisibility(current=>{const next={...current,[metric.label]:event.target.checked};try{localStorage.setItem("kairos.dashboard.kpis.v1",JSON.stringify(next));}catch{/* storage may be blocked */}return next;})}/><span>{metric.label}</span></label>)}</div>}</div><button type="button" onClick={()=>void load()} disabled={refreshing} aria-label="Refresh dashboard" className="flex size-9 items-center justify-center liquid-glass-highlight rounded-xl text-slate-800"><RefreshCw className={"size-4 "+(refreshing?"animate-spin":"")}/></button></div>
       </header>
       {error&&<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{error}<button type="button" onClick={()=>void load()} className="font-semibold underline">Retry</button></div>}
-      {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric} />)}</section>}
+      {visible.kpis&&<section aria-label="Key performance indicators" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">{kpis.filter(metric=>kpiVisibility[metric.label]!==false).map(metric=><KpiCard key={metric.label} metric={metric}/>)}</section>}
 
-      {visible.kpis&&isStudent&&performance&&<IndividualPerformanceChart data={performance} />}
-      {visible.kpis&&collectivePerformance&&(
-        <div className="space-y-2">
-          {isStudent&&<button type="button" aria-expanded={showCollective} onClick={()=>setShowCollective(value=>!value)} className="rounded-xl border border-white/60 bg-white/35 px-4 py-2 text-xs font-semibold text-slate-800">{showCollective?"Hide":"Where You Stand vs. All Students"} <span className="ml-1">{showCollective?"−":"+"}</span></button>}
-          {(!isStudent||showCollective)&&<CollectivePerformanceSection data={collectivePerformance} anonymized={isStudent} compact={isStudent}/>}
-        </div>
-      )}
-
-      {visible.trends && (
-        <LiquidGlassCard as="section" className="p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-slate-900">Activity & Evaluation Trends</h2>
-              <p className="mt-1 text-xs text-slate-500">Live role-scoped activity and review milestones across the selected period.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <MetricLegend color={AMBER} label={isStudent ? "Logged Hours / Activity" : isFaculty ? "Mentee Logs" : "Applications & Placements"} enabled={showPrimary} onClick={() => setShowPrimary(value => !value)} />
-              <MetricLegend color={CORAL} label={isStudent ? "Reviews & Milestones" : isFaculty ? "Faculty Reviews / Griffin" : "Griffin / Blind QA"} enabled={showSecondary} onClick={() => setShowSecondary(value => !value)} />
-              <div className="flex liquid-glass-recessed rounded-lg p-0.5">
-                {(["30 days", "6 months", "12 months"] as const).map(item => (
-                  <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)} className={"rounded-md px-2.5 py-1.5 text-[10px] font-semibold " + (range === item ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100")}>{item}</button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="liquid-glass-recessed mt-4 h-[340px] rounded-2xl p-3">
-            {(hasTrend || useTrendSample) ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={useTrendSample ? SAMPLE_TREND : trend} margin={{ top: 16, right: 18, left: -12, bottom: 4 }}>
-                  <defs>
-                    <linearGradient id="kairosAmberFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={AMBER} stopOpacity={0.18} /><stop offset="100%" stopColor={AMBER} stopOpacity={0} /></linearGradient>
-                    <linearGradient id="kairosCoralFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={CORAL} stopOpacity={0.15} /><stop offset="100%" stopColor={CORAL} stopOpacity={0} /></linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="period" tick={{ fontSize: 11, fill: "#475569" }} axisLine={false} tickLine={false} minTickGap={16} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip content={<GlassTooltip />} />
-                  {showPrimary && <Area type="monotone" dataKey="primary" name={isStudent ? "Logged hours / work logs" : isFaculty ? "Mentee log submissions" : "Applications / placements"} stroke={AMBER} strokeWidth={2.6} fill="url(#kairosAmberFill)" activeDot={{ r: 4 }} />}
-                  {showSecondary && <Area type="monotone" dataKey="secondary" name={isStudent ? "Feedback & report milestones" : isFaculty ? "Faculty reviews & Griffin" : "Griffin & blind QA"} stroke={CORAL} strokeWidth={2.6} fill="url(#kairosCoralFill)" activeDot={{ r: 4 }} />}
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center">
-                <Activity className="size-6 text-slate-300" />
-                <p className="mt-2 text-sm font-medium text-slate-600">No activity in this period</p>
-                <p className="mt-1 text-xs text-slate-400">The curve will populate when new records are submitted.</p>
-                <button type="button" onClick={() => setPreviewTrend(true)} className="mt-2 text-xs font-semibold text-blue-700">Preview sample trend</button>
-              </div>
-            )}
-          </div>
-          {useTrendSample && <p className="mt-2 text-[10px] text-amber-700">Sample Preview · illustrative values, not stored KAIROS records.</p>}
-        </LiquidGlassCard>
-      )}
-
-      {isStudent && studentInsights && (
-      {isStudent && studentInsights && (
-        <section className="grid grid-cols-1 gap-4" aria-label="Detailed student performance and quality">
-          <div className="liquid-glass-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-500">Your current standing</p><h2 className="mt-1 text-lg font-semibold">Performance at a glance</h2><p className="mt-1 text-xs text-slate-600">{studentInsights.overall_performance_index?.explanation ?? "Scores are calculated only when the required source records are available."}</p></div>
-              <span className="rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-semibold">{studentInsights.overall_performance_index?.tier ?? "Evidence-based view"}</span>
-            </div>
-            <p className="mt-3 text-sm font-medium text-slate-800">{studentInsights.weekly_work_and_quality?.plain_summary ?? "Weekly work-log totals will appear as saved entries become available."}</p>
-          </div>
-          <div className="liquid-glass-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-semibold">Weekly hours & log sign-off quality</h3><p className="mt-1 text-xs text-slate-500">Hours come from saved work logs. Hours are shown as observed work-log time; no institution target-hours field is stored.</p></div><Link to="/internships/during" className="text-xs font-semibold text-blue-700">Open work log ↗</Link></div>
-            <div className="mt-3 h-[280px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={(studentInsights.weekly_work_and_quality?.items??[]).map(item=>({...item,approved_hours:item.hours_logged*item.approved_logs/Math.max(1,item.approved_logs+item.pending_logs+item.revision_logs),pending_hours:item.hours_logged*item.pending_logs/Math.max(1,item.approved_logs+item.pending_logs+item.revision_logs),revision_hours:item.hours_logged*item.revision_logs/Math.max(1,item.approved_logs+item.pending_logs+item.revision_logs)}))} margin={{top:12,right:12,left:0,bottom:4}}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="week_label" tick={{fontSize:10,fill:chartInk}}/><YAxis yAxisId="hours" tick={{fontSize:10,fill:chartInk}}/><YAxis yAxisId="quality" orientation="right" domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Bar yAxisId="hours" stackId="hours" dataKey="approved_hours" name="Approved hours" fill="#059669"/><Bar yAxisId="hours" stackId="hours" dataKey="pending_hours" name="Pending review hours" fill="#D97706"/><Bar yAxisId="hours" stackId="hours" dataKey="revision_hours" name="Needs revision hours" fill="#E11D48" radius={[6,6,0,0]}/><Line yAxisId="quality" dataKey="quality_pct" name="Approved logs (%)" stroke={AMBER} strokeWidth={2.5} connectNulls/></ComposedChart></ResponsiveContainer></div>
-            <details className="mt-3 rounded-xl border border-white/65 bg-white/35 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-800">View weekly log breakdown</summary><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-xs"><thead><tr className="text-[10px] uppercase tracking-wide text-slate-500"><th className="py-2">Week</th><th>Total h</th><th>Approved logs</th><th>Pending logs</th><th>Revision logs</th><th>Approval</th></tr></thead><tbody>{(studentInsights.weekly_work_and_quality?.items??[]).map(item=><tr key={item.week_start} className="border-t border-white/60"><td className="py-2">{item.week_label}</td><td className="tabular-nums">{item.hours_logged.toFixed(1)}</td><td className="tabular-nums">{item.approved_logs}</td><td className="tabular-nums">{item.pending_logs}</td><td className="tabular-nums">{item.revision_logs}</td><td className="tabular-nums">{item.quality_pct===null?"—":item.quality_pct+"%"}</td></tr>)}</tbody></table></div></details>
-          </div>
-          <div className="liquid-glass-card p-4 sm:p-5"><h3 className="text-base font-semibold">Report quality & academic growth</h3><p className="mt-1 text-xs text-slate-500">Griffin scores are shown beside report versions. Academic marks are omitted until recorded.</p><div className="mt-3 h-[260px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={studentInsights.report_and_academic_growth??[]} margin={{top:12,right:12,left:0,bottom:4}}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:chartInk}}/><YAxis domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Area type="monotone" dataKey="report_quality" name="Griffin report quality" stroke="#7C3AED" fill="#7C3AED" fillOpacity={0.13} connectNulls/><Line type="monotone" dataKey="academic_score" name="Academic score" stroke="#0284C7" connectNulls/></AreaChart></ResponsiveContainer></div>{studentInsights.griffin.version_delta!==null&&<p className="mt-2 text-xs font-semibold text-slate-700">Latest Griffin trajectory: {studentInsights.griffin.version_delta>0?"+":""}{studentInsights.griffin.version_delta} points from first to latest recorded version.</p>}</div>
-        </section>
-      )}
-      {isStudent && (
-        <section className="liquid-glass-card min-w-0 overflow-hidden p-4 sm:p-5" aria-label="Top five recommended opportunities">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/55 pb-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Semantic skill matching</p><h2 className="mt-1 text-base font-semibold text-slate-900">Top 5 Recommended Opportunities For You</h2><p className="mt-1 text-[11px] text-slate-600">Ranked by skill similarity, profile relevance and academic/career fit.</p></div><Link to="/jobs" className="text-[11px] font-semibold text-blue-700">Explore jobs ↗</Link></div>
-          {jobRecommendationsError&&<p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{jobRecommendationsError}</p>}
-          {jobRecommendationsLoading?<div className="mt-4 space-y-2">{[1,2,3].map(n=><div key={n} className="h-16 animate-pulse rounded-xl bg-white/45"/>)}</div>
-          :jobRecommendations.length===0?<div className="mt-4 rounded-xl border border-dashed border-white/70 bg-white/20 p-5 text-center"><Award className="mx-auto size-6 text-slate-500"/><p className="mt-2 text-sm font-semibold text-slate-800">Build your skill profile to unlock recommendations</p><p className="mt-1 text-xs text-slate-600">Add skills, projects, certifications or reviewed internship logs to receive relevant opportunities.</p><Link to="/student/profile" className="mt-2 inline-flex text-xs font-semibold text-blue-700">Update profile ↗</Link></div>
-          :<div className="mt-3 space-y-2">{jobRecommendations.slice(0,5).map((item,index)=>{const tone=item.match_percentage>=80?"bg-emerald-600/15 text-emerald-800":item.match_percentage>=65?"bg-blue-600/15 text-blue-800":"bg-amber-500/20 text-amber-900";return <article key={item.opportunity_id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/55 bg-white/30 p-3 sm:flex-row sm:items-center"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white tabular-nums">{index+1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{item.title}</p><p className="truncate text-[11px] text-slate-600">{item.company_name} · {item.location} · {item.stipend_display}</p><div className="mt-1 flex flex-wrap gap-1">{item.exact_matched_skills.slice(0,2).map(skill=><span key={skill.required} className="rounded-md bg-emerald-100/80 px-1.5 py-0.5 text-[10px] text-emerald-900">{skill.required} ✓</span>)}{item.semantic_matched_skills.slice(0,2).map(skill=><span key={skill.required} title={`Matched via ${skill.matched_via}`} className="rounded-md border border-blue-200 bg-blue-50/70 px-1.5 py-0.5 text-[10px] text-blue-900">✦ {skill.matched_via} → {skill.required} {Math.round(skill.similarity*100)}%</span>)}{item.missing_skills.length>0&&<span className="rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[10px] text-amber-900">+{item.missing_skills.length} skills to learn</span>}</div></div><div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${tone}`}>{item.match_percentage.toFixed(0)}% Match</span><Link to={`/jobs?job=${encodeURIComponent(item.opportunity_id)}`} className="text-[11px] font-semibold text-emerald-800">Inspect ↗</Link></div></article>;})}</div>}
-        </section>
-      )}
-\n      {isStudent && studentInsights && (
-        <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12" aria-label="Student data science insights">
-          <article className="liquid-glass-card flex min-w-0 flex-col overflow-hidden p-4 sm:p-5 lg:col-span-5">
-            <div className="flex items-start justify-between gap-3 border-b border-white/55 pb-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Griffin quality trajectory</p>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Rubric strengths & growth</h2>
-                <p className="mt-1 text-[11px] leading-5 text-slate-600">Latest scored version against {studentInsights.griffin.cohort_benchmark.scope} benchmark.</p>
-              </div>
-              <span className="shrink-0 rounded-full border border-white/80 bg-white/70 px-2.5 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">
-                {studentInsights.griffin.version_delta === null ? "First scored version" : (studentInsights.griffin.version_delta >= 0 ? "+" : "") + studentInsights.griffin.version_delta + " pts"}
-              </span>
-            </div>
-            <div className="mt-3 h-[260px] min-w-0">
-              {studentInsights.griffin.rubric_dimensions.some(item => item.score !== null) ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={studentInsights.griffin.rubric_dimensions.map(item => ({dimension:item.dimension,latest:item.score,benchmark:studentInsights.griffin.cohort_benchmark.dimensions[item.dimension] ?? null}))} margin={{top:12,right:22,bottom:8,left:22}}>
-                    <PolarGrid stroke="#CBD5E1" />
-                    <PolarAngleAxis dataKey="dimension" tick={{fontSize:10,fill:"#475569"}} />
-                    <PolarRadiusAxis domain={[0,100]} tick={{fontSize:9,fill:"#94A3B8"}} />
-                    <Radar name="Latest version" dataKey="latest" stroke="#0D9488" fill="#2DD4BF" fillOpacity={0.28} strokeWidth={2.5} />
-                    <Radar name="Benchmark" dataKey="benchmark" stroke="#D97706" fill="#FBBF24" fillOpacity={0.13} strokeWidth={1.8} />
-                    <Tooltip content={<GlassTooltip/>}/>
-                  </RadarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">No persisted rubric dimension scores yet.</div>
-              )}
-            </div>
-            <div className="mt-auto rounded-xl border border-white/65 bg-white/35 p-3">
-              <p className="text-xs leading-5 text-slate-700">{studentInsights.griffin.recommendation}</p>
-              <p className="mt-2 text-[10px] font-medium text-slate-500">{studentInsights.griffin.cohort_benchmark.sample_size} scored evaluation(s) in benchmark.</p>
-            </div>
-          </article>
-
-          <article className="liquid-glass-card flex min-w-0 flex-col p-4 sm:p-5 lg:col-span-7">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/55 pb-3">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Learning operations telemetry</p>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Logging cadence & application conversion</h2>
-                <p className="mt-1 text-[11px] text-slate-600">A quick view of consistency and application outcomes.</p>
-              </div>
-              <span className="shrink-0 rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[10px] font-semibold tabular-nums text-slate-700">Consistency {studentInsights.logging_consistency.consistency_score}/100</span>
-            </div>
-
-            <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-              <div className="liquid-glass-recessed min-w-0 rounded-2xl p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Weekly cadence</p>
-                  <span className="text-[10px] text-slate-500">{studentInsights.logging_consistency.current_streak_days} day streak</span>
+      {isStudent ? (
+        <section className="space-y-4" aria-label="Student performance overview">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <article className="liquid-glass-card min-w-0 rounded-2xl p-4 shadow-[0_12px_36px_rgba(15,23,42,.06)] backdrop-blur-[14px] sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Graph 1 · 4 measurable pillars</p>
+                  <h2 className="mt-1 text-base font-semibold text-slate-950">Student Performance Breakdown</h2>
+                  <p className="mt-1 text-xs text-slate-600">Your score compared with the cohort average. Each bar is scored from 0 to 100.</p>
                 </div>
-                <div className="mt-2 h-[175px] min-w-0">
+                {performance&&<div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-right">
+                  <p className="text-[9px] font-bold uppercase tracking-wide text-emerald-800">Overall performance</p>
+                  <p className="text-xl font-bold tabular-nums text-emerald-950">{performance.overall_performance_score.toFixed(1)} / 100</p>
+                  <p className="text-[10px] font-medium text-emerald-800">{performance.data_coverage.partial_score_basis?.length ? "Based on "+performance.data_coverage.partial_score_basis.map(item=>String(item).replace(/_/g," ")).join(" & ") : "No performance evidence yet"}</p>
+                </div>}
+              </div>
+              {performance ? (
+                <div className="mt-4 h-[295px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={studentInsights.logging_consistency.weekday_distribution} margin={{top:8,right:4,left:-22,bottom:0}}>
-                      <CartesianGrid stroke="#D8E3E8" vertical={false}/>
-                      <XAxis dataKey="day" tick={{fontSize:9,fill:"#64748b"}} axisLine={false} tickLine={false}/>
-                      <YAxis allowDecimals={false} tick={{fontSize:9,fill:"#94a3b8"}} axisLine={false} tickLine={false}/>
+                    <BarChart layout="vertical" data={[
+                      {pillar:"Skills & Match",score:performance.pillars.skill_score,cohort:performance.cohort_avg_pillars.skill_score},
+                      {pillar:"Profile & Academics",score:performance.pillars.profile_score,cohort:performance.cohort_avg_pillars.profile_score},
+                      {pillar:"Internship & Logs",score:performance.pillars.internship_score,cohort:performance.cohort_avg_pillars.internship_score},
+                      {pillar:"Reports & Griffin AI",score:performance.metrics.griffin_quality_score,cohort:performance.cohort_avg_pillars.internship_score}
+                    ]} margin={{top:8,right:24,left:12,bottom:4}} barCategoryGap={22}>
+                      <CartesianGrid stroke={chartGrid} horizontal={false}/>
+                      <XAxis type="number" domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/>
+                      <YAxis type="category" dataKey="pillar" width={130} tick={{fontSize:10,fill:chartInk}}/>
                       <Tooltip content={<GlassTooltip/>}/>
-                      <Bar dataKey="count" name="Submitted logs" fill="#0D9488" radius={[6,6,0,0]} maxBarSize={34}/>
+                      <Bar dataKey="score" name="Your score" fill="#2563EB" radius={[0,8,8,0]} maxBarSize={25}/>
+                      <Bar dataKey="cohort" name="Cohort average" fill="#CBD5E1" radius={[0,8,8,0]} maxBarSize={25}/>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="mt-1 text-[10px] leading-4 text-slate-600">{Math.round(studentInsights.logging_consistency.rolling_14_day_ratio*100)}% of the last 14 days had a submitted log.</p>
-              </div>
+              ) : <p className="mt-6 rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Performance data is not available right now. Refresh to retry.</p>}
+              {performance&&<div className="mt-3 rounded-xl border border-blue-200/70 bg-blue-50/60 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-blue-900">Fastest way to improve</p>
+                <p className="mt-1 text-xs leading-5 text-blue-950">{performance.weakest_pillar==="Internship Execution" ? "Log your first internship week to strengthen the Internship & Logs pillar." : performance.actionable_boost_tip}</p>
+              </div>}
+            </article>
 
-              <div className="liquid-glass-recessed min-w-0 rounded-2xl p-3">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Stage conversion</p>
-                  <span className="text-[9px] text-slate-500">Conversion rate</span>
+            <article className="liquid-glass-card min-w-0 rounded-2xl p-4 shadow-[0_12px_36px_rgba(15,23,42,.06)] backdrop-blur-[14px] sm:p-5">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Graph 2 · Report quality & work progress</p>
+                <h2 className="mt-1 text-base font-semibold text-slate-950">Report Quality & Weekly Internship Progress</h2>
+                <p className="mt-1 text-xs text-slate-600">Persisted Griffin report versions and submitted weekly work hours.</p>
+              </div>
+              {performance && (performance.report_versions?.length ?? 0)>0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {performance.report_versions?.slice(-3).map(version=><div key={version.version} className="rounded-xl border border-violet-200/70 bg-violet-50/70 px-3 py-2">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-violet-800">Report {version.label}</p>
+                    <p className="text-xl font-bold tabular-nums text-violet-950">{version.score.toFixed(1)}<span className="text-xs">/100</span></p>
+                  </div>)}
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                  {([
-                    {label:"Kairos · Applied → Interview",value:studentInsights.applications.kairos.applied_to_interview_rate,count:studentInsights.applications.kairos.applied},
-                    {label:"Kairos · Interview → Offer",value:studentInsights.applications.kairos.interview_to_offer_rate,count:studentInsights.applications.kairos.interviews},
-                    {label:"External · Applied → Interview",value:studentInsights.applications.external.applied_to_interview_rate,count:studentInsights.applications.external.applied},
-                    {label:"External · Interview → Offer",value:studentInsights.applications.external.interview_to_offer_rate,count:studentInsights.applications.external.interviews}
-                  ]).map(item => (
-                    <div key={item.label} className="rounded-xl border border-white/75 bg-white/55 px-3 py-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="min-w-0 text-[10px] font-medium text-slate-600">{item.label}</p>
-                        <strong className="shrink-0 text-sm tabular-nums text-slate-900">{item.value === null ? "—" : item.value + "%"}</strong>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
-                        <div className="h-full rounded-full bg-teal-600" style={{width:item.value === null ? "0%" : Math.max(0,Math.min(100,item.value)) + "%"}}/>
-                      </div>
-                      <p className="mt-1 text-[9px] text-slate-500">Based on {item.count} preceding-stage record(s)</p>
-                    </div>
-                  ))}
+              )}
+              {performance && (performance.weekly_logs?.length ?? 0)>0 ? (
+                <div className="mt-3 h-[245px] min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={[
+                      ...(performance.weekly_logs??[]).map(log=>({week:log.week,hours:log.hours,score:null as number|null})),
+                      ...(performance.report_versions??[]).map(version=>({week:version.date ?? "Report "+version.label,hours:null as number|null,score:version.score}))
+                    ].sort((a,b)=>a.week.localeCompare(b.week))} margin={{top:10,right:12,left:0,bottom:4}}>
+                      <CartesianGrid stroke={chartGrid} vertical={false}/>
+                      <XAxis dataKey="week" tick={{fontSize:9,fill:chartInk}} tickFormatter={value=>String(value).length>8?String(value).slice(5):String(value)}/>
+                      <YAxis yAxisId="hours" domain={[0,40]} tick={{fontSize:9,fill:chartInk}} label={{value:"hrs",angle:-90,position:"insideLeft",fontSize:9}}/>
+                      <YAxis yAxisId="score" orientation="right" domain={[0,100]} tick={{fontSize:9,fill:chartInk}}/>
+                      <Tooltip content={<GlassTooltip/>}/>
+                      <Bar yAxisId="hours" dataKey="hours" name="Logged hours" fill="#0D9488" radius={[5,5,0,0]}/>
+                      <Line yAxisId="score" dataKey="score" name="Griffin report score" stroke="#7C3AED" strokeWidth={2.5} dot={{r:4}} connectNulls/>
+                    </ComposedChart>
+                  </ResponsiveContainer>
                 </div>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex min-h-[210px] flex-col justify-between rounded-xl border border-violet-200/70 bg-violet-50/55 p-4">
+                    <div><p className="text-[10px] font-bold uppercase tracking-wide text-violet-800">Latest Griffin report</p><p className="mt-2 text-3xl font-bold tabular-nums text-violet-950">{performance?.metrics.griffin_quality_score.toFixed(1) ?? "—"}<span className="text-sm">/100</span></p></div>
+                    <Link to="/griffin/core" className="text-xs font-semibold text-violet-900">Inspect report versions ↗</Link>
+                  </div>
+                  <div className="flex min-h-[210px] flex-col justify-between rounded-xl border border-dashed border-slate-300 bg-white/30 p-4">
+                    <div><p className="text-sm font-semibold text-slate-900">No daily work logs recorded yet</p><p className="mt-1 text-xs leading-5 text-slate-600">Your Griffin report remains visible. Add your first work log to begin the weekly progress line.</p></div>
+                    <Link to="/participation" className="inline-flex w-fit rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">+ Log Today’s Work ↗</Link>
+                  </div>
+                </div>
+              )}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3 text-xs text-slate-600">
+                <span>{formatPerformanceHours(performance?.hours_completed ?? performance?.metrics.hours_completed ?? performance?.metrics.logged_hours)} recorded</span>
+                <Link to="/participation" className="font-semibold text-blue-700">Open participation ↗</Link>
               </div>
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Next best action</p>
-                <p className="mt-1 text-xs leading-5 text-amber-950">{studentInsights.applications.next_best_action}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200/70 bg-white/55 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Hours forecast</p>
-                <p className="mt-1 text-xs leading-5 text-slate-700">{studentInsights.hours_pace.reason}</p>
-                <p className="mt-1 text-[10px] text-slate-500">Observed activity: {studentInsights.hours_pace.activity_logs_per_week} distinct log days/week.</p>
-              </div>
-            </div>
-          </article>
-        </section>
-      )}
-      {isFaculty && facultyInsights && (
-        <section className="space-y-4" aria-label="Detailed faculty cohort performance">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            {[
-              ["Assigned mentees",facultyInsights.cohort_health_summary?.total_active_mentees??facultyInsights.cohort_size],
-              ["Thriving",facultyInsights.cohort_health_summary?.thriving??"—"],
-              ["Needs attention",facultyInsights.cohort_health_summary?.needs_attention??"—"],
-              ["Cohort report quality",facultyInsights.cohort_health_summary?.average_report_quality==null?"—":facultyInsights.cohort_health_summary.average_report_quality+"/100"],
-              ["Pending faculty reviews",summary?.pending_weekly_reviews??"—"]
-            ].map(([label,value])=><div key={String(label)} className="liquid-glass-card p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{value}</p><p className="mt-1 text-[10px] text-slate-500">From active assigned mentees only</p></div>)}
+            </article>
           </div>
-          <div className="liquid-glass-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-base font-semibold">Student performance comparison</h3><p className="mt-1 text-xs text-slate-500">Click a student's bar to open their full dossier. Students needing support appear first.</p></div><span className="text-[10px] text-slate-500">Hours progress and Griffin score /100</span></div><div className="mt-3 h-[320px]"><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={facultyComparisonRows} margin={{top:8,right:18,left:12,bottom:4}} onClick={state=>{const index=(state as unknown as {activeTooltipIndex?:number}|null)?.activeTooltipIndex;const selected=typeof index==="number"?facultyComparisonRows[index]:undefined;if(selected)setSelectedMenteeId(selected.student_id);}}><CartesianGrid stroke={chartGrid} horizontal={false}/><XAxis type="number" domain={[0,100]} tick={{fontSize:9,fill:chartInk}}/><YAxis type="category" dataKey="display_name" width={105} tick={{fontSize:9,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Bar dataKey="hours_pct" name="Hours progress (%)" fill="#2563EB" radius={[0,5,5,0]} maxBarSize={18} cursor="pointer"/><Bar dataKey="latest_griffin_score" name="Griffin quality (/100)" fill="#D97706" radius={[0,5,5,0]} maxBarSize={18} cursor="pointer"/></BarChart></ResponsiveContainer></div><p className="mt-2 text-[10px] text-slate-500">Hours are observed log totals. The four-pillar Performance Index only uses institution-recorded targets when available.</p></div>
-          <div className="liquid-glass-card p-4 sm:p-5"><h3 className="text-base font-semibold">Weekly cohort progress</h3><p className="mt-1 text-xs text-slate-500">Log sign-off, Griffin quality and faculty review completion across observed weeks.</p><div className="mt-3 h-[280px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={facultyInsights.weekly_cohort_progress??[]}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="week_label" tick={{fontSize:10,fill:chartInk}}/><YAxis domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Area dataKey="log_approval_pct" name="Log approval rate" stroke="#059669" fill="#059669" fillOpacity={0.12} connectNulls/><Area dataKey="avg_griffin_quality" name="Average Griffin quality" stroke="#7C3AED" fill="#7C3AED" fillOpacity={0.1} connectNulls/><Line dataKey="mentor_review_completion_pct" name="Faculty review completion" stroke={AMBER} connectNulls/></AreaChart></ResponsiveContainer></div></div>
-          <div className="liquid-glass-card overflow-hidden"><div className="border-b border-white/60 px-4 py-3"><h3 className="text-base font-semibold">Mentee performance & quality matrix</h3><p className="mt-1 text-xs text-slate-500">Select a mentee to inspect profile, ratings and coaching actions.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-xs"><thead><tr className="border-b border-white/60 text-[10px] uppercase tracking-wide text-slate-500"><th className="px-4 py-3">Mentee</th><th>Hours progress</th><th>Log quality</th><th>Griffin</th><th>3-way ratings</th><th>Status & reason</th><th className="pr-4">Action</th></tr></thead><tbody>{(facultyInsights.mentee_detailed_matrix??[]).map(item=><tr key={item.student_id} className="border-b border-white/50 align-top"><td className="px-4 py-3"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.student_number??"Student ID "+item.student_id} · {item.company_name??"No active internship"}</p></td><td className="py-3 tabular-nums"><span>{item.hours_pct===null?item.hours_logged.toFixed(1)+" h · target not set":item.hours_logged.toFixed(1)+" / "+item.target_hours+" h"}</span>{item.hours_pct!==null&&<div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600" style={{width:Math.max(0,Math.min(100,item.hours_pct))+"%"}}/></div>}</td><td className="py-3 tabular-nums">{item.approved_logs_pct===null?"—":item.approved_logs_pct+"%"}</td><td className="py-3 tabular-nums">{item.latest_griffin_score===null?"—":item.latest_griffin_score+"/100"}{item.griffin_delta!==null&&<p className="text-[10px] text-slate-500">{item.griffin_delta>0?"+":""}{item.griffin_delta} pts</p>}</td><td className="py-3 tabular-nums"><p>Self {item.student_self_rating??"—"}</p><p>Industry {item.industry_mentor_rating??"—"}</p><p>Faculty {item.faculty_rating??"—"}</p></td><td className="py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold">{item.status_badge}</span><p className="mt-1 max-w-[250px] whitespace-normal text-[10px] text-slate-600">{item.plain_reason}</p></td><td className="py-3 pr-4"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="rounded-lg bg-slate-900 px-3 py-2 text-[10px] font-semibold text-white">Inspect profile</button><Link to={"/faculty/mentees/"+item.student_id} className="mt-1 block text-[10px] font-semibold text-blue-700">Write review ↗</Link><p className="mt-1 max-w-[150px] whitespace-normal text-[10px] text-slate-500">{item.next_recommended_action}</p></td></tr>)}</tbody></table>{!(facultyInsights.mentee_detailed_matrix??[]).length&&<p className="p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div></div>
+
+          {performance&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/65 bg-white/35 px-3 py-2">
+            <div><p className="text-xs font-semibold text-slate-800">Where you stand</p><p className="text-[10px] text-slate-500">Anonymized institute benchmark</p></div>
+            <button type="button" aria-expanded={showCollective} onClick={()=>setShowCollective(value=>!value)} className="rounded-lg border border-slate-200 bg-white/70 px-3 py-2 text-xs font-semibold text-slate-800">{showCollective?"Hide cohort view":"Compare with all students"}</button>
+          </div>}
+          {showCollective&&collectivePerformance&&<CollectivePerformanceSection data={collectivePerformance} anonymized compact/>}
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <article className="liquid-glass-card min-w-0 rounded-2xl p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Opportunities</p><h2 className="text-base font-semibold text-slate-950">Top 5 Job Recommendations</h2></div><Link to="/jobs" className="text-xs font-semibold text-blue-700">Browse all ↗</Link></div>
+              {jobRecommendationsError&&<p role="alert" className="text-xs text-amber-800">{jobRecommendationsError}</p>}
+              {jobRecommendationsLoading?<p className="text-xs text-slate-500">Loading recommendations…</p>:jobRecommendations.length===0?<p className="text-xs text-slate-500">Complete your skill profile to unlock relevant opportunities.</p>:<div className="space-y-2">
+                {jobRecommendations.slice(0,5).map(item=><div key={item.opportunity_id} className="rounded-xl border border-white/65 bg-white/35 p-3">
+                  <div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-slate-900">{item.title}</p><span className="shrink-0 text-xs font-bold tabular-nums text-emerald-800">{item.match_percentage.toFixed(0)}% Match</span></div>
+                  <p className="mt-1 truncate text-[10px] text-slate-600">{item.company_name} · {item.location}</p>
+                  <div className="mt-2 flex flex-wrap gap-1">{item.exact_matched_skills.slice(0,2).map(skill=><span key={skill.required} className="rounded-md bg-emerald-100 px-2 py-1 text-[9px] text-emerald-900">{skill.required} ✓</span>)}{item.semantic_matched_skills.slice(0,2).map(skill=><span key={skill.required} className="rounded-md bg-blue-50 px-2 py-1 text-[9px] text-blue-900">✦ {skill.matched_via} → {skill.required}</span>)}</div>
+                </div>)}
+              </div>}
+            </article>
+            <article className="liquid-glass-card min-w-0 rounded-2xl p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Follow-ups</p><h2 className="text-base font-semibold text-slate-950">External Applications & Due Reminders</h2></div><Link to="/student/external-applications" className="text-xs font-semibold text-blue-700">Manage ↗</Link></div>
+              <p className="mb-3 text-[11px] text-slate-600">{externalAppCount ?? 0} tracked application(s) · {externalDueReminders.length} due reminder(s)</p>
+              {externalDueReminders.slice(0,4).map(reminder=><div key={reminder.id} className="mb-2 flex items-center gap-2 rounded-xl border border-white/65 bg-white/35 p-2.5"><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-800">{reminder.title}</p><p className="text-[10px] text-slate-500">{new Date(reminder.remind_at).toLocaleDateString()}</p></div><button type="button" onClick={()=>void apiRequest("/student/external-applications/reminders/"+reminder.id,{method:"PATCH",body:JSON.stringify({is_completed:true})}).then(()=>void load()).catch(cause=>setError(cause instanceof Error?cause.message:"Reminder update failed."))} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-800">Complete</button></div>)}
+              {externalDueReminders.length===0&&<p className="text-xs text-slate-500">No due reminders.</p>}
+            </article>
+          </div>
         </section>
-      )}
-      {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
+      ) : null}
+
+            {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
         <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
           <div className="mt-4 space-y-2">{facultyInsights.risk_matrix.map(item=><div key={item.student_id} className="liquid-glass-highlight rounded-xl p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="truncate text-left text-xs font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.risk_drivers.join(" · ")}</p></div><div className="flex shrink-0 items-center gap-2"><div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{Math.round(item.risk_score)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Risk / 100</p></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold "+(item.risk_tier==="High Attention"?"bg-rose-100 text-rose-800":item.risk_tier==="Watchlist"?"bg-amber-100 text-amber-800":"bg-emerald-100 text-emerald-800")}>{item.risk_tier}</span><Link to={"/faculty/mentees/"+item.student_id} className="rounded-lg border border-white/90 bg-white/75 px-2.5 py-2 text-[10px] font-semibold text-slate-800">Open Review ↗</Link></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className={"h-full rounded-full "+(item.risk_tier==="High Attention"?"bg-rose-500":item.risk_tier==="Watchlist"?"bg-amber-500":"bg-emerald-500")} style={{width:item.risk_score+"%"}}/></div></div>)}{!facultyInsights.risk_matrix.length&&<p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div>
         </article>
