@@ -23,6 +23,7 @@ from app.models.evaluation import (
     GriffinEvaluation, GriffinResultSnapshot, ReportSubmission, ReportVersion,
 )
 from app.models.external_applications import StudentExternalApplication
+from app.models.student_application_tracker import StudentApplicationTracker
 from app.models.identity_verification import IdentityVerification
 from app.models.internship import (
     InternshipApplication, InternshipParticipation, InternshipPlacement,
@@ -170,7 +171,7 @@ class StudentPerformanceModel:
         evidence = {student_id: {
             "logs": [], "participations": [], "placements": [], "applications": [],
             "feedback": [], "griffin": [], "portfolio": [], "naac": [],
-            "resumes": [], "identity_verified": False, "external_applications": [],
+            "resumes": [], "identity_verified": False, "external_applications": [], "tracker_applications": [],
         } for student_id in profile_ids}
 
         async def rows(statement):
@@ -245,6 +246,14 @@ class StudentPerformanceModel:
             owner = profile_for_canonical.get(application.student_id)
             if owner is not None:
                 evidence[owner]["external_applications"].append(application)
+
+        tracker_rows = await rows(
+            select(StudentApplicationTracker).where(
+                StudentApplicationTracker.student_profile_id.in_(profile_ids)
+            )
+        )
+        for application, in tracker_rows:
+            evidence[application.student_profile_id]["tracker_applications"].append(application)
 
         portfolio_rows = await rows(
             select(StudentPortfolioEntry).where(StudentPortfolioEntry.student_profile_id.in_(profile_ids))
@@ -455,6 +464,9 @@ class StudentPerformanceModel:
         )
         external_progressed = sum(
             1 for application in evidence["external_applications"]
+            if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
+        ) + sum(
+            1 for application in evidence["tracker_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
         )
         external = external_progressed
