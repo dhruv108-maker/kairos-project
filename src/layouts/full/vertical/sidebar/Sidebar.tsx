@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import sidebarItems, { type ChildItem, type KairosRole, type MenuItem } from "./sidebaritems";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const DESKTOP_COLLAPSED = 64;
 const DESKTOP_EXPANDED = 280;
 
 function filterItem(item: ChildItem, roles: Set<string>): ChildItem | null {
