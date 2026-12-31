@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate } from "react-router";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
+import { useWorkspaceAppearance } from "@/context/WorkspaceAppearanceContext";
 
 type Role = "STUDENT" | "FACULTY" | "FACULTY_MENTOR" | "INSTITUTION_ADMIN" | "INSTITUTE_ADMIN" | "ADMIN" | "PLATFORM_ADMIN" | "INDUSTRY_MENTOR" | "EMPLOYER" | "RECRUITER" | "EMPLOYER_ADMIN";
 type NavItem = { label: string; to: string; allowedRoles: Role[]; badge?: string };
@@ -86,8 +87,21 @@ export function DesktopSidebar(){return <div className="kairos-desktop-sidebar h
 export function MobileSidebar(){const[open,setOpen]=useState(false);return <><button type="button" onClick={()=>setOpen(true)} aria-label="Open navigation" className="fixed left-3 top-3 z-40 flex size-9 items-center justify-center rounded-lg border border-white/50 bg-white/30 text-slate-900 shadow-sm backdrop-blur-2xl md:hidden"><span className="text-xs font-semibold">Menu</span></button>{open&&<div className="fixed inset-0 z-50 md:hidden"><button type="button" aria-label="Close navigation overlay" onClick={()=>setOpen(false)} className="absolute inset-0 bg-slate-950/45"/><div className="absolute inset-y-3 left-3"><SidebarBody mobile onNavigate={()=>setOpen(false)}/></div></div>}</>;}
 
 export function KairosSidebarLayout({children,className=""}:PropsWithChildren<{className?:string}>){
-  return <div className={"kairos-sidebar-layout relative isolate min-h-screen w-full text-slate-900 "+className}>
-    <img aria-hidden="true" alt="" draggable={false} src="https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg" className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
+  const { appearance } = useWorkspaceAppearance();
+  const isDark = appearance.theme === "dark" || (appearance.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const darkWallpapers: Record<string, string> = {
+    "botanical-mist": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=85",
+    "alpine-dawn-dusk": "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85",
+    "minimal-studio-mesh": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85",
+    "misty-pine-ridge": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=85",
+    "nocturnal-alpine-lake": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85",
+    "twilight-valley": "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85",
+  };
+  const wallpaperSrc = isDark
+    ? darkWallpapers[appearance.wallpaper] ?? darkWallpapers["botanical-mist"]
+    : "https://pbs.twimg.com/media/HFy3XpzaEAA7YkK.jpg";
+  return <div className={"kairos-sidebar-layout relative isolate min-h-screen w-full text-[var(--text-primary)] "+className}>
+    <img aria-hidden="true" alt="" draggable={false} src={wallpaperSrc} className="kairos-landscape-image pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center"/>
     <div aria-hidden="true" className="kairos-landscape-scrim pointer-events-none fixed inset-0 z-0"/>
     <div className="relative z-10 flex min-h-screen items-start gap-4 p-2 md:gap-5 md:p-4">
       <DesktopSidebar/>
