@@ -581,3 +581,10 @@ body { font-size: 16px; }
 [data-slot="card-description"] { font-size: 15px !important; }
 [data-slot="alert"] { font-size: 15px !important; }
 [data-slot="badge"] { font-size: 13px !important; }
+
+
+/* Explicitly retain only the two requested utility icons. */
+#root button.kairos-keep-icon svg {
+  display: block !important;
+  visibility: visible !important;
+}
