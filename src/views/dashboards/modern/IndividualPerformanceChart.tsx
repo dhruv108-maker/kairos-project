@@ -48,6 +48,8 @@ export type IndividualPerformanceData = {
     verified_naac_records: number;
     progressed_applications: number;
     top_job_match_average: number;
+    approved_logs: number;
+    total_submitted_logs: number;
   };
   data_coverage: Record<string, unknown>;
 };
