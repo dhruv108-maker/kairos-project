@@ -14,6 +14,7 @@ from app.api.auth import _account_public
 from app.api.dependencies import CurrentAccount, DbSession, require_role
 from app.api.schemas import ProfileUpdate, StudentProfileResponse
 from app.models.academic import AcademicYear, Cohort, Department, Programme, School, Student, StudentProfile
+from app.models.institutions import Institution
 from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, StudentResume
 from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipPlacement, InternshipProvider, InternshipWorkLog
 from app.models.storage import StorageFile
@@ -617,6 +618,36 @@ def _merge_unique(existing: list, incoming: list, key) -> list:
 
 
 
+async def _require_resume_tenant_affiliation(db, profile: StudentProfile, institution_id: str) -> None:
+    institution_id_from_department = await db.scalar(
+        select(School.institution_id)
+        .join(Department, Department.school_id == School.id)
+        .where(Department.id == profile.department_id)
+    ) if profile.department_id else None
+    institution_id_from_programme = await db.scalar(
+        select(School.institution_id)
+        .join(Department, Department.school_id == School.id)
+        .join(Programme, Programme.department_id == Department.id)
+        .where(Programme.id == profile.programme_id)
+    ) if profile.programme_id else None
+    institution_id_from_cohort = await db.scalar(
+        select(School.institution_id)
+        .join(Department, Department.school_id == School.id)
+        .join(Programme, Programme.department_id == Department.id)
+        .join(Cohort, Cohort.programme_id == Programme.id)
+        .where(Cohort.id == profile.cohort_id)
+    ) if profile.cohort_id else None
+    affiliations = {
+        value for value in (
+            institution_id_from_department,
+            institution_id_from_programme,
+            institution_id_from_cohort,
+        ) if value is not None
+    }
+    if not affiliations or institution_id not in affiliations:
+        raise HTTPException(status_code=403, detail="Student profile is not affiliated with the selected institution")
+
+
 @resume_router.post("/parse-resume")
 async def parse_student_resume(
     account: CurrentAccount,
@@ -626,6 +657,7 @@ async def parse_student_resume(
 ):
     require_tenant_role(tenant, "STUDENT")
     profile = await _student(account, db)
+    await _require_resume_tenant_affiliation(db, profile, tenant.institution_id)
     await require_role(db, account, "STUDENT")
     student = await db.scalar(select(Student).where(Student.id == profile.student_id))
     if student is None:
