@@ -6,7 +6,7 @@ import {
   ShieldCheck, Users
 } from "lucide-react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ComposedChart, Line,
   ResponsiveContainer, Tooltip, XAxis, YAxis, Radar, RadarChart, PolarGrid,
   PolarAngleAxis, PolarRadiusAxis, Scatter, ScatterChart, ZAxis
 } from "recharts";
@@ -23,6 +23,21 @@ type JobRecommendationResponse = {top_recommendations:JobRecommendation[];studen
 type Row = {
   id: string | number;
   participation_id?: number;
+  hours_worked?: number | string;
+  hours_logged?: number | string;
+  company_name?: string | null;
+  student_number?: string;
+  student_self_rating?: number | null;
+  industry_mentor_rating?: number | null;
+  faculty_rating?: number | null;
+  latest_griffin_score?: number | null;
+  griffin_delta?: number | null;
+  approved_logs_pct?: number | null;
+  status_badge?: string;
+  plain_reason?: string;
+  next_recommended_action?: string;
+  log_consistency_percent?: number;
+  weekly_reviews_missing?: number;
   participation_title?: string;
   status?: string;
   created_at?: string | null;
@@ -68,6 +83,10 @@ type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedba
 type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
 type QueueItem = { title: string; detail: string; to: string; action: string };
 type StudentDS = {
+  overall_performance_index?: {score:number|null;tier:string;explanation:string};
+  weekly_work_and_quality?: {items:Array<{week_label:string;week_start:string;hours_logged:number;target_hours:number|null;approved_logs:number;pending_logs:number;revision_logs:number;quality_pct:number|null}>;plain_summary:string;weekly_target_available:boolean};
+  report_and_academic_growth?: Array<{stage:string;academic_score:number|null;report_quality:number|null;note:string}>;
+  quality_dimensions?: Array<{dimension:string;score:number|null;cohort_avg:number|null;improvement_tip:string}>;
   hours_pace:{available:boolean;reason:string;activity_logs_per_week:number;avg_hours_per_week:number|null;projected_end_hours:number|null;required_target_hours:number|null;pace_status:string;recommended_daily_hours:number|null};
   logging_consistency:{consistency_score:number;rolling_14_day_ratio:number;current_streak_days:number;weekday_distribution:Array<{day:string;count:number;intensity:number}>};
   applications:{kairos:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};external:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};median_response_turnaround_days:number|null;next_best_action:string};
@@ -75,6 +94,9 @@ type StudentDS = {
 };
 type FacultyDS = {
   cohort_size:number;
+  cohort_health_summary?: {total_active_mentees:number;thriving:number;needs_attention:number;average_report_quality:number|null;weekly_log_approval_rate:number|null};
+  mentee_detailed_matrix?: Array<{student_id:number;student_name:string;student_number:string|null;company_name:string|null;hours_logged:number;target_hours:number|null;hours_pct:number|null;approved_logs_pct:number|null;latest_griffin_score:number|null;griffin_delta:number|null;student_self_rating:number|null;industry_mentor_rating:number|null;faculty_rating:number|null;status_badge:string;plain_reason:string;next_recommended_action:string;log_consistency_percent:number;weekly_reviews_missing:number}>;
+  weekly_cohort_progress?: Array<{week_label:string;avg_hours_pct:number|null;log_approval_pct:number|null;avg_griffin_quality:number|null;mentor_review_completion_pct:number|null}>;
   risk_matrix:Array<{student_id:number;student_name:string;risk_score:number;risk_tier:string;risk_drivers:string[];log_consistency_percent:number;latest_griffin_score:number|null}>;
   engagement_griffin_correlation:{pearson_r:number|null;sample_size:number;bins:Array<{consistency_band:string;count:number;average_griffin_score:number|null}>};
   feedback_divergence:Array<{student_id:number;student_name:string;week_number:number;student_self_rating:number;faculty_mentor_rating:number|null;industry_mentor_rating:number;difference:number;direction:string}>;
@@ -447,6 +469,24 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </LiquidGlassCard>
       )}
 
+      {isStudent && studentInsights && (
+        <section className="grid grid-cols-1 gap-4" aria-label="Detailed student performance and quality">
+          <div className="liquid-glass-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-500">Your current standing</p><h2 className="mt-1 text-lg font-semibold">Performance at a glance</h2><p className="mt-1 text-xs text-slate-600">{studentInsights.overall_performance_index?.explanation ?? "Scores are calculated only when the required source records are available."}</p></div>
+              <span className="rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-semibold">{studentInsights.overall_performance_index?.tier ?? "Evidence-based view"}</span>
+            </div>
+            <p className="mt-3 text-sm font-medium text-slate-800">{studentInsights.weekly_work_and_quality?.plain_summary ?? "Weekly work-log totals will appear as saved entries become available."}</p>
+          </div>
+          <div className="liquid-glass-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-semibold">Weekly hours & log sign-off quality</h3><p className="mt-1 text-xs text-slate-500">Hours come from saved work logs. No weekly target is assumed.</p></div><Link to="/internships/during" className="text-xs font-semibold text-blue-700">Open work log ↗</Link></div>
+            <div className="mt-3 h-[280px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={studentInsights.weekly_work_and_quality?.items??[]} margin={{top:12,right:12,left:0,bottom:4}}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="week_label" tick={{fontSize:10,fill:chartInk}}/><YAxis yAxisId="hours" tick={{fontSize:10,fill:chartInk}}/><YAxis yAxisId="quality" orientation="right" domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Bar yAxisId="hours" dataKey="hours_logged" name="Hours logged" fill="#0D9488" radius={[6,6,0,0]}/><Line yAxisId="quality" dataKey="quality_pct" name="Approved logs (%)" stroke={AMBER} strokeWidth={2.5} connectNulls/></ComposedChart></ResponsiveContainer></div>
+            <details className="mt-3 rounded-xl border border-white/65 bg-white/35 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-800">View weekly log breakdown</summary><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-xs"><thead><tr className="text-[10px] uppercase tracking-wide text-slate-500"><th className="py-2">Week</th><th>Hours</th><th>Approved</th><th>Pending</th><th>Revisions</th><th>Approval</th></tr></thead><tbody>{(studentInsights.weekly_work_and_quality?.items??[]).map(item=><tr key={item.week_start} className="border-t border-white/60"><td className="py-2">{item.week_label}</td><td className="tabular-nums">{item.hours_logged.toFixed(1)}</td><td className="tabular-nums">{item.approved_logs}</td><td className="tabular-nums">{item.pending_logs}</td><td className="tabular-nums">{item.revision_logs}</td><td className="tabular-nums">{item.quality_pct===null?"—":item.quality_pct+"%"}</td></tr>)}</tbody></table></div></details>
+          </div>
+          <div className="liquid-glass-card p-4 sm:p-5"><h3 className="text-base font-semibold">Report quality & academic growth</h3><p className="mt-1 text-xs text-slate-500">Griffin scores are shown beside report versions. Academic marks are omitted until recorded.</p><div className="mt-3 h-[260px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={studentInsights.report_and_academic_growth??[]} margin={{top:12,right:12,left:0,bottom:4}}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="stage" tick={{fontSize:10,fill:chartInk}}/><YAxis domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Area type="monotone" dataKey="report_quality" name="Griffin report quality" stroke="#7C3AED" fill="#7C3AED" fillOpacity={0.13} connectNulls/><Line type="monotone" dataKey="academic_score" name="Academic score" stroke="#0284C7" connectNulls/></AreaChart></ResponsiveContainer></div>{studentInsights.griffin.version_delta!==null&&<p className="mt-2 text-xs font-semibold text-slate-700">Latest Griffin trajectory: {studentInsights.griffin.version_delta>0?"+":""}{studentInsights.griffin.version_delta} points from first to latest recorded version.</p>}</div>
+          <div className="liquid-glass-card p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-semibold">Five-pillar quality scorecard</h3><p className="mt-1 text-xs text-slate-500">A benchmark appears only where the institution has matching observations.</p></div></div><div className="mt-4 space-y-4">{(studentInsights.quality_dimensions??[]).map(item=><div key={item.dimension}><div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-semibold text-slate-800">{item.dimension}</span><span className="tabular-nums text-slate-600">Score {item.score===null?"Not recorded":item.score+"/100"} · Cohort {item.cohort_avg===null?"Not available":item.cohort_avg}</span></div><div className="relative mt-2 h-2 overflow-visible rounded-full bg-slate-200/70"><div className="h-full rounded-full bg-teal-600" style={{width:(item.score===null?0:Math.max(0,Math.min(100,item.score)))+"%"}}/><span className="absolute -top-1.5 h-5 border-l-2 border-dashed border-amber-600" style={{left:(item.cohort_avg===null?0:Math.max(0,Math.min(100,item.cohort_avg)))+"%"}}/></div><p className="mt-1 text-[11px] text-slate-500">{item.improvement_tip}</p></div>)}</div>{studentInsights.quality_dimensions?.length===0&&<p className="text-xs text-slate-500">Pillar scores will populate as evaluations are recorded.</p>}</div>
+        </section>
+      )}
       {isStudent && (
         <section className="liquid-glass-card min-w-0 overflow-hidden p-4 sm:p-5" aria-label="Top five recommended opportunities">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/55 pb-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Semantic skill matching</p><h2 className="mt-1 text-base font-semibold text-slate-900">Top 5 Recommended Opportunities For You</h2><p className="mt-1 text-[11px] text-slate-600">Ranked by skill similarity, profile relevance and academic/career fit.</p></div><Link to="/jobs" className="text-[11px] font-semibold text-blue-700">Explore jobs ↗</Link></div>
@@ -560,6 +600,21 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
               </div>
             </div>
           </article>
+        </section>
+      )}
+      {isFaculty && facultyInsights && (
+        <section className="space-y-4" aria-label="Detailed faculty cohort performance">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {[
+              ["Assigned mentees",facultyInsights.cohort_health_summary?.total_active_mentees??facultyInsights.cohort_size],
+              ["Thriving",facultyInsights.cohort_health_summary?.thriving??"—"],
+              ["Needs attention",facultyInsights.cohort_health_summary?.needs_attention??"—"],
+              ["Cohort report quality",facultyInsights.cohort_health_summary?.average_report_quality==null?"—":facultyInsights.cohort_health_summary.average_report_quality+"/100"],
+              ["Log approval rate",facultyInsights.cohort_health_summary?.weekly_log_approval_rate==null?"—":facultyInsights.cohort_health_summary.weekly_log_approval_rate+"%"]
+            ].map(([label,value])=><div key={String(label)} className="liquid-glass-card p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{value}</p><p className="mt-1 text-[10px] text-slate-500">From active assigned mentees only</p></div>)}
+          </div>
+          <div className="liquid-glass-card p-4 sm:p-5"><h3 className="text-base font-semibold">Weekly cohort progress</h3><p className="mt-1 text-xs text-slate-500">Log sign-off, Griffin quality and faculty review completion across observed weeks.</p><div className="mt-3 h-[280px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={facultyInsights.weekly_cohort_progress??[]}><CartesianGrid stroke={chartGrid} vertical={false}/><XAxis dataKey="week_label" tick={{fontSize:10,fill:chartInk}}/><YAxis domain={[0,100]} tick={{fontSize:10,fill:chartInk}}/><Tooltip content={<GlassTooltip/>}/><Area dataKey="log_approval_pct" name="Log approval rate" stroke="#059669" fill="#059669" fillOpacity={0.12} connectNulls/><Area dataKey="avg_griffin_quality" name="Average Griffin quality" stroke="#7C3AED" fill="#7C3AED" fillOpacity={0.1} connectNulls/><Line dataKey="mentor_review_completion_pct" name="Faculty review completion" stroke={AMBER} connectNulls/></AreaChart></ResponsiveContainer></div></div>
+          <div className="liquid-glass-card overflow-hidden"><div className="border-b border-white/60 px-4 py-3"><h3 className="text-base font-semibold">Mentee performance & quality matrix</h3><p className="mt-1 text-xs text-slate-500">Select a mentee to inspect profile, ratings and coaching actions.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-xs"><thead><tr className="border-b border-white/60 text-[10px] uppercase tracking-wide text-slate-500"><th className="px-4 py-3">Mentee</th><th>Hours logged</th><th>Log quality</th><th>Griffin</th><th>3-way ratings</th><th>Status & reason</th><th className="pr-4">Action</th></tr></thead><tbody>{(facultyInsights.mentee_detailed_matrix??[]).map(item=><tr key={item.student_id} className="border-b border-white/50 align-top"><td className="px-4 py-3"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.student_number??"Student ID "+item.student_id} · {item.company_name??"No active internship"}</p></td><td className="py-3 tabular-nums">{item.hours_logged.toFixed(1)} h{item.target_hours===null?" · target not set": " / "+item.target_hours+" h"}</td><td className="py-3 tabular-nums">{item.approved_logs_pct===null?"—":item.approved_logs_pct+"%"}</td><td className="py-3 tabular-nums">{item.latest_griffin_score===null?"—":item.latest_griffin_score+"/100"}{item.griffin_delta!==null&&<p className="text-[10px] text-slate-500">{item.griffin_delta>0?"+":""}{item.griffin_delta} pts</p>}</td><td className="py-3 tabular-nums"><p>Self {item.student_self_rating??"—"}</p><p>Industry {item.industry_mentor_rating??"—"}</p><p>Faculty {item.faculty_rating??"—"}</p></td><td className="py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold">{item.status_badge}</span><p className="mt-1 max-w-[250px] whitespace-normal text-[10px] text-slate-600">{item.plain_reason}</p></td><td className="py-3 pr-4"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="rounded-lg bg-slate-900 px-3 py-2 text-[10px] font-semibold text-white">Inspect profile</button><p className="mt-1 max-w-[150px] whitespace-normal text-[10px] text-slate-500">{item.next_recommended_action}</p></td></tr>)}</tbody></table>{!(facultyInsights.mentee_detailed_matrix??[]).length&&<p className="p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div></div>
         </section>
       )}
       {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
