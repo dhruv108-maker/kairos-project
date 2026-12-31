@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { Bell, Search } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "@/context/auth/AuthContext";
 import ProfileAvatar from "@/components/ProfileAvatar";
@@ -31,12 +31,11 @@ export default function Topbar() {
       </nav>
       <div className="flex shrink-0 items-center gap-2">
         <label className="hidden h-9 w-56 items-center gap-2 rounded-full border border-white/70 bg-white/55 px-3 text-slate-700 shadow-sm backdrop-blur-xl md:flex">
-          <Search className="size-3.5 shrink-0" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} aria-label="Search workspace" placeholder="Search workspace" className="min-w-0 flex-1 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-600" />
           <kbd className="rounded-md border border-white/70 bg-white/60 px-1.5 py-0.5 text-[10px] text-slate-600">{focused ? "⌘K" : "⌘K"}</kbd>
         </label>
         <div className="relative">
-          <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)} className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/55 text-slate-800 shadow-sm backdrop-blur-xl transition hover:bg-white/80">
+          <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)} className="kairos-keep-icon flex size-9 min-w-9 max-w-9 items-center justify-center rounded-full border border-white/70 bg-white/55 text-slate-800 shadow-sm backdrop-blur-xl transition hover:bg-white/80">
             <Bell className="size-4" />
           </button>
           {notificationsOpen && <div role="status" className="absolute right-0 top-11 z-50 w-56 rounded-2xl border border-white/80 bg-white/90 p-3 text-xs text-slate-700 shadow-xl backdrop-blur-2xl">You're all caught up.</div>}
