@@ -31,7 +31,7 @@ async def mentee(db, fid: int, sid: int, tid: str):
    FacultyStudentMentorship.faculty_id == fid,
    FacultyStudentMentorship.student_id == sid,
    FacultyStudentMentorship.is_active.is_(True),
-   FacultyStudentMentorship.is_primary.is_(True),
+   FacultyStudentMentorship.status == "active",
   ).limit(1)
  )
  if assignment_id is None: raise HTTPException(status_code=404, detail="Active assigned mentee not found")
@@ -48,7 +48,7 @@ async def mentee(db, fid: int, sid: int, tid: str):
    FacultyStudentMentorship.institution_id == tid,
    FacultyStudentMentorship.faculty_id == fid,
    FacultyStudentMentorship.is_active.is_(True),
-   FacultyStudentMentorship.is_primary.is_(True),
+   FacultyStudentMentorship.status == "active",
   )
  )).first()
  if row is None: raise HTTPException(status_code=404, detail="Mentee not found in this institution")
