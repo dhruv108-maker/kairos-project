@@ -192,7 +192,7 @@ test("faculty detailed dashboard exposes cohort health, weekly progress and ment
 });
 
 
-test("student KPI strip uses five performance and work-quality measures", async () => {
+test("student dashboard exposes the five weighted performance KPIs and evidence captions", async () => {
   const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
   for (const label of [
     "OVERALL PERFORMANCE INDEX",
@@ -203,20 +203,29 @@ test("student KPI strip uses five performance and work-quality measures", async 
   ]) {
     assert.ok(dashboard.includes(label), `missing student performance KPI: ${label}`);
   }
+  assert.match(dashboard, /analytics\\/performance\\/me/);
+  assert.match(dashboard, /analytics\\/performance\\/collective/);
+  assert.match(dashboard, /top_job_match_average/);
+  assert.match(dashboard, /approved_logs/);
   assert.match(dashboard, /IndividualPerformanceChart/);
   assert.match(dashboard, /CollectivePerformanceSection/);
-  assert.ok(dashboard.includes("totalHoursLogged"));
-  assert.ok(dashboard.includes("overallIndex"));
-  assert.ok(dashboard.includes("illustrative 40-hour weekly reference"));
+  assert.match(dashboard, /Where You Stand vs\\. All Students/);
+  assert.doesNotMatch(dashboard, /illustrative 40-hour weekly reference|40h reference/);
 });
 
-test("student weekly chart exposes quality split, benchmark reference and radar toggle", async () => {
-  const dashboard = await read("../src/views/dashboards/modern/RoleKpiDashboard.tsx");
-  for (const label of ["Approved hours","Pending review hours","Needs revision hours","40h reference","View weekly log breakdown","Bars","Radar","How to boost"]) {
-    assert.ok(dashboard.includes(label), `missing student chart affordance: ${label}`);
-  }
-  assert.ok(dashboard.includes("setQualityView"));
-  assert.ok(dashboard.includes("RadarChart"));
+test("individual and collective performance charts expose cohort trajectory and distribution views", async () => {
+  const [individual, collective] = await Promise.all([
+    read("../src/views/dashboards/modern/IndividualPerformanceChart.tsx"),
+    read("../src/views/dashboards/modern/CollectivePerformanceSection.tsx"),
+  ]);
+  assert.match(individual, /<ComposedChart data=\{points\}/);
+  assert.match(individual, /dataKey="overall_index"/);
+  assert.match(individual, /dataKey="cohort_avg_index"/);
+  assert.match(individual, /Four-pillar benchmark comparison/);
+  assert.match(individual, /Fastest way to raise your score/);
+  assert.match(collective, /<AreaChart data=\{data\.collective_weekly_trend\}/);
+  assert.match(collective, /<BarChart data=\{data\.score_distribution_histogram\}/);
+  assert.match(collective, /<Scatter data=\{data\.pillar_scatter_correlation\}/);
 });
 
 test("faculty comparison chart opens the selected mentee dossier and matrix offers review action", async () => {
