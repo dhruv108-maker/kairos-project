@@ -34,9 +34,9 @@ body {
 /* Keep the primary Kairos navigation indigo, including the generic glass hover rule. */
 #root .liquid-glass.liquid-glass-sidebar.kairos-indigo-sidebar,
 #root .liquid-glass.liquid-glass-sidebar.kairos-indigo-sidebar:hover {
-  background: #EEF2FF !important;
-  background-color: #EEF2FF !important;
-  border-color: #C7D2FE !important;
+  background: #DDE3FF !important;
+  background-color: #DDE3FF !important;
+  border-color: #A5B4FC !important;
 }
 .liquid-glass-sidebar { border-radius: 24px !important; }
 .liquid-glass-topbar { border-radius: 16px !important; }
