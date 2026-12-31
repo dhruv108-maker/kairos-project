@@ -548,15 +548,12 @@ from app.models.academic import Account
 from app.models.faculty_tools import StudentRepositoryItem
 from app.modules.shared.tenant_context import require_role as require_tenant_role
 from app.services.resume_parser import parse_resume_bytes, MAX_RESUME_BYTES
-from app.core.config import settings
 import hashlib
-import io
 import re
 from pathlib import Path
 import uuid
 from app.modules.audit.service import AuditService
 from app.modules.storage.service import StorageService
-
 resume_router = APIRouter(prefix="/student/deep-profile", tags=["student-deep-profile"])
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME = "application/pdf"
@@ -619,9 +616,6 @@ def _merge_unique(existing: list, incoming: list, key) -> list:
     return merged
 
 
-def _resume_storage_root() -> Path:
-    return settings.VPS_STORAGE_PATH.expanduser().resolve()
-
 
 @resume_router.post("/parse-resume")
 async def parse_student_resume(
@@ -629,7 +623,6 @@ async def parse_student_resume(
     db: DbSession,
     tenant: TenantContextDep,
     file: UploadFile = File(...),
-    auto_apply: bool = Query(default=False),
 ):
     require_tenant_role(tenant, "STUDENT")
     profile = await _student(account, db)
@@ -701,10 +694,6 @@ async def parse_student_resume(
         "suggested_naac_records": parsed["suggested_naac_records"],
         "repository": {"folder_category": "resumes_cv", "title": filename[:255]},
     }
-    if auto_apply and not current["headline"] and not current["bio"] and not current["skills"]:
-        return await _apply_resume_data(account, db, institution_id, profile, student, file_id,
-                                        parsed["extracted_profile"], ["identity","skills","projects","certifications","experience","education"],
-                                        "merge_smart", False)
     return result
 
 
