@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   Activity, ArrowUpRight, Award, BriefcaseBusiness,
@@ -99,9 +99,7 @@ type PerformanceResponse = IndividualPerformanceData & {
   hours_completed?: number;
 };
 
-type Period = "30 days" | "6 months" | "12 months";
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
-type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
 type QueueItem = { title: string; detail: string; to: string; action: string };
 type FacultyDS = {
   cohort_size:number;
@@ -175,9 +173,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
-  const [range,setRange]=useState<Period>("6 months");
-  const [showPrimary,setShowPrimary]=useState(true);
-  const [showSecondary,setShowSecondary]=useState(true);
   const [tab,setTab]=useState<Tab>("Action Required");
   const [stageFilter,setStageFilter]=useState<string|null>(null);
   const [previewPipeline,setPreviewPipeline]=useState(false);
