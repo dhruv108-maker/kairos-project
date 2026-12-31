@@ -688,7 +688,7 @@ class StudentPerformanceModel:
             "Experience & Portfolio": "Add verifiable projects/certifications and submit experiential evidence for NAAC mentor verification.",
         }
         timeline, collective = await self._weekly_trends(students, metrics)
-        report_progress = await self._load_report_progress(selected[\"id\"])
+        report_progress = await self._load_report_progress(selected["id"])
         return {
             "student_id": selected["canonical_student_id"],
             "student_profile_id": selected["id"],
