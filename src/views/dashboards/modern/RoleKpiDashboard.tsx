@@ -466,13 +466,13 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
                   </div>)}
                 </div>
               )}
-              {performance && (performance.weekly_logs?.length ?? 0)>0 ? (
+              {performance && (performance.weekly_logs?.length ?? 0)>0 && (performance.report_versions?.some(version=>version.date) ?? false) ? (
                 <div className="mt-3 h-[245px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={[
-                      ...(performance.weekly_logs??[]).map(log=>({week:log.week,hours:log.hours,score:null as number|null})),
-                      ...(performance.report_versions??[]).map(version=>({week:version.date ?? "Report "+version.label,sort_timestamp:version.sort_timestamp ?? version.version,hours:null as number|null,score:version.score}))
-                    ].sort((a,b)=>(a.sort_timestamp ?? Number.MAX_SAFE_INTEGER)-(b.sort_timestamp ?? Number.MAX_SAFE_INTEGER))} margin={{top:10,right:12,left:0,bottom:4}}>
+                      ...(performance.weekly_logs??[]).map(log=>({week:log.week,sort_timestamp:new Date(log.week+"T00:00:00").getTime(),hours:log.hours,score:null as number|null})),
+                      ...(performance.report_versions??[]).filter(version=>version.date).map(version=>({week:version.date as string,sort_timestamp:version.sort_timestamp ?? version.version,hours:null as number|null,score:version.score}))
+                    ].sort((a,b)=>a.sort_timestamp-b.sort_timestamp)} margin={{top:10,right:12,left:0,bottom:4}}>
                       <CartesianGrid stroke={chartGrid} vertical={false}/>
                       <XAxis dataKey="week" tick={{fontSize:9,fill:chartInk}} tickFormatter={value=>String(value).length>8?String(value).slice(5):String(value)}/>
                       <YAxis yAxisId="hours" domain={[0,40]} tick={{fontSize:9,fill:chartInk}} label={{value:"hrs",angle:-90,position:"insideLeft",fontSize:9}}/>
@@ -486,11 +486,18 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
               ) : (
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex min-h-[210px] flex-col justify-between rounded-xl border border-violet-200/70 bg-violet-50/55 p-4">
-                    <div><p className="text-[10px] font-bold uppercase tracking-wide text-violet-800">Latest Griffin report</p><p className="mt-2 text-3xl font-bold tabular-nums text-violet-950">{performance?.metrics.griffin_quality_score.toFixed(1) ?? "—"}<span className="text-sm">/100</span></p></div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-violet-800">Latest Griffin report</p>
+                      <p className="mt-2 text-3xl font-bold tabular-nums text-violet-950">{performance?.report_versions?.slice(-1)[0]?.score.toFixed(1) ?? performance?.metrics.griffin_quality_score.toFixed(1) ?? "—"}<span className="text-sm">/100</span></p>
+                      {performance?.report_versions?.slice(-1)[0]&&<p className="mt-1 text-[10px] text-violet-800">Report {performance.report_versions.slice(-1)[0].label}</p>}
+                    </div>
                     <Link to="/griffin/core" className="text-xs font-semibold text-violet-900">Inspect report versions ↗</Link>
                   </div>
                   <div className="flex min-h-[210px] flex-col justify-between rounded-xl border border-dashed border-slate-300 bg-white/30 p-4">
-                    <div><p className="text-sm font-semibold text-slate-900">No daily work logs recorded yet</p><p className="mt-1 text-xs leading-5 text-slate-600">Your Griffin report remains visible. Add your first work log to begin the weekly progress line.</p></div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">No daily work logs recorded yet</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">Your Griffin report remains visible. Add your first work log to begin the weekly progress line.</p>
+                    </div>
                     <Link to="/participation" className="inline-flex w-fit rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">+ Log Today’s Work ↗</Link>
                   </div>
                 </div>
