@@ -93,16 +93,6 @@ type Period = "30 days" | "6 months" | "12 months";
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type TrendPoint = { period: string; primary: number; secondary: number; dateKey: string };
 type QueueItem = { title: string; detail: string; to: string; action: string };
-type StudentDS = {
-  overall_performance_index?: {score:number|null;tier:string;explanation:string};
-  weekly_work_and_quality?: {items:Array<{week_label:string;week_start:string;hours_logged:number;target_hours:number|null;target_basis?:string;approved_logs:number;pending_logs:number;revision_logs:number;quality_pct:number|null}>;plain_summary:string;weekly_target_available:boolean};
-  report_and_academic_growth?: Array<{stage:string;academic_score:number|null;report_quality:number|null;note:string}>;
-  quality_dimensions?: Array<{dimension:string;score:number|null;cohort_avg:number|null;improvement_tip:string;source_rating?:number|null;source_cgpa?:number|null;evidence_skill_count?:number}>;
-  hours_pace:{available:boolean;reason:string;activity_logs_per_week:number;avg_hours_per_week:number|null;projected_end_hours:number|null;required_target_hours:number|null;pace_status:string;recommended_daily_hours:number|null};
-  logging_consistency:{consistency_score:number;rolling_14_day_ratio:number;current_streak_days:number;weekday_distribution:Array<{day:string;count:number;intensity:number}>};
-  applications:{kairos:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};external:{applied:number;interviews:number;offers:number;applied_to_interview_rate:number|null;interview_to_offer_rate:number|null};median_response_turnaround_days:number|null;next_best_action:string};
-  griffin:{trajectory:Array<{version:number;score:number}>;version_delta:number|null;rubric_dimensions:Array<{dimension:string;score:number|null}>;cohort_benchmark:{scope:string;sample_size:number;dimensions:Record<string,number|null>};lowest_dimension:{dimension:string;score:number}|null;recommendation:string};
-};
 type FacultyDS = {
   cohort_size:number;
   cohort_health_summary?: {total_active_mentees:number;thriving:number;needs_attention:number;average_report_quality:number|null;weekly_log_approval_rate:number|null};
@@ -185,7 +175,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [mentees,setMentees]=useState<Row[]|null>(null);
   const [externalAppCount,setExternalAppCount]=useState<number|null>(null);
   const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
-  const [studentInsights,setStudentInsights]=useState<StudentDS|null>(null);
   const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
   const [studentPerformance,setStudentPerformance]=useState<PerformanceResponse|null>(null);
   const [collectivePerformance,setCollectivePerformance]=useState<CollectivePerformanceData|null>(null);
@@ -214,11 +203,11 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setSummary(studentDemoData.summary);setApplications(studentDemoData.applications);setReports(studentDemoData.reports);
         setLogs(studentDemoData.logs);setPlacements(studentDemoData.placements);setResults(studentDemoData.results);
         setFeedback(studentDemoData.feedback);setMentees(null);setExternalAppCount(studentDemoData.externalAppCount);
-        setExternalDueReminders(studentDemoData.externalDueReminders);setStudentInsights(studentDemoData.insights);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(null);
+        setExternalDueReminders(studentDemoData.externalDueReminders);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(null);
       }else{
         setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
         setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
-        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setCollectivePerformance(null);
+        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setCollectivePerformance(null);
       }
       setBusy(false);setRefreshing(false);return;
     }
@@ -233,7 +222,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     };
     try {
       if(isStudent){
-        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,dsData,performanceData]=await Promise.all([
+        const [overview,a,r,l,p,s,feedbackList,externalApps,externalReminderData,performanceData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
           optional<{items:Row[]}>("/modules/applications/tracker/me"),
           optional<{items:Row[]}>("/reports/me"),
@@ -243,13 +232,12 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
           optional<ExternalAppSummary>("/student/external-applications"),
           optional<ExternalReminderSummary>("/student/external-applications/reminders/upcoming"),
-          optional<StudentDS>("/analytics/student/ds-insights"),
           optional<PerformanceResponse>("/analytics/performance/me")
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setStudentInsights(dsData);setFacultyInsights(null);setStudentPerformance(performanceData??null);setCollectivePerformance(performanceData?.collective??null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(performanceData??null);setCollectivePerformance(performanceData?.collective??null);
       } else if(isFaculty) {
         const [dashboard,reportData,logData,feedbackList,dsData,collectiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
@@ -261,7 +249,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(dsData);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       } else {
         const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
@@ -270,7 +258,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<CollectivePerformanceData>("/analytics/performance/collective")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
-        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentInsights(null);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       }
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
@@ -530,7 +518,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         </section>
       ) : null}
 
-            {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
+            {!isStudent && collectivePerformance && <CollectivePerformanceSection data={collectivePerformance} title={isFaculty ? "Assigned mentee cohort performance" : "Institute-wide student performance"} />}
+      {isFaculty&&facultyInsights&&<section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" aria-label="Faculty data science insights">
         <article className="liquid-glass-card p-4 sm:p-5 lg:col-span-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Early-warning model</p><h2 className="mt-1 text-base font-semibold text-slate-900">Mentee risk matrix</h2><p className="mt-1 text-[11px] text-slate-500">Weighted deterministic score from available logs, reviews and Griffin outcomes.</p></div><span className="rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{facultyInsights.cohort_size} assigned mentees</span></div>
           <div className="mt-4 space-y-2">{facultyInsights.risk_matrix.map(item=><div key={item.student_id} className="liquid-glass-highlight rounded-xl p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><button type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className="truncate text-left text-xs font-semibold text-slate-900 hover:text-blue-700 hover:underline">{item.student_name}</button><p className="mt-1 text-[10px] text-slate-500">{item.risk_drivers.join(" · ")}</p></div><div className="flex shrink-0 items-center gap-2"><div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{Math.round(item.risk_score)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Risk / 100</p></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold "+(item.risk_tier==="High Attention"?"bg-rose-100 text-rose-800":item.risk_tier==="Watchlist"?"bg-amber-100 text-amber-800":"bg-emerald-100 text-emerald-800")}>{item.risk_tier}</span><Link to={"/faculty/mentees/"+item.student_id} className="rounded-lg border border-white/90 bg-white/75 px-2.5 py-2 text-[10px] font-semibold text-slate-800">Open Review ↗</Link></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className={"h-full rounded-full "+(item.risk_tier==="High Attention"?"bg-rose-500":item.risk_tier==="Watchlist"?"bg-amber-500":"bg-emerald-500")} style={{width:item.risk_score+"%"}}/></div></div>)}{!facultyInsights.risk_matrix.length&&<p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">No active assigned mentees in this institution.</p>}</div>
         </article>
