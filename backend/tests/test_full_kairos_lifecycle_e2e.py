@@ -56,7 +56,13 @@ async def connected_lifecycle():
         roles = [Role(id=f"role-{name}", name=name.upper()) for name in (
             "ADMIN", "STUDENT", "FACULTY", "INDUSTRY_MENTOR"
         )]
-        session.add_all([institution, school, department, *roles])
+        session.add(institution)
+        await session.flush()
+        session.add(school)
+        await session.flush()
+        session.add(department)
+        await session.flush()
+        session.add_all(roles)
         await session.flush()
         role_ids = {item.name: item.id for item in roles}
         session.add_all([
