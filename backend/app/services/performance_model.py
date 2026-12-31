@@ -410,21 +410,30 @@ class StudentPerformanceModel:
 
         completeness = float(profile.profile_completeness_pct or 0)
         identity_evidence = 1.0 if evidence["identity_verified"] else 0.0
-        profile_evidence = (
-            bool(profile.abc_id)
-            + identity_evidence
-            + bool(evidence["resumes"])
-            + bool(profile.bio)
-            + bool(profile.portfolio_url or profile.github_url)
-        ) / 5.0 * 100.0
+        profile_evidence_count = sum((
+            bool(profile.abc_id),
+            bool(evidence["identity_verified"]),
+            bool(evidence["resumes"]),
+            bool(profile.bio),
+            bool(profile.portfolio_url or profile.github_url),
+        ))
+        profile_evidence = profile_evidence_count / 5.0 * 100.0
         completeness_score = 0.5 * completeness + 0.5 * profile_evidence
-
         cgpa_score = _clamp(float(profile.cgpa or 0) * 10.0)
         attendance_rating = attendance.get(row["id"])
         attendance_score = _normalise_feedback(attendance_rating[0]) if attendance_rating else 0.0
-        # Backlog status is absent from the current student academic schema.
-        academic_score = _score(0.85 * cgpa_score + 0.15 * attendance_score)
-        profile_score = _score(0.5 * completeness_score + 0.5 * academic_score)
+        academic_evidence_available = profile.cgpa is not None or attendance_rating is not None
+        academic_score = _score(
+            0.85 * cgpa_score + 0.15 * attendance_score
+        ) if academic_evidence_available else 0.0
+        profile_source_available = bool(
+            profile.profile_completeness_pct is not None
+            or profile_evidence_count
+            or academic_evidence_available
+        )
+        profile_score = _score(
+            0.5 * completeness_score + 0.5 * academic_score
+        ) if profile_source_available else 0.0
 
         placements = evidence["placements"]
         participations = evidence["participations"]
@@ -432,14 +441,20 @@ class StudentPerformanceModel:
             float(getattr(item, "target_hours", 0) or 0)
             for item in participations
         )
-        logged_hours = sum(float(item.hours_worked or 0) for item in log_rows if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"})
+        logged_hours = sum(
+            float(item.hours_worked or 0)
+            for item in log_rows
+            if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"}
+        )
         hours_score = _clamp(logged_hours / target_hours * 100.0) if target_hours > 0 else 0.0
-
-        submitted_logs = [item for item in log_rows if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"}]
+        submitted_logs = [
+            item for item in log_rows
+            if item.status.upper() in {"SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED"}
+        ]
         approved_logs = [item for item in log_rows if item.status.upper() == "INDUSTRY_REVIEWED"]
         approval_score = 100.0 * len(approved_logs) / len(submitted_logs) if submitted_logs else 0.0
         griffin = evidence["griffin"]
-        latest_griffin = float(griffin[0][0].alignment_score) if griffin else 0.0
+        latest_griffin = _clamp(float(griffin[0][0].alignment_score)) if griffin else 0.0
         feedback_groups: dict[str, list[float]] = defaultdict(list)
         for item in evidence["feedback"]:
             reviewer = item.reviewer_type.strip().casefold()
@@ -451,9 +466,12 @@ class StudentPerformanceModel:
             if feedback_groups.get(key)
         ]
         feedback_score = mean(three_way) if three_way else 0.0
+        internship_evidence_available = bool(
+            participations or log_rows or griffin or evidence["feedback"]
+        )
         internship_score = _score(
             0.35 * hours_score + 0.25 * approval_score + 0.25 * latest_griffin + 0.15 * feedback_score
-        )
+        ) if internship_evidence_available else 0.0
 
         verified_items = [
             item for item in evidence["portfolio"]
@@ -473,20 +491,51 @@ class StudentPerformanceModel:
             1 for application in evidence["tracker_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
         )
-        external = external_progressed
-        app_score = _clamp((progressed_apps + external) / 3.0 * 100.0)
-        experience_score = _score(0.40 * verified_volume + 0.35 * naac_score + 0.25 * app_score)
-
-        total = _score(
-            0.25 * skill_score + 0.20 * profile_score + 0.35 * internship_score + 0.20 * experience_score
+        app_score = _clamp((progressed_apps + external_progressed) / 3.0 * 100.0)
+        experience_evidence_available = bool(
+            profile.projects_json
+            or profile.certifications_json
+            or evidence["portfolio"]
+            or evidence["naac"]
+            or evidence["applications"]
+            or evidence["external_applications"]
+            or evidence["tracker_applications"]
         )
+        experience_score = _score(
+            0.40 * verified_volume + 0.35 * naac_score + 0.25 * app_score
+        ) if experience_evidence_available else 0.0
+
+        evidence_flags = {
+            "skill": bool(declared_count or verified_skill_count or applied_count or match_scores),
+            "profile": profile_source_available,
+            "internship": internship_evidence_available,
+            "experience": experience_evidence_available,
+        }
+        active_weight = sum(
+            weight for key, weight in zip(
+                ("skill", "profile", "internship", "experience"),
+                PILLAR_WEIGHTS.values(),
+            ) if evidence_flags[key]
+        )
+        weighted_total = sum(
+            score * weight
+            for key, score, weight in (
+                ("skill", skill_score, 0.25),
+                ("profile", profile_score, 0.20),
+                ("internship", internship_score, 0.35),
+                ("experience", experience_score, 0.20),
+            )
+            if evidence_flags[key]
+        )
+        total = _score(weighted_total / active_weight) if active_weight else 0.0
+        tier = _tier(total) if active_weight else "Needs Focus"
         coverage = {
             "declared_skills": declared_count,
             "verified_skills": verified_skill_count,
             "applied_skills": applied_count,
             "job_matches": len(match_scores),
-            "top_job_match_average": round(demand_pct, 1),
-            "profile_completeness_available": profile.profile_completeness_pct is not None,
+            "top_job_match_average": round(demand_pct, 1),\n                "hours_completed": round(logged_hours, 1),\n                "total_logged_hours": round(logged_hours, 1),
+            "profile_completeness_available": profile.profile_completeness_pct is not None,\n            "pillar_evidence": evidence_flags,\n            "active_pillar_count": sum(evidence_flags.values()),\n            "partial_score_basis": [name for name, active in evidence_flags.items() if active],
             "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
             "resume_sha256_count": len(evidence["resumes"]),
