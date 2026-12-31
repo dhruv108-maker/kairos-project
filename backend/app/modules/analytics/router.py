@@ -4,6 +4,7 @@ from app.models.academic import Department, School, StudentProfile, FacultyProfi
 from app.models.mentorship import FacultyStudentMentorship
 from app.modules.shared.tenant_context import require_permission
 from app.services.performance_model import compute_collective_performance, compute_student_performance
+from app.services.student_metrics_engine import calculate_student_metrics
 
 from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep
 from app.modules.analytics.service import AnalyticsAccessError, AnalyticsService
@@ -86,8 +87,7 @@ async def student_comprehensive_dashboard(
     require_permission(tenant, "STUDENT")
     profile = await _student_profile_for_account(db, str(account.id), tenant.institution_id)
     try:
-        from app.services.performance_model import compute_student_comprehensive_metrics
-        return await compute_student_comprehensive_metrics(db, tenant.institution_id, int(profile.id))
+        return await calculate_student_metrics(db, tenant, int(profile.id))
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
 
@@ -124,12 +124,11 @@ async def faculty_comprehensive_dashboard(
         .where(School.institution_id == tenant.institution_id, Student.id.in_(mentee_ids))
     )).all()
     profile_ids = {int(row[0]) for row in profile_rows}
-    from app.services.performance_model import compute_student_comprehensive_metrics
     cards = []
     for profile_id, canonical_id, full_name, legal_name, student_number in profile_rows:
         try:
-            metric = await compute_student_comprehensive_metrics(
-                db, tenant.institution_id, int(profile_id), visible_profile_ids=profile_ids
+            metric = await calculate_student_metrics(
+                db, tenant, int(profile_id), visible_profile_ids=profile_ids
             )
         except LookupError:
             continue
@@ -214,10 +213,9 @@ async def faculty_mentee_comprehensive(
             FacultyStudentMentorship.faculty_id == faculty.id,
             FacultyStudentMentorship.is_active.is_(True), FacultyStudentMentorship.status == "active")
     )).all()}
-    from app.services.performance_model import compute_student_comprehensive_metrics
     try:
-        return await compute_student_comprehensive_metrics(
-            db, tenant.institution_id, int(profile.id), visible_profile_ids=visible
+        return await calculate_student_metrics(
+            db, tenant, int(profile.id), visible_profile_ids=visible
         )
     except LookupError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from None
