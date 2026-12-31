@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Search, Users, ArrowUpRight, RefreshCw } from "lucide-react";
 import { ApiError, apiRequest } from "@/api/kairos-client";
@@ -26,7 +26,7 @@ export default function FacultyMenteesListPage() {
   const [error, setError] = useState("");
   const [selectedStudent, setSelectedStudent] = useState<number | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -37,9 +37,9 @@ export default function FacultyMenteesListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [history]);
 
-  useEffect(() => { void load(); }, [history]);
+  useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => items.filter((item) => {
     const query = search.trim().toLowerCase();
