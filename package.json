@@ -11,7 +11,8 @@
     "test:registration-selector": "node scripts/check-registration-cohort-selector.mjs",
     "test:aadhaar-banner": "node --test scripts/aadhaar-verification-banner.test.mjs",
     "test:rbac-dashboards": "node --test scripts/rbac-and-dashboards.test.mjs",
-    "test:settings-appearance": "node scripts/run-settings-appearance-tests.mjs"
+    "test:settings-appearance": "node scripts/run-settings-appearance-tests.mjs",
+    "test": "npm run test:registration-selector && npm run test:aadhaar-banner && npm run test:rbac-dashboards && npm run test:settings-appearance"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
