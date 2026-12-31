@@ -1,5 +1,5 @@
 """Tenant-isolated faculty mentoring, evaluation, and student repository endpoints."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import uuid4
 from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Query
@@ -499,7 +499,7 @@ async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSe
     weekly = {}
     for log in logs:
         key = log.work_date.isocalendar()[:2]
-        weekly[key] = weekly.get(key, 0.0) + float(getattr(log, "hours_worked", 0) or 0)
+        weekly[key] = weekly.get(key, 0.0) + float(float(log.hours_worked or 0) or 0)
     weekly_hours = [weekly[key] for key in sorted(weekly)]
     feedback_rows = (await db.scalars(select(InternshipWeeklyFeedback).where(InternshipWeeklyFeedback.institution_id == tenant.institution_id, InternshipWeeklyFeedback.participation_id.in_(pids)))).all() if pids else []
     self_ratings = [float(row.overall_rating) for row in feedback_rows
@@ -514,6 +514,7 @@ async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSe
         weekly_hours=weekly_hours,
         griffin_scores=[float(row.alignment_score) for row in griffin],
         log_weekdays=[row.work_date.strftime("%a") for row in logs],
+        log_consistency_rate=sum(row.work_date >= date.today() - timedelta(days=13) for row in logs) / 14 * 100,
         career_track=getattr(profile, "career_track", None),
         verified_naac_count=sum(row.dvv_status in {"mentor_verified", "iqac_approved"} for row in evidence),
         internship_hours=sum(weekly_hours), self_ratings=self_ratings, mentor_ratings=mentor_ratings,
