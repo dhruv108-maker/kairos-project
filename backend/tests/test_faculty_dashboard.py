@@ -89,3 +89,20 @@ def test_blind_assessment_router_requires_explicit_tenant_role_boundary():
     for path in ("/assessment-rubrics", "/blind-assessments/me", "/blind-assessments/assignments/{assignment_id}/scores"):
         assert path in routes
         assert "tenant" in routes[path].endpoint.__code__.co_varnames
+
+
+def test_legacy_faculty_routes_require_tenant_context_on_every_handler():
+    from app.api.faculty import router as faculty_router
+
+    routes = {route.path: route for route in faculty_router.routes}
+    for path in ("/faculty/me", "/faculty/me/affiliations", "/faculty/me/placements"):
+        assert "tenant" in routes[path].endpoint.__code__.co_varnames
+
+
+def test_tenant_context_does_not_promote_global_faculty_role_into_tenant_role():
+    import inspect
+    from app.modules.shared.tenant_context import resolve_tenant_context
+
+    source = inspect.getsource(resolve_tenant_context)
+    assert "for role in (*memberships, *tenant_roles)" in source
+    assert 'is_platform_admin = "PLATFORM_ADMIN" in' in source

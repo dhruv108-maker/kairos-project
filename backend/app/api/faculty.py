@@ -52,7 +52,7 @@ async def get_my_faculty_profile(
 
 @router.patch("/me", response_model=FacultyProfileResponse)
 async def update_my_faculty_profile(
-    payload: ProfileUpdate, account: CurrentAccount, db: DbSession
+    payload: ProfileUpdate, account: CurrentAccount, db: DbSession, tenant: TenantContextDep
 ) -> FacultyProfileResponse:
     profile = await require_active_faculty(account, db, tenant)
     changes = payload.model_dump(exclude_unset=True)
@@ -66,7 +66,7 @@ async def update_my_faculty_profile(
 
 
 @router.get("/me/affiliations")
-async def get_my_faculty_affiliations(account: CurrentAccount, db: DbSession) -> dict:
+async def get_my_faculty_affiliations(account: CurrentAccount, db: DbSession, tenant: TenantContextDep) -> dict:
     profile = await require_active_faculty(account, db, tenant)
     # Keep the current response explicit until the deployed affiliation columns are fully mapped.
     return {
@@ -82,13 +82,13 @@ from app.models.evaluation import ReportSubmission
 from app.models.internship import InternshipPlacement
 
 @router.get("/me/placements")
-async def list_my_internship_placements(account: CurrentAccount, db: DbSession) -> dict[str, Any]:
+async def list_my_internship_placements(account: CurrentAccount, db: DbSession, tenant: TenantContextDep) -> dict[str, Any]:
     profile = await require_active_faculty(account, db, tenant)
     if profile is None:
         raise HTTPException(status_code=404, detail="Faculty profile not found")
     rows = (await db.execute(
         select(InternshipPlacement)
-        .where(InternshipPlacement.faculty_supervisor_id == profile.id)
+        .where(InternshipPlacement.faculty_supervisor_id == profile.id, InternshipPlacement.institution_id == tenant.institution_id)
         .order_by(InternshipPlacement.start_date.desc())
     )).scalars().all()
     return {"items": [

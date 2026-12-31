@@ -67,13 +67,15 @@ async def resolve_tenant_context(
         )
     ).all()
     global_roles = await IdentityService(db).roles_for(account_id)
+    is_platform_admin = "PLATFORM_ADMIN" in {str(role).upper() for role in global_roles}
 
+    # Only active membership and institution-scoped roles may grant tenant permissions.
+    # Global roles are excluded, except PLATFORM_ADMIN as the explicit platform override.
     normalized = {
         ROLE_ALIASES.get(str(role).upper(), str(role).upper())
-        for role in (*memberships, *tenant_roles, *global_roles)
+        for role in (*memberships, *tenant_roles)
     }
-    is_platform_admin = "PLATFORM_ADMIN" in normalized
-    if not memberships and not tenant_roles and not is_platform_admin:
+    if not memberships and not is_platform_admin:
         raise HTTPException(status_code=403, detail="No active membership in this institution")
     if institution.status != "ACTIVE" and not is_platform_admin:
         raise HTTPException(status_code=403, detail="Institution is not active")
