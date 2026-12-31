@@ -229,8 +229,8 @@ async def create_institution(payload: InstitutionCreate, account: CurrentAccount
 
 @router.get("/me")
 async def list_my_institutions(account: CurrentAccount, db: DbSession):
-    """Return only active institutions explicitly associated with this account."""
-    membership_rows = (await db.execute(
+    """Return only active institution memberships owned by the authenticated account."""
+    rows = (await db.execute(
         select(Institution, InstitutionMembership.role)
         .join(InstitutionMembership, InstitutionMembership.institution_id == Institution.id)
         .where(
@@ -240,26 +240,18 @@ async def list_my_institutions(account: CurrentAccount, db: DbSession):
         )
         .order_by(Institution.name.asc())
     )).all()
-    scoped_role_rows = (await db.execute(
-        select(Institution, Role.name)
-        .join(AccountRole, AccountRole.institution_id == Institution.id)
-        .join(Role, Role.id == AccountRole.role_id)
-        .where(
-            AccountRole.account_id == str(account.id),
-            AccountRole.institution_id.is_not(None),
-            func.upper(Institution.status) == "ACTIVE",
-        )
-        .order_by(Institution.name.asc())
-    )).all()
-    combined = {}
-    for item, role in (*membership_rows, *scoped_role_rows):
-        entry = combined.setdefault(item.id, {
-            "id": item.id, "name": item.name, "slug": item.slug,
-            "status": item.status, "roles": [],
-        })
-        if role not in entry["roles"]:
-            entry["roles"].append(role)
-    return {"items": list(combined.values())}
+    return {
+        "items": [
+            {
+                "id": institution.id,
+                "name": institution.name,
+                "slug": institution.slug,
+                "status": institution.status,
+                "roles": [role],
+            }
+            for institution, role in rows
+        ]
+    }
 
 @router.get("")
 async def list_institutions(account: CurrentAccount, db: DbSession):

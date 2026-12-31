@@ -30,3 +30,59 @@ def test_shared_api_client_attaches_selected_institution_header():
     content = source.read_text(encoding="utf-8")
     assert 'headers.set("X-Institution-ID", institutionId)' in content
     assert "ensureActiveInstitutionId" in content
+
+
+@pytest.mark.asyncio
+async def test_tenant_context_uses_active_membership_only(monkeypatch):
+    from app.modules.shared import tenant_context
+
+    class FakeResult:
+        def __init__(self, values):
+            self._values = values
+        def all(self):
+            return self._values
+
+    class FakeDb:
+        def __init__(self):
+            self.calls = 0
+        async def scalar(self, statement):
+            return type("Institution", (), {"id": "tenant-a", "status": "ACTIVE"})()
+        async def scalars(self, statement):
+            self.calls += 1
+            return FakeResult(["FACULTY"] if self.calls == 1 else ["FACULTY"])
+    class FakeIdentity:
+        def __init__(self, db):
+            pass
+        async def roles_for(self, account_id):
+            return ["FACULTY"]
+
+    monkeypatch.setattr(tenant_context, "IdentityService", FakeIdentity)
+    context = await tenant_context.resolve_tenant_context(
+        FakeDb(), account_id="user-a", institution_id="tenant-a"
+    )
+    assert context.role == "FACULTY_MENTOR"
+
+
+@pytest.mark.asyncio
+async def test_tenant_context_rejects_inactive_membership_even_with_global_faculty_role(monkeypatch):
+    from app.modules.shared import tenant_context
+
+    class FakeResult:
+        def all(self):
+            return []
+    class FakeDb:
+        async def scalar(self, statement):
+            return type("Institution", (), {"id": "tenant-a", "status": "ACTIVE"})()
+        async def scalars(self, statement):
+            return FakeResult()
+    class FakeIdentity:
+        def __init__(self, db):
+            pass
+        async def roles_for(self, account_id):
+            return ["FACULTY"]
+    monkeypatch.setattr(tenant_context, "IdentityService", FakeIdentity)
+    with pytest.raises(HTTPException) as denied:
+        await tenant_context.resolve_tenant_context(
+            FakeDb(), account_id="user-a", institution_id="tenant-a"
+        )
+    assert denied.value.status_code == 403

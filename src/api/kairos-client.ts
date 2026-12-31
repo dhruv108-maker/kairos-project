@@ -23,15 +23,18 @@ export function clearActiveInstitutionId(): void {
  * memberships. Never select an arbitrary tenant when a user belongs to more
  * than one institution.
  */
-export async function ensureActiveInstitutionId(): Promise<string | null> {
+export async function ensureActiveInstitutionId(forceRefresh = false): Promise<string | null> {
   if (institutionResolutionInFlight) return institutionResolutionInFlight;
   institutionResolutionInFlight = (async () => {
-    const current = getActiveInstitutionId();
+    const current = forceRefresh ? null : getActiveInstitutionId();
     const response = await apiRequest<{ items: Array<{ id: string; name: string; status: string; roles?: string[] }> }>("/institutions/me");
     const institutions = response.items ?? [];
-    if (current && institutions.some((item) => item.id === current && item.status.toUpperCase() === "ACTIVE")) return current;
     const active = institutions.filter((item) => item.status.toUpperCase() === "ACTIVE");
-    if (active.length === 1) { setActiveInstitutionId(active[0].id); return active[0].id; }
+    if (current && active.some((item) => item.id === current)) return current;
+    if (active.length === 1) {
+      setActiveInstitutionId(active[0].id);
+      return active[0].id;
+    }
     clearActiveInstitutionId();
     return null;
   })();
@@ -174,10 +177,13 @@ export async function apiRequest<T>(
   }
   const requiresInstitution = /^\/(?:faculty\/|faculty-management\/|students\/|institutions\/[^/]+\/)/.test(path);
   if (requiresInstitution && !getActiveInstitutionId()) {
-    throw new ApiError(
-      "Select an active institution before opening this page. If you belong to multiple institutions, choose one in the institution switcher.",
-      400,
-    );
+    const selected = await ensureActiveInstitutionId();
+    if (!selected) {
+      throw new ApiError(
+        "No active institution is selected. Choose an institution you belong to, then retry.",
+        400,
+      );
+    }
   }
   if (!isSessionEndpoint && accessTokenExpiresSoon(getAccessToken())) {
     await refreshSession();
@@ -198,6 +204,21 @@ export async function apiRequest<T>(
 
   const requestUrl = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
   let response = await fetch(requestUrl, { ...init, headers, credentials: "include" });
+  if ((response.status === 400 || response.status === 403) && institutionId && !isInstitutionBootstrap && !isSessionEndpoint) {
+    const body = await response.clone().json().catch(() => ({})) as { detail?: unknown };
+    const tenantRejected = typeof body.detail === "string" &&
+      (body.detail.includes("X-Institution-ID") ||
+       body.detail.includes("No active membership in this institution") ||
+       body.detail.includes("Institution not found"));
+    if (tenantRejected) {
+      clearActiveInstitutionId();
+      const nextInstitution = await ensureActiveInstitutionId(true);
+      if (nextInstitution && nextInstitution !== institutionId) {
+        headers.set("X-Institution-ID", nextInstitution);
+        response = await fetch(requestUrl, { ...init, headers, credentials: "include" });
+      }
+    }
+  }
   if (response.status === 401 && !isSessionEndpoint) {
     const renewed = await refreshSession();
     if (renewed) {
@@ -274,10 +295,9 @@ export async function getRoleDashboard(account: KairosAccount): Promise<unknown>
     return apiRequest("/students/me/dashboard");
   }
 
-  // The institution ID is resolved from the authenticated user's permitted institutions.
+  // The request header and dashboard path use the same verified active membership.
   try {
-    const result = await apiRequest<{ items: Array<{ id: string }> }>("/institutions");
-    const institutionId = result.items?.[0]?.id;
+    const institutionId = await ensureActiveInstitutionId();
     if (!institutionId) return null;
     return await apiRequest(`/institutions/${encodeURIComponent(institutionId)}/dashboard`);
   } catch (error) {
