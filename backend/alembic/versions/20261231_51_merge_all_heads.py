@@ -1,7 +1,7 @@
 """Merge all remaining KAIROS migration heads."""
 
 revision = "20261231_51"
-down_revision = ("20261230_50", "20261231_48")
+down_revision = ("20261230_50", "20261231_49")
 branch_labels = None
 depends_on = None
 
