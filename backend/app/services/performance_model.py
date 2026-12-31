@@ -650,6 +650,10 @@ class StudentPerformanceModel:
         weekly_counts = defaultdict(float)
         for student_id, work_date, hours in weekly_logs:
             weekly_counts[(int(student_id), _week_start(work_date))] += float(hours or 0)
+        weekly_p90: dict[date, float] = {}
+        for week in weeks:
+            weekly_values = [weekly_counts.get((row["id"], week), 0.0) for row in students]
+            weekly_p90[week] = _p90(weekly_values) if any(weekly_values) else 0.0
 
         individual: dict[int, list[dict]] = {}
         collective = []
@@ -659,7 +663,7 @@ class StudentPerformanceModel:
                 hours = weekly_counts.get((row["id"], week), 0.0)
                 # Weekly time-series score is based on observed work/portfolio progress.
                 # Static dimensions are held as-of-current until history is persisted.
-                execution = _clamp(hours / 40.0 * 100.0)
+                execution = _clamp(hours / weekly_p90[week] * 100.0) if weekly_p90[week] > 0 else 0.0
                 internship_idx = round(0.35 * execution + 0.65 * metric["internship_score"], 1)
                 entries.append({
                     "week": week.isoformat(),
