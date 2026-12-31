@@ -73,16 +73,17 @@ def main() -> None:
 
             for institution in institutions:
                 students = session.execute(
-                    select(Student.id)
+                    select(Student.id, StudentProfile.current_semester)
                     .join(StudentProfile, StudentProfile.student_id == Student.id)
                     .join(Department, Department.id == StudentProfile.department_id)
                     .join(School, School.id == Department.school_id)
                     .where(School.institution_id == institution.id)
                     .order_by(Student.id)
                 ).all()
-                for (student_id,) in students:
+                for student_id, current_semester in students:
                     student_count += 1
-                    for semester in range(1, 8):
+                    first_semester = max(1, int(current_semester or 1) - 6)
+                    for semester in range(first_semester, int(current_semester or 1) + 1):
                         existing = session.scalar(select(StudentSemesterPerformance.id).where(
                             StudentSemesterPerformance.institution_id == institution.id,
                             StudentSemesterPerformance.student_id == student_id,
