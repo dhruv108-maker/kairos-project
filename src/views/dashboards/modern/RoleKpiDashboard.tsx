@@ -361,12 +361,18 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const griffinEvaluations=summary?.griffin_evaluations==null?"—":String(summary.griffin_evaluations);
   const blindQaPassRate=summary?.blind_qa_pass_rate==null?"—":`${summary.blind_qa_pass_rate.toFixed(1)}%`;
 
+  const totalHoursLogged=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.hours_logged,0)??null;
+  const totalApprovedLogs=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.approved_logs,0)??0;
+  const totalResolvedLogs=studentInsights?.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.approved_logs+item.revision_logs,0)??0;
+  const logQualityPct=totalResolvedLogs?Math.round(totalApprovedLogs/totalResolvedLogs*100):null;
+  const overallIndex=studentInsights?.overall_performance_index?.score??null;
+  const latestGriffin=studentInsights?.griffin.trajectory.length?studentInsights.griffin.trajectory[studentInsights.griffin.trajectory.length-1].score:null;
   const kpis:Metric[]=isStudent?[
-    {label:"PROFILE READINESS",value:summary?.portfolio?.completeness?.percentage==null?"—":Math.round(summary.portfolio.completeness.percentage)+"%",note:"Verified profile completion",icon:GraduationCap,href:"/student/profile"},
-    {label:"ACTIVE APPLICATIONS",value:activeApplications,note:"Applications in your pipeline",icon:BriefcaseBusiness,href:"/student/applications"},
-    {label:"LOGGED HOURS",value:"—",note:"Duration is not captured by the current work-log schema",icon:Clock3,href:"/internships/during"},
-    {label:"WEEKLY REVIEWS",value:pendingReviews,note:"Feedback review records",icon:CalendarCheck,href:"/internships/feedback"},
-    {label:"GRIFFIN SCORE",value:griffinScore,note:"Latest published evaluation",icon:Award,href:"/griffin/core"}
+    {label:"OVERALL SCORE",value:overallIndex===null?"—":overallIndex+"/100",note:studentInsights?.overall_performance_index?.tier??"Insufficient evidence",icon:GraduationCap,href:"/student/profile"},
+    {label:"HOURS COMPLETED",value:totalHoursLogged===null?"—":totalHoursLogged.toFixed(1)+" h",note:"Saved daily work-log duration",icon:Clock3,href:"/internships/during"},
+    {label:"LOG QUALITY",value:logQualityPct===null?"—":logQualityPct+"% approved",note:"Resolved submitted work-log reviews",icon:FileCheck2,href:"/internships/during"},
+    {label:"LATEST GRIFFIN QUALITY",value:latestGriffin===null?"—":latestGriffin+"/100",note:"Latest completed report evaluation",icon:Award,href:"/griffin/core"},
+    {label:"TOP JOB MATCH",value:jobRecommendations[0]===undefined?"—":Math.round(jobRecommendations[0].match_percentage)+"%",note:jobRecommendations[0]?.title??"No matched opportunity yet",icon:BriefcaseBusiness,href:"/jobs"}
   ]:isFaculty?[
     {label:"ASSIGNED MENTEES",value:summary?.active_mentees==null?"—":String(summary.active_mentees),note:"Active supervision relationships",icon:Users,href:"/faculty/progress"},
     {label:"ACTIVE INTERNSHIPS",value:summary?.active_internships==null?"—":String(summary.active_internships),note:"Assigned live placements",icon:BriefcaseBusiness,href:"/faculty/progress"},
