@@ -35,9 +35,12 @@ const accentOptions: Array<{ value: WorkspaceAccent; label: string; color: strin
   { value: "coral", label: "Rose Coral", color: "#E11D48" },
 ];
 const wallpapers: Array<{ value: WorkspaceWallpaper; label: string; light: string; dark: string }> = [
-  { value: "botanical-mist", label: "Botanical Mist", light: "linear-gradient(135deg,#D1FAE5,#F8FAFC,#DBEAFE)", dark: "linear-gradient(135deg,#064E3B,#0F172A,#312E81)" },
-  { value: "alpine-dawn-dusk", label: "Alpine Dawn / Dusk", light: "linear-gradient(135deg,#BAE6FD,#F8FAFC,#FED7AA)", dark: "linear-gradient(135deg,#164E63,#172554,#292524)" },
-  { value: "minimal-studio-mesh", label: "Minimal Studio Mesh", light: "linear-gradient(135deg,#E2E8F0,#F8FAFC,#DDD6FE)", dark: "linear-gradient(135deg,#334155,#111827,#4C1D95)" },
+  { value: "botanical-mist", label: "Botanical Mist", light: "linear-gradient(135deg,#D1FAE5,#F8FAFC,#DBEAFE)", dark: 'url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=85")' },
+  { value: "alpine-dawn-dusk", label: "Alpine Dawn / Dusk", light: "linear-gradient(135deg,#BAE6FD,#F8FAFC,#FED7AA)", dark: 'url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85")' },
+  { value: "minimal-studio-mesh", label: "Minimal Studio Mesh", light: "linear-gradient(135deg,#E2E8F0,#F8FAFC,#DDD6FE)", dark: 'url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85")' },
+  { value: "misty-pine-ridge", label: "Misty Pine Ridge", light: "linear-gradient(135deg,#D1FAE5,#F8FAFC,#DBEAFE)", dark: 'url("https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=85")' },
+  { value: "nocturnal-alpine-lake", label: "Nocturnal Alpine Lake", light: "linear-gradient(135deg,#BAE6FD,#F8FAFC,#FED7AA)", dark: 'url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85")' },
+  { value: "twilight-valley", label: "Twilight Valley", light: "linear-gradient(135deg,#E2E8F0,#F8FAFC,#DDD6FE)", dark: 'url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85")' },
 ];
 const notificationOptions = [
   { key: "daily_log_reminders", title: "Daily log reminders", detail: "A gentle nudge when a work log is due." },
@@ -193,7 +196,7 @@ export default function SettingsPage() {
           </article>
           <article className="liquid-glass-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">02 · Layer zero</p><h2 className="mt-1 text-lg font-semibold">Background wallpaper</h2>
-            <div className="mt-4 grid grid-cols-3 gap-2">{wallpapers.map(wallpaper=><button key={wallpaper.value} type="button" aria-pressed={appearance.wallpaper===wallpaper.value} onClick={()=>setAppearance({wallpaper:wallpaper.value})} className={"rounded-xl border p-2 text-left "+(appearance.wallpaper===wallpaper.value?"border-[var(--accent-primary)] ring-2 ring-[var(--accent-soft)]":"border-white/70")}><span className="block h-16 rounded-lg" style={{background:appearance.theme==="dark"?wallpaper.dark:wallpaper.light}}/><span className="mt-2 block text-[11px] font-semibold">{wallpaper.label}</span></button>)}</div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{wallpapers.map(wallpaper=><button key={wallpaper.value} type="button" aria-pressed={appearance.wallpaper===wallpaper.value} onClick={()=>setAppearance({wallpaper:wallpaper.value})} className={"rounded-xl border p-2 text-left "+(appearance.wallpaper===wallpaper.value?"border-[var(--accent-primary)] ring-2 ring-[var(--accent-soft)]":"border-white/70")}><span className="block h-16 rounded-lg" style={appearance.theme==="dark"?{backgroundImage:wallpaper.dark,backgroundSize:"cover",backgroundPosition:"center"}:{background:wallpaper.light}}/><span className="mt-2 block text-[11px] font-semibold">{wallpaper.label}</span></button>)}</div>
           </article>
         </div>
         <div className="grid gap-5 lg:grid-cols-2">
