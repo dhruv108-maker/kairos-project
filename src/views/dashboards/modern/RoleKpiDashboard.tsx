@@ -24,6 +24,7 @@ type Row = {
   id: string | number;
   participation_id?: number;
   hours_worked?: number | string;
+  hours_pct?: number | null;
   hours_logged?: number | string;
   company_name?: string | null;
   student_number?: string;
