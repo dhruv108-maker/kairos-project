@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from statistics import mean
 from typing import Any
 
@@ -27,7 +27,6 @@ from app.models.internship import (
     InternshipApplication, InternshipParticipation, InternshipPlacement,
     InternshipWeeklyFeedback, InternshipWorkLog,
 )
-from app.models.mentorship import FacultyStudentMentorship
 from app.models.naac import NaacStudentRecord
 from app.models.portfolio import StudentPortfolioEntry, StudentResume
 from app.models.storage import StorageFile
@@ -175,7 +174,7 @@ class StudentPerformanceModel:
             select(InternshipWorkLog)
             .where(
                 InternshipWorkLog.student_id.in_(profile_ids),
-                (InternshipWorkLog.institution_id == self.institution_id) | InternshipWorkLog.institution_id.is_(None),
+                InternshipWorkLog.institution_id == self.institution_id,
             )
         )
         for item, in log_rows:
@@ -200,7 +199,12 @@ class StudentPerformanceModel:
             evidence[item.student_id]["placements"].append(item)
 
         application_rows = await rows(
-            select(InternshipApplication).where(InternshipApplication.student_id.in_(profile_ids))
+            select(InternshipApplication)
+            .join(InternshipPlacement, InternshipPlacement.application_id == InternshipApplication.id, isouter=True)
+            .where(
+                InternshipApplication.student_id.in_(profile_ids),
+                (InternshipPlacement.institution_id == self.institution_id) | InternshipPlacement.id.is_(None),
+            )
         )
         for item, in application_rows:
             evidence[item.student_id]["applications"].append(item)
@@ -257,8 +261,10 @@ class StudentPerformanceModel:
 
         identity_rows = await rows(
             select(IdentityVerification.account_id)
-            .join(Account, Account.id == IdentityVerification.account_id)
-            .where(IdentityVerification.status == "verified", Account.id.in_([row["account"].id for row in students]))
+            .where(
+                IdentityVerification.status == "verified",
+                IdentityVerification.account_id.in_([row["account"].id for row in students]),
+            )
             .distinct()
         )
         verified_accounts = {str(account_id) for (account_id,) in identity_rows}
@@ -418,6 +424,7 @@ class StudentPerformanceModel:
             "applied_skills": applied_count,
             "job_matches": len(match_scores),
             "profile_completeness_available": profile.profile_completeness_pct is not None,
+            "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
             "resume_sha256_count": len(evidence["resumes"]),
             "academic_cgpa_available": profile.cgpa is not None,
