@@ -963,128 +963,240 @@ async def compute_student_comprehensive_metrics(
         select(StorageFile.sha256_hash).join(StudentResume, StudentResume.storage_file_id == StorageFile.id)
         .where(StudentResume.student_profile_id == profile.id)
     )).all()
-    repository_resume_verified = any(
-        item.folder_category == "resumes_cv" and item.sha256_hash
+    resume_hashes = [
+        value for (value,) in resume_rows
+        if value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value)
+    ]
+    repository_resume_hashes = [
+        item.sha256_hash for item in repository_rows
+        if item.folder_category == "resumes_cv" and item.sha256_hash
         and len(item.sha256_hash) == 64
         and all(ch in "0123456789abcdefABCDEF" for ch in item.sha256_hash)
-        for item in repository_rows
-    )
-    resume_verified = repository_resume_verified or any(value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value) for (value,) in resume_rows)
-    identity_verified = bool(account.identity_verified)
-
-    kairos_rows = (await db.execute(
-        select(InternshipApplication, InternshipOpportunity, InternshipProvider)
-        .join(InternshipOpportunity, InternshipOpportunity.id == InternshipApplication.opportunity_id)
-        .join(InternshipProvider, InternshipProvider.id == InternshipOpportunity.provider_id)
-        .where(InternshipApplication.student_id == profile.id,
-               InternshipOpportunity.institution_id == institution_id)
-        .order_by(InternshipApplication.applied_at.desc())
-    )).all()
-    external_rows = (await db.scalars(select(StudentExternalApplication).where(
-        StudentExternalApplication.student_id == student.id,
-        StudentExternalApplication.institution_id == institution_id,
-    ).order_by(StudentExternalApplication.applied_date.desc(), StudentExternalApplication.created_at.desc()))).all()
-    application_items = []
-    from app.models.internship import InternshipParticipation
-    participations = (await db.scalars(select(InternshipParticipation).where(
-        InternshipParticipation.student_id == profile.id,
-        InternshipParticipation.institution_id == institution_id,
-    ))).all()
-    experience_participation_count = len(participations)
-    def status_bucket(value: str | None) -> str:
-        status = (value or "").strip().upper()
-        if status in {"SHORTLISTED", "UNDER_REVIEW", "UNDER REVIEW"}: return "Shortlisted"
-        if status in {"INTERVIEW", "INTERVIEW_SCHEDULED", "INTERVIEWING"}: return "Interview"
-        if status in {"OFFER", "OFFERED", "ACCEPTED", "SELECTED"}: return "Offer"
-        if status in {"REJECTED", "DECLINED"}: return "Rejected"
-        return "Applied"
-    for application, opportunity, provider in kairos_rows:
-        application_items.append({
-            "id": str(application.id), "source": "kairos", "company": provider.company_name,
-            "role": opportunity.title, "country": None,
-            "status": status_bucket(application.status),
-            "applied_date": application.applied_at.date().isoformat() if application.applied_at else None,
-            "deadline": opportunity.application_deadline.isoformat() if opportunity.application_deadline else None,
-        })
-    for application in external_rows:
-        application_items.append({
-            "id": str(application.id), "source": "external", "company": application.organization_name,
-            "role": application.program_or_role_title, "country": application.country_or_location,
-            "status": status_bucket(application.status),
-            "applied_date": application.applied_date.isoformat() if application.applied_date else None,
-            "deadline": application.deadline_date.isoformat() if application.deadline_date else None,
-        })
-    status_counts = {key: sum(1 for item in application_items if item["status"] == key)
-                     for key in ("Applied", "Shortlisted", "Interview", "Offer", "Rejected")}
-
-    naac_records = (await db.scalars(select(NaacStudentRecord).where(
-        NaacStudentRecord.student_id == student.id,
-        NaacStudentRecord.institution_id == institution_id,
-        NaacStudentRecord.dvv_status.in_(( "mentor_verified", "iqac_approved")),
-        NaacStudentRecord.naac_criterion.in_((
-            "1.3.2_experiential_learning", "3.3_research_publication",
-            "5.1_capability_enhancement", "5.2_higher_education_exam",
-            "5.3_awards_sports_cultural",
-        )),
-    ))).all()
+    ]
+    resume_hashes.extend(repository_resume_hashes)
+    resume_verified = bool(resume_hashes)
+    verified_experience_items = [
+        item for item in portfolio_rows
+        if item.is_verified and item.kind in {"project", "certification"}
+    ]
     experience_breakdown = {
         "projects": projects_count, "certifications": certifications_count,
+        "verified_projects": sum(1 for item in verified_experience_items if item.kind == "project"),
+        "verified_certifications": sum(1 for item in verified_experience_items if item.kind == "certification"),
         "internship_participations": experience_participation_count,
         "verified_naac_records": len(naac_records),
         "naac_criteria": sorted({item.naac_criterion for item in naac_records}),
     }
-    overall = float(base.get("overall_performance_score", 0) or 0)
-    level_num = 1 if overall < 45 else 2 if overall < 65 else 3 if overall < 85 else 4
-    level_names = {1: "Foundation", 2: "Developing", 3: "Proficient", 4: "Industry Ready"}
-    threshold = {1: 45, 2: 65, 3: 85, 4: 100}[level_num]
-    xp_points = int(round(
-        min(1000, len(projects) * 40 + len(certifications) * 25
-            + experience_participation_count * 60
-            + len(naac_records) * 30 + sum(1 for item in application_items if item["status"] != "Applied") * 10
-            + float(base.get("metrics", {}).get("logged_hours", 0) or 0) * 2)
-    ))
-    learner_tier = "advanced" if overall >= 85 else "standard" if overall >= 55 else "remedial_support"
-    profile_bundle = {
-        "student_number": student.student_number,
-        "department": department.name if department else None,
-        "programme": programme.name if programme else None,
-        "semester": int(profile.current_semester or 1),
-        "cgpa": float(profile.cgpa) if profile.cgpa is not None else base.get("metrics", {}).get("cgpa"),
-        "abc_id": profile.abc_id,
-        "aadhaar_verified": identity_verified,
-        "skills": sorted(skills),
-        "projects_count": projects_count,
-        "certifications_count": certifications_count,
-        "resume_verified": resume_verified,
-        "resume_sha256": next((value for (value,) in resume_rows if value and len(value) == 64), None),
-        "linkedin_url": profile.linkedin_url,
-        "github_url": profile.github_url,
-        "portfolio_url": profile.portfolio_url,
-        "bio": profile.bio,
-        "profile_completeness_pct": int(profile.profile_completeness_pct or 0),
-        "complete": bool(profile.is_profile_complete),
+    overall = [item["overall_performance_score"] for item in metrics]
+        kpis = {
+            "cohort_avg_performance": round(mean(overall), 1),
+            "avg_skill_score": round(mean(item["skill_score"] for item in metrics), 1),
+            "avg_profile_score": round(mean(item["profile_score"] for item in metrics), 1),
+            "avg_internship_score": round(mean(item["internship_score"] for item in metrics), 1),
+            "avg_experience_score": round(mean(item["experience_score"] for item in metrics), 1),
+            "total_students_evaluated": len(students),
+        }
+        buckets = (
+            ("0-49", lambda score: 0 <= score < 50),
+            ("50-69", lambda score: 50 <= score < 70),
+            ("70-84", lambda score: 70 <= score < 85),
+            ("85-100", lambda score: 85 <= score <= 100),
+        )
+        histogram = [
+            {"bucket": bucket, "count": sum(1 for score in overall if predicate(score))}
+            for bucket, predicate in buckets
+        ]
+        scatter = []
+        visible = visible_profile_ids if visible_profile_ids is not None else {row["id"] for row in students}
+        for index, (student, metric) in enumerate(zip(students, metrics), start=1):
+            if student["id"] not in visible:
+                continue
+            scatter.append({
+                "student_label": student["name"] if names_visible else f"Student #{index}",
+                "skill_score": metric["skill_score"],
+                "internship_score": metric["internship_score"],
+                "experience_score": metric["experience_score"],
+                "overall_score": metric["overall_performance_score"],
+            })
+        timeline = await self._weekly_trends(students, metrics)
+        return {
+            "collective_kpis": kpis,
+            "score_distribution_histogram": histogram,
+            "collective_weekly_trend": timeline[1],
+            "pillar_scatter_correlation": scatter,
+        }
+
+    async def _weekly_trends(self, students: list[dict], metrics: list[dict]) -> tuple[dict[int, list[dict]], list[dict]]:
+        if not students:
+            return {}, []
+        now = date.today()
+        first_week = _week_start(now - timedelta(weeks=WEEK_COUNT - 1))
+        weeks = [first_week + timedelta(weeks=index) for index in range(WEEK_COUNT)]
+        profile_ids = [row["id"] for row in students]
+        weekly_logs = (await self.db.execute(
+            select(InternshipWorkLog.student_id, InternshipWorkLog.work_date, InternshipWorkLog.hours_worked)
+            .where(
+                InternshipWorkLog.student_id.in_(profile_ids),
+                (InternshipWorkLog.institution_id == self.institution_id) | InternshipWorkLog.institution_id.is_(None),
+                InternshipWorkLog.status.in_(("SUBMITTED", "REVIEWED", "INDUSTRY_REVIEWED")),
+                InternshipWorkLog.work_date >= first_week,
+            )
+        )).all()
+        weekly_counts = defaultdict(float)
+        for student_id, work_date, hours in weekly_logs:
+            weekly_counts[(int(student_id), _week_start(work_date))] += float(hours or 0)
+        weekly_p90: dict[date, float] = {}
+        for week in weeks:
+            weekly_values = [weekly_counts.get((row["id"], week), 0.0) for row in students]
+            weekly_p90[week] = _p90(weekly_values) if any(weekly_values) else 0.0
+
+        individual: dict[int, list[dict]] = {}
+        collective = []
+        for row, metric in zip(students, metrics):
+            entries = []
+            for week in weeks:
+                hours = weekly_counts.get((row["id"], week), 0.0)
+                # Weekly time-series score is based on observed work/portfolio progress.
+                # Static dimensions are held as-of-current until history is persisted.
+                execution = _clamp(hours / weekly_p90[week] * 100.0) if weekly_p90[week] > 0 else 0.0
+                internship_idx = round(0.35 * execution + 0.65 * metric["internship_score"], 1)
+                entries.append({
+                    "week": week.isoformat(),
+                    "overall_index": round(
+                        0.25 * metric["skill_score"] + 0.20 * metric["profile_score"]
+                        + 0.35 * internship_idx + 0.20 * metric["experience_score"], 1,
+                    ),
+                    "skill_idx": metric["skill_score"],
+                    "internship_idx": internship_idx,
+                    "experience_idx": metric["experience_score"],
+                })
+            individual[row["id"]] = entries
+        for index, week in enumerate(weeks):
+            collective.append({
+                "week": week.isoformat(),
+                "avg_overall": round(mean(individual[row["id"]][index]["overall_index"] for row in students), 1),
+                "avg_skill": round(mean(metric["skill_score"] for metric in metrics), 1),
+                "avg_profile": round(mean(metric["profile_score"] for metric in metrics), 1),
+                "avg_internship": round(mean(individual[row["id"]][index]["internship_idx"] for row in students), 1),
+                "avg_experience": round(mean(metric["experience_score"] for metric in metrics), 1),
+            })
+        for row in students:
+            for item in individual[row["id"]]:
+                item["cohort_avg_index"] = next(
+                    trend["avg_overall"] for trend in collective if trend["week"] == item["week"]
+                )
+        return individual, collective
+
+
+async def compute_student_performance(
+    db: AsyncSession, institution_id: str, student_profile_id: int,
+    *, visible_profile_ids: set[int] | None = None,
+) -> dict:
+    return await StudentPerformanceModel(db, institution_id).compute_student_performance(
+        student_profile_id, visible_profile_ids=visible_profile_ids
+    )
+
+
+async def compute_collective_performance(
+    db: AsyncSession, institution_id: str, *, names_visible: bool = False,
+    visible_profile_ids: set[int] | None = None,
+) -> dict:
+    return await StudentPerformanceModel(db, institution_id).compute_collective_performance(
+        names_visible=names_visible, visible_profile_ids=visible_profile_ids,
+    )
+
+
+# Unified student metrics interface. The existing four-pillar model remains the sole
+# computation engine; this adapter enriches its canonical payload without introducing
+# a second set of scoring rules.
+async def compute_student_comprehensive_metrics(
+    db: AsyncSession,
+    institution_id: str,
+    student_profile_id: int,
+    *,
+    visible_profile_ids: set[int] | None = None,
+) -> dict[str, Any]:
+    from app.models.academic import Department, Programme, School, Student, StudentProfile, Account
+    from app.models.external_applications import StudentExternalApplication
+    from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipProvider
+    from app.models.portfolio import StudentPortfolioEntry, StudentResume
+    from app.models.faculty_tools import StudentRepositoryItem
+    from app.models.storage import StorageFile
+    from app.models.naac import NaacStudentRecord
+
+    engine = StudentPerformanceModel(db, institution_id)
+    students, raw_metrics, evidence_map = await engine._batch(visible_profile_ids)
+    selected_index = next((i for i, row in enumerate(students) if row["id"] == int(student_profile_id)), None)
+    if selected_index is None:
+        raise LookupError("Student not found in this institution")
+    selected_row = students[selected_index]
+    selected_metric = raw_metrics[selected_index]
+    cohort_avg = {key: round(mean(item[key] for item in raw_metrics), 1) if raw_metrics else 0.0 for key in PILLAR_WEIGHTS}
+    timeline_map, collective_trend = await engine._weekly_trends(students, raw_metrics)
+    report_progress = await engine._load_report_progress(int(student_profile_id))
+    tip_map = {
+        "Skills": "Verify demonstrated skills and link them to reviewed work.",
+        "Profile & Academics": "Complete profile fields and keep academic records current.",
+        "Internship Execution": "Submit work logs and weekly reviews on time.",
+        "Experience & Portfolio": "Add verifiable projects, certifications and NAAC evidence.",
     }
-    benchmark = [{"week": item["week"], "avg_overall": item["avg_overall"], "avg_internship": item["avg_internship"], "avg_experience": item["avg_experience"]} for item in collective_trend]
-    timeline = base.get("weekly_performance_timeline", [])
-    return {
-        **base,
-        "student_level": {"level": level_num, "label": f"Level {level_num} • {level_names[level_num]}",
-                          "xp_points": xp_points, "next_level_threshold": threshold,
-                          "progress_pct": round(min(100, overall / threshold * 100), 1)},
-        "experience_score": float(base.get("pillars", {}).get("experience_score", 0) or 0),
-        "experience_breakdown": experience_breakdown,
-        "experience_evidence": {
-            "projects": projects_count,
-            "certifications": certifications_count,
-            "internship_participations": experience_participation_count,
-            "verified_naac_records": len(naac_records),
-            "repository_verified_items": sum(1 for item in repository_rows if item.is_verified_by_faculty),
-        },
-        "learner_tier": learner_tier,
-        "complete_profile": profile_bundle,
-        "all_applications": application_items,
-        "application_status_counts": status_counts,
-        "weekly_performance_series": timeline,
-        "cohort_avg_series": benchmark,
-        "cohort_avg_pillars": base.get("cohort_avg_pillars", {}),
+    weakest = selected_metric["weakest_pillar"]
+    base = {
+        "student_id": selected_row["canonical_student_id"],
+        "student_profile_id": int(student_profile_id),
+        "student_name": selected_row["name"],
+        "overall_performance_score": selected_metric["overall_performance_score"],
+        "tier": selected_metric["tier"],
+        "pillars": {key: selected_metric[key] for key in PILLAR_WEIGHTS},
+        "cohort_avg_pillars": cohort_avg,
+        "percentile_rank": _percentile([item["overall_performance_score"] for item in raw_metrics], selected_metric["overall_performance_score"]),
+        "weekly_performance_timeline": timeline_map.get(int(student_profile_id), []),
+        "report_versions": report_progress["report_versions"], "weekly_logs": report_progress["weekly_logs"],
+        "hours_completed": report_progress["hours_completed"], "weakest_pillar": weakest,
+        "actionable_boost_tip": tip_map[weakest], "data_coverage": selected_metric["data_coverage"],
+        "metrics": selected_metric["metrics"],
     }
+    record = (await db.execute(
+        select(StudentProfile, Student, Account, Department, Programme)
+        .join(Student, Student.id == StudentProfile.student_id)
+        .join(Account, Account.id == StudentProfile.account_id)
+        .outerjoin(Department, Department.id == StudentProfile.department_id)
+        .outerjoin(Programme, Programme.id == StudentProfile.programme_id)
+        .join(School, School.id == Department.school_id)
+        .where(StudentProfile.id == int(student_profile_id), School.institution_id == institution_id)
+    )).first()
+    if record is None:
+        raise LookupError("Student not found in this institution")
+    profile, student, account, department, programme = record
+    if visible_profile_ids is not None and int(profile.id) not in visible_profile_ids:
+        raise LookupError("Student is not visible in this mentorship scope")
+
+    skills = _skill_tokens(profile.skills)
+    projects = _json_list(profile.projects_json)
+    certifications = _json_list(profile.certifications_json)
+    portfolio_rows = (await db.scalars(select(StudentPortfolioEntry).where(
+        StudentPortfolioEntry.student_profile_id == profile.id
+    ))).all()
+    repository_rows = (await db.scalars(select(StudentRepositoryItem).where(
+        StudentRepositoryItem.institution_id == institution_id,
+        StudentRepositoryItem.student_id == student.id,
+    ))).all()
+    projects_count = max(len(projects), sum(1 for item in portfolio_rows if item.kind == "project"))
+    certifications_count = max(len(certifications), sum(1 for item in portfolio_rows if item.kind == "certification"))
+    resume_rows = (await db.execute(
+        select(StorageFile.sha256_hash).join(StudentResume, StudentResume.storage_file_id == StorageFile.id)
+        .where(StudentResume.student_profile_id == profile.id)
+    )).all()
+    resume_hashes = [
+        value for (value,) in resume_rows
+        if value and len(value) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in value)
+    ]
+    repository_resume_hashes = [
+        item.sha256_hash for item in repository_rows
+        if item.folder_category == "resumes_cv" and item.sha256_hash
+        and len(item.sha256_hash) == 64
+        and all(ch in "0123456789abcdefABCDEF" for ch in item.sha256_hash)
+    ]
+    resume_hashes.extend(repository_resume_hashes)
+    resume_verified = bool(resume_hashes)
+
