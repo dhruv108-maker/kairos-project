@@ -361,6 +361,9 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
     from app.models.identity_verification import IdentityVerification
     from app.models.external_applications import StudentExternalApplication
     from app.models.internship import InternshipParticipation, InternshipWorkLog
+    from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry
+    from app.models.mentorship import FacultyStudentMentorship
+    from app.models.academic import FacultyProfile
     from app.models.evaluation import ReportSubmission, ReportVersion, GriffinEvaluation, GriffinResultSnapshot
     from app.models.storage import StorageFile
     from app.models.institutions import InstitutionMembership
@@ -389,6 +392,23 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
         NaacStudentRecord.institution_id == institution_id,
         NaacStudentRecord.student_id == student.id
     ).order_by(NaacStudentRecord.event_date.desc()))).all()
+    cv_academics = (await db.scalars(select(StudentAcademicRecord).where(
+        StudentAcademicRecord.student_profile_id == profile.id
+    ).order_by(StudentAcademicRecord.start_date.desc()))).all()
+    portfolio_entries = (await db.scalars(select(StudentPortfolioEntry).where(
+        StudentPortfolioEntry.student_profile_id == profile.id
+    ).order_by(StudentPortfolioEntry.created_at.desc()))).all()
+    active_mentor = (await db.execute(
+        select(FacultyStudentMentorship, FacultyProfile, Account)
+        .join(FacultyProfile, FacultyProfile.id == FacultyStudentMentorship.faculty_id)
+        .join(Account, Account.id == FacultyProfile.account_id)
+        .where(FacultyStudentMentorship.institution_id == institution_id,
+               FacultyStudentMentorship.student_id == student.id,
+               FacultyStudentMentorship.is_active.is_(True),
+               FacultyStudentMentorship.is_primary.is_(True))
+        .order_by(FacultyStudentMentorship.assigned_at.desc())
+        .limit(1)
+    )).first()
     external = (await db.scalars(select(StudentExternalApplication).where(
         StudentExternalApplication.institution_id == institution_id,
         StudentExternalApplication.student_id == student.id
@@ -485,6 +505,20 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
         "academic_records": [{"semester_number": row.semester_number, "sgpa": row.sgpa,
                               "credits_earned": row.credits_earned, "attendance_pct": row.attendance_pct,
                               "backlog_count": row.backlog_count, "recorded_at": row.recorded_at.isoformat()} for row in semesters],
+        "education_history": [{"id": row.id, "institution_name": row.institution_name,
+                               "qualification": row.qualification, "field_of_study": row.field_of_study,
+                               "start_date": row.start_date.isoformat() if row.start_date else None,
+                               "end_date": row.end_date.isoformat() if row.end_date else None,
+                               "grade_value": float(row.grade_value) if row.grade_value is not None else None,
+                               "grade_max": float(row.grade_max) if row.grade_max is not None else None,
+                               "is_verified": row.is_verified} for row in cv_academics],
+        "portfolio": [{"id": row.id, "kind": row.kind, "title": row.title, "description": row.description,
+                       "organization": row.organization, "url": row.url, "credential_id": row.credential_id,
+                       "proficiency": row.proficiency, "is_verified": row.is_verified,
+                       "issued_date": row.issued_date.isoformat() if row.issued_date else None} for row in portfolio_entries],
+        "active_faculty_mentor": ({"faculty_id": active_mentor[1].id, "name": active_mentor[2].full_name,
+                                   "designation": active_mentor[1].designation,
+                                   "assigned_at": active_mentor[0].assigned_at.isoformat()} if active_mentor else None),
         "internship_participations": [{"id": row.id, "title": row.title, "status": row.status,
                                        "starts_on": row.starts_on.isoformat(), "ends_on": row.ends_on.isoformat()} for row in participation_rows],
         "internship_logs": [{"work_date": row.work_date.isoformat(), "summary": row.summary,
