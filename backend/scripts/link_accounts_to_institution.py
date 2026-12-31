@@ -31,7 +31,7 @@ def backup_database() -> Path:
     source = Path(SQLITE_DATABASE)
     if not source.is_file():
         raise SystemExit(f"SQLite database does not exist: {source}")
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     destination = source.with_name(f"{source.stem}.before-institution-link-{stamp}{source.suffix}")
     with sqlite3.connect(source) as source_db, sqlite3.connect(destination) as backup_db:
         source_db.backup(backup_db)
@@ -148,8 +148,6 @@ async def main() -> None:
             else:
                 if account.id in faculty_ids:
                     membership.role = "FACULTY"
-                if normalize(membership.status) not in {"active"}:
-                    membership.status = "ACTIVE"
 
         if faculty_role is not None:
             for account in faculty_accounts:
@@ -169,7 +167,8 @@ async def main() -> None:
 
         await db.flush()
         print("\nReady to link accounts. Existing memberships at other institutions")
-        print("and all non-faculty role assignments will be preserved.")
+        print("and existing membership statuses will be preserved.")
+        print("All new memberships are created as ACTIVE.")
         confirmation = input("Apply these changes? Type LINK to confirm: ").strip()
         if confirmation != "LINK":
             await db.rollback()
