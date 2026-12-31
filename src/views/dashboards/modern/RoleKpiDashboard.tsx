@@ -391,6 +391,17 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     {title:"Review institution reports",detail:reports===null?"Report data unavailable":reports.length+" available report record(s)",to:"/institution/operations",action:"Review Reports"},
     {title:"Inspect institution audit trail",detail:"View administrative event history",to:"/institution/operations",action:"Open Audit Trail"}
   ];
+  const activeQueue:QueueItem[] = tab === "Action Required"
+    ? queue
+    : tab === "Recent Reports & Griffin"
+      ? [
+          {title:"Review recent reports",detail:reports===null?"Report data unavailable":reports.length+" report record(s) available",to:isFaculty?"/faculty/progress":"/institution/operations",action:"Review Reports"},
+          {title:"Inspect Griffin evaluations",detail:results!==null?results.length+" evaluation record(s)":(summary?.griffin_evaluations??0)+" evaluation(s) recorded",to:"/griffin/core",action:"Open Griffin"}
+        ]
+      : [
+          {title:"Review 3-way weekly feedback",detail:feedback===null?"Feedback data unavailable":feedback.length+" feedback record(s) available",to:"/internships/feedback",action:"Open Feedback"},
+          {title:"Check pending mentor reviews",detail:pendingReviews+" pending review record(s)",to:isFaculty?"/faculty/progress":"/internships/feedback",action:"Review Queue"}
+        ];
   const facultyComparisonRows=useMemo(()=> (facultyInsights?.mentee_detailed_matrix??[]).slice().sort((a,b)=>(a.hours_pct??-1)-(b.hours_pct??-1)).map(item=>({...item,display_name:item.student_name.length>15?item.student_name.slice(0,14)+"…":item.student_name})),[facultyInsights]);
   return <main className="relative min-h-screen overflow-x-clip kairos-glass-canvas px-3 pb-10 pt-4 text-slate-900 sm:px-4 lg:px-5">
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(220,230,215,.35),transparent_38%),radial-gradient(ellipse_at_88%_12%,rgba(219,234,254,.42),transparent_42%)]"/>
