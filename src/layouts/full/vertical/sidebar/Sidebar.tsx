@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, useLocation, useNavigate } from "react-router";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -131,7 +132,7 @@ interface SidebarBodyProps {
   mobile?: boolean;
 }
 
-export function SidebarBody({ collapsed, onNavigate, onToggleCollapse, mobile = false }: SidebarBodyProps) {
+export function SidebarBody({ collapsed, onNavigate, mobile = false }: SidebarBodyProps) {
   const { account, logout } = useAuth();
   const menu = useMemo(() => filterMenu(sidebarItems, (account?.roles ?? []) as KairosRole[]), [account?.roles]);
   const name = account?.full_name?.trim() || account?.email || "Kairos account";
@@ -198,7 +199,7 @@ export function DesktopSidebar() {
       <motion.div aria-hidden="true" animate={{ width: DESKTOP_EXPANDED }} transition={{ duration: 0.42, ease: EASE }} className="h-svh" />
       <motion.aside
         initial={false}
-        animate={{ width: collapsed ? DESKTOP_COLLAPSED : DESKTOP_EXPANDED }}
+        animate={{ width: DESKTOP_EXPANDED }}
         transition={{ duration: 0.42, ease: EASE }}
         className="fixed inset-y-0 left-0 z-40 h-svh overflow-hidden py-2 pl-2"
       >
