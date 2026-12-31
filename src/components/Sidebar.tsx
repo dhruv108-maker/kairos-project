@@ -52,7 +52,7 @@ function filterGroups(items: NavGroup[], accountRoles: string[]): NavGroup[] {
 }
 
 export function SidebarLink({item,onNavigate}:{item:NavItem;onNavigate?:()=>void}) {
-  return <NavLink to={item.to} onClick={onNavigate} end={item.to==="/student/profile"} className={({isActive})=>"flex min-h-11 min-w-0 items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-[14px] font-medium transition-all duration-200 ease-out "+(isActive?"border-white/80 bg-white/75 font-semibold text-slate-950 shadow-2xs rounded-xl":"border-transparent text-slate-700 hover:bg-white/40 hover:text-slate-950")}>
+  return <NavLink to={item.to} onClick={onNavigate} end={item.to==="/student/profile"} className={({isActive})=>"flex min-h-11 min-w-0 items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-[14px] font-medium transition-all duration-200 ease-out "+(isActive?"border-white/80 bg-white/75 font-semibold text-slate-950 shadow-2xs rounded-xl":"border-transparent text-[var(--text-secondary)] hover:bg-white/20 hover:text-[var(--text-primary)]")}>
     <><span className="min-w-0 flex-1 truncate">{item.label}</span>{item.badge&&<span className="shrink-0 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">{item.badge}</span>}</>
   </NavLink>;
 }
@@ -62,7 +62,7 @@ export function SidebarBody({onNavigate,mobile=false}:{onNavigate?:()=>void;mobi
   const name=account?.full_name?.trim()||"Kairos account"; const email=account?.email||"";
   const visibleGroups=useMemo(()=>filterGroups(groups,account?.roles??[]),[account?.roles]);
   const signOut=()=>{logout();onNavigate?.();navigate("/auth/auth2/login",{replace:true});};
-  return <aside className="apple-glass liquid-glass-shell flex h-full w-64 shrink-0 flex-col liquid-glass liquid-glass-sidebar rounded-[24px] text-slate-950">
+  return <aside className="apple-glass liquid-glass-shell flex h-full w-64 shrink-0 flex-col liquid-glass liquid-glass-sidebar rounded-[24px] text-[var(--text-primary)]">
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/30 px-4">
       <Link to="/overview" onClick={onNavigate} aria-label="Kairos workspace home" className="flex min-w-0 items-center gap-2.5">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">K</span>
