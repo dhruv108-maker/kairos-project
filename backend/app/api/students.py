@@ -538,3 +538,326 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
                            "event_date": row.event_date.isoformat()} for row in evidence],
         "statistical_inference": inference,
     }
+
+
+# Resume parsing endpoints are mounted on the versioned singular deep-profile path.
+from fastapi import File, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
+from app.api.dependencies import TenantContextDep
+from app.models.academic import Account, InstitutionMembership
+from app.models.faculty_tools import StudentRepositoryItem
+from app.models.audit import AuditEvent
+from app.modules.shared.tenant_context import require_role as require_tenant_role
+from app.services.resume_parser import parse_resume_bytes, MAX_RESUME_BYTES
+from app.core.config import settings
+import hashlib
+import re
+from pathlib import Path
+import uuid
+from datetime import datetime, timezone
+from app.modules.audit.service import AuditService
+from app.modules.storage.service import StorageService, StorageWorkflowError
+
+resume_router = APIRouter(prefix="/student/deep-profile", tags=["student-deep-profile"])
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+PDF_MIME = "application/pdf"
+
+
+class ParsedResumeApplyPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    storage_file_id: str = Field(min_length=1, max_length=36)
+    extracted_profile: dict
+    selected_sections: list[str] = Field(default_factory=lambda: ["identity", "skills", "projects", "certifications", "experience", "education"])
+    merge_mode: str = Field(default="merge_smart", pattern="^(merge_smart|overwrite_all)$")
+    import_naac_records: bool = False
+
+
+def _profile_snapshot(profile: StudentProfile) -> dict:
+    return {
+        "headline": profile.headline,
+        "bio": profile.bio,
+        "cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
+        "abc_id": profile.abc_id,
+        "admission_year": profile.admission_year,
+        "current_semester": profile.current_semester,
+        "skills": profile.skills or [],
+        "projects": profile.projects_json or [],
+        "certifications": profile.certifications_json or [],
+        "linkedin_url": profile.linkedin_url,
+        "github_url": profile.github_url,
+        "portfolio_url": profile.portfolio_url,
+    }
+
+
+def _resume_diff(current: dict, extracted: dict) -> dict:
+    groups = {
+        "identity": ("headline", "bio", "cgpa", "abc_id", "admission_year", "current_semester", "linkedin_url", "github_url", "portfolio_url"),
+        "skills": ("skills",),
+        "projects": ("projects",),
+        "certifications": ("certifications",),
+    }
+    preview = {}
+    for group, fields in groups.items():
+        values = []
+        for field_name in fields:
+            old = current.get(field_name)
+            new = extracted.get(field_name)
+            if new not in (None, "", [], {}):
+                values.append({"field": field_name, "current": old, "proposed": new, "changed": old != new})
+        if values:
+            preview[group] = values
+    return preview
+
+
+def _merge_unique(existing: list, incoming: list, key) -> list:
+    merged = list(existing or [])
+    seen = {key(item) for item in merged}
+    for item in incoming or []:
+        marker = key(item)
+        if marker not in seen:
+            merged.append(item)
+            seen.add(marker)
+    return merged
+
+
+def _resume_storage_root() -> Path:
+    return settings.VPS_STORAGE_PATH.expanduser().resolve()
+
+
+@resume_router.post("/parse-resume")
+async def parse_student_resume(
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+    file: UploadFile = File(...),
+    auto_apply: bool = Query(default=False),
+):
+    require_tenant_role(tenant, "STUDENT")
+    profile = await _student(account, db)
+    await require_role(db, account, "STUDENT")
+    student = await db.scalar(select(Student).where(Student.id == profile.student_id))
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student record not found")
+    institution_id = tenant.institution_id
+    filename = Path(file.filename or "").name
+    extension = Path(filename).suffix.lower()
+    expected_mime = {".pdf": PDF_MIME, ".docx": DOCX_MIME}.get(extension)
+    if expected_mime is None:
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX resumes are supported")
+    content = await file.read(MAX_RESUME_BYTES + 1)
+    if len(content) > MAX_RESUME_BYTES:
+        raise HTTPException(status_code=413, detail="Resume exceeds the 10 MiB upload limit")
+    if file.content_type and file.content_type.split(";", 1)[0].lower() != expected_mime:
+        raise HTTPException(status_code=415, detail="File MIME type does not match its extension")
+    try:
+        parsed = parse_resume_bytes(content, filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    service = StorageService(db)
+    file_id = str(uuid.uuid4())
+    relative_path = Path("files") / str(uuid.uuid4()) / (file_id + extension)
+    absolute_path = service._safe_path(relative_path.as_posix())
+    absolute_path.parent.mkdir(parents=True, exist_ok=True)
+    absolute_path.write_bytes(content)
+    stored = StorageFile(
+        id=file_id,
+        original_name=filename[:255],
+        file_path=relative_path.as_posix(),
+        file_size_bytes=len(content),
+        mime_type=expected_mime,
+        sha256_hash=hashlib.sha256(content).hexdigest(),
+        uploaded_by_account_id=str(account.id),
+    )
+    db.add(stored)
+    db.add(StudentResume(
+        id=str(uuid.uuid4()), student_profile_id=profile.id,
+        storage_file_id=file_id, label=filename[:255], is_primary=False,
+    ))
+    db.add(StudentRepositoryItem(
+        id=str(uuid.uuid4()), institution_id=institution_id,
+        student_id=student.id, uploaded_by_account_id=str(account.id),
+        uploaded_by_role="student", folder_category="resumes_cv",
+        title=filename[:255], description="Resume uploaded for profile auto-fill",
+        storage_file_id=file_id, sha256_hash=stored.sha256_hash,
+    ))
+    current = _profile_snapshot(profile)
+    AuditService(db).record(
+        str(account.id), institution_id, "student.resume_parsed",
+        "student_resume", file_id, {"sha256_hash": stored.sha256_hash, "filename": filename[:255]},
+    )
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        absolute_path.unlink(missing_ok=True)
+        raise
+    result = {
+        "storage_file_id": file_id,
+        "sha256_hash": stored.sha256_hash,
+        "extracted_profile": parsed["extracted_profile"],
+        "current_profile": current,
+        "diff_preview": _resume_diff(current, parsed["extracted_profile"]),
+        "confidence_scores": parsed["confidence_scores"],
+        "suggested_naac_records": parsed["suggested_naac_records"],
+        "repository": {"folder_category": "resumes_cv", "title": filename[:255]},
+    }
+    if auto_apply:
+        return await _apply_resume_data(account, db, tenant.institution_id, profile, student, file_id,
+                                        parsed["extracted_profile"], ["identity","skills","projects","certifications","experience","education"],
+                                        "merge_smart", False)
+    return result
+
+
+async def _apply_resume_data(
+    account: Account, db, institution_id: str, profile: StudentProfile, student: Student,
+    storage_file_id: str, extracted: dict, selected_sections: list[str], merge_mode: str,
+    import_naac_records: bool,
+):
+    allowed = {"identity", "skills", "projects", "certifications", "experience", "education"}
+    if set(selected_sections) - allowed:
+        raise HTTPException(status_code=422, detail="Unknown resume section selected")
+    resume = await db.scalar(
+        select(StudentResume).where(
+            StudentResume.student_profile_id == profile.id,
+            StudentResume.storage_file_id == storage_file_id,
+        )
+    )
+    repository_item = await db.scalar(
+        select(StudentRepositoryItem).where(
+            StudentRepositoryItem.institution_id == institution_id,
+            StudentRepositoryItem.student_id == student.id,
+            StudentRepositoryItem.storage_file_id == storage_file_id,
+            StudentRepositoryItem.folder_category == "resumes_cv",
+        )
+    )
+    if resume is None or repository_item is None:
+        raise HTTPException(status_code=404, detail="Resume is not attached to this student")
+    if "identity" in selected_sections:
+        identity_fields = ("headline", "bio", "abc_id", "admission_year", "linkedin_url", "github_url", "portfolio_url")
+        for field_name in identity_fields:
+            proposed = extracted.get(field_name)
+            existing = getattr(profile, field_name, None)
+            if proposed not in (None, "") and (merge_mode == "overwrite_all" or existing in (None, "")):
+                setattr(profile, field_name, proposed)
+        proposed_cgpa = extracted.get("cgpa")
+        if proposed_cgpa is not None and (merge_mode == "overwrite_all" or profile.cgpa is None):
+            if 0 <= float(proposed_cgpa) <= 10:
+                profile.cgpa = proposed_cgpa
+        proposed_semester = extracted.get("current_semester")
+        if proposed_semester and 1 <= int(proposed_semester) <= 20 and (merge_mode == "overwrite_all" or not profile.current_semester):
+            profile.current_semester = int(proposed_semester)
+    if "skills" in selected_sections:
+        incoming = extracted.get("skills") or []
+        profile.skills = incoming if merge_mode == "overwrite_all" else _merge_unique(profile.skills or [], incoming, lambda value: str(value).casefold())
+    portfolio_rows = (await db.scalars(select(StudentPortfolioEntry).where(StudentPortfolioEntry.student_profile_id == profile.id))).all()
+    def upsert_entries(kind: str, entries: list[dict], title_key: str = "title"):
+        current = [row for row in portfolio_rows if row.kind == kind]
+        if merge_mode == "overwrite_all":
+            for row in current:
+                db.delete(row)
+            current = []
+        seen = {row.title.casefold() for row in current}
+        for item in entries:
+            title = str(item.get(title_key) or "").strip()
+            if title and title.casefold() not in seen:
+                db.add(StudentPortfolioEntry(
+                    id=str(uuid.uuid4()), student_profile_id=profile.id, kind=kind,
+                    title=title[:255], description=item.get("description"),
+                    organization=item.get("issuer") or item.get("organization"),
+                    url=item.get("repo_url") or item.get("live_url") or item.get("url"),
+                    issued_date=date.fromisoformat(item["year"] + "-01-01") if isinstance(item.get("year"), str) and re.fullmatch(r"20\d{2}|19\d{2}", item["year"]) else None,
+                ))
+                seen.add(title.casefold())
+    if "projects" in selected_sections:
+        entries = extracted.get("projects") or []
+        upsert_entries("project", entries)
+        profile.projects_json = entries if merge_mode == "overwrite_all" else _merge_unique(profile.projects_json or [], entries, lambda item: str(item.get("title", "")).casefold())
+    if "certifications" in selected_sections:
+        entries = extracted.get("certifications") or []
+        upsert_entries("certification", entries)
+        profile.certifications_json = entries if merge_mode == "overwrite_all" else _merge_unique(profile.certifications_json or [], entries, lambda item: str(item.get("title", "")).casefold())
+    if "experience" in selected_sections:
+        entries = extracted.get("experience") or []
+        upsert_entries("experience", entries, "role")
+    if "education" in selected_sections:
+        education = extracted.get("degree")
+        if education:
+            exists = await db.scalar(select(StudentAcademicRecord.id).where(
+                StudentAcademicRecord.student_profile_id == profile.id,
+                StudentAcademicRecord.qualification == education,
+            ))
+            if exists is None:
+                db.add(StudentAcademicRecord(
+                    id=str(uuid.uuid4()), student_profile_id=profile.id,
+                    institution_name="Institution not specified", qualification=str(education)[:255],
+                    field_of_study=None, description="Imported from student-provided resume; pending verification.",
+                ))
+        for item in extracted.get("semester_records") or []:
+            semester_number = int(item["semester_number"])
+            if not 1 <= semester_number <= 20:
+                continue
+            existing = await db.scalar(select(StudentSemesterPerformance.id).where(
+                StudentSemesterPerformance.institution_id == institution_id,
+                StudentSemesterPerformance.student_id == student.id,
+                StudentSemesterPerformance.semester_number == semester_number,
+            ))
+            if existing is None:
+                db.add(StudentSemesterPerformance(
+                    id=str(uuid.uuid4()), institution_id=institution_id, student_id=student.id,
+                    semester_number=semester_number, sgpa=item.get("sgpa"),
+                ))
+    if import_naac_records:
+        for item in extracted.get("experience") or []:
+            role = str(item.get("role") or "").strip()
+            if role:
+                db.add(NaacStudentRecord(
+                    id=str(uuid.uuid4()), institution_id=institution_id, student_id=student.id,
+                    naac_criterion="1.3.2_experiential_learning", academic_year=str(date.today().year),
+                    title=role[:255], issuing_body_or_journal=str(item.get("organization") or "Self-reported experience")[:255],
+                    level="institutional", event_date=date.today(), storage_file_id=storage_file_id,
+                ))
+    from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
+    semester_exists = await db.scalar(select(StudentSemesterPerformance.id).where(
+        StudentSemesterPerformance.institution_id == institution_id,
+        StudentSemesterPerformance.student_id == student.id,
+    ).limit(1))
+    naac_exists = await db.scalar(select(NaacStudentRecord.id).where(
+        NaacStudentRecord.institution_id == institution_id,
+        NaacStudentRecord.student_id == student.id,
+    ).limit(1))
+    complete = [
+        bool(profile.abc_id), profile.cgpa is not None, bool(profile.skills), bool(profile.bio),
+        bool(profile.portfolio_url), bool(profile.linkedin_url), bool(profile.github_url),
+        semester_exists is not None or bool(extracted.get("semester_records")), naac_exists is not None or import_naac_records,
+    ]
+    profile.profile_completeness_pct = round(sum(complete) * 100 / len(complete))
+    profile.is_profile_complete = profile.profile_completeness_pct >= 80
+    AuditService(db).record(
+        str(account.id), institution_id, "student.profile_autofilled_from_resume",
+        "student_profile", str(profile.id),
+        {"storage_file_id": storage_file_id, "merge_mode": merge_mode, "sections": selected_sections},
+    )
+    await db.commit()
+    await db.refresh(profile)
+    return {"student": {"id": student.id, "student_number": student.student_number},
+            "profile": _profile_snapshot(profile), "profile_completeness_pct": profile.profile_completeness_pct}
+
+
+@resume_router.post("/apply-parsed-resume")
+async def apply_parsed_student_resume(
+    payload: ParsedResumeApplyPayload,
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    require_tenant_role(tenant, "STUDENT")
+    profile = await _student(account, db)
+    await require_role(db, account, "STUDENT")
+    student = await db.scalar(select(Student).where(Student.id == profile.student_id))
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student record not found")
+    return await _apply_resume_data(
+        account, db, tenant.institution_id, profile, student, payload.storage_file_id,
+        payload.extracted_profile, payload.selected_sections, payload.merge_mode, payload.import_naac_records,
+    )
