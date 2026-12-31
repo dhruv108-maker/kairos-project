@@ -5,6 +5,7 @@ type Appearance = {
   ui_zoom: number;
   accent_color: "emerald" | "cobalt" | "amber" | "violet" | "coral";
   glass_frost: "airy-clear" | "balanced-milky" | "high-contrast";
+  glass_performance: "standard" | "lite";
   reduce_motion: boolean;
 };
 type ApplyAppearance = (appearance: Appearance) => void;
@@ -37,7 +38,7 @@ export function runSettingsAppearanceTests(applyWorkspaceAppearance: ApplyAppear
   });
   const base: Appearance = {
     theme: "light", wallpaper: "botanical-mist", font_size: "default", ui_zoom: 100,
-    accent_color: "emerald", glass_frost: "balanced-milky", reduce_motion: false,
+    accent_color: "emerald", glass_frost: "balanced-milky", glass_performance: "standard", reduce_motion: false,
   };
 
   applyWorkspaceAppearance({ ...base, theme: "dark" });
@@ -47,6 +48,11 @@ export function runSettingsAppearanceTests(applyWorkspaceAppearance: ApplyAppear
   assertEqual(properties.get("--glass-card-bg"), "rgba(255,255,255,0.08)", "Dark Theme keeps glass cards transparent");
   assertEqual(properties.get("--text-primary"), "#FFFFFF", "Dark Theme uses crisp white primary text");
   assertEqual(properties.get("--text-secondary"), "rgba(255,255,255,0.78)", "Dark Theme sets secondary text contrast");
+  assertEqual(root.dataset.glassPerf, "standard", "Standard glass performance mode is applied");
+  passed += 1;
+
+  applyWorkspaceAppearance({ ...base, theme: "dark", glass_performance: "lite" });
+  assertEqual(root.dataset.glassPerf, "lite", "Ultra-Light glass performance mode is applied");
   passed += 1;
 
   applyWorkspaceAppearance({ ...base, theme: "dark", wallpaper: "misty-pine-ridge" });
