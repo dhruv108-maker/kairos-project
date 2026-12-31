@@ -9,6 +9,7 @@ export type WorkspaceWallpaper = "botanical-mist" | "alpine-dawn-dusk" | "minima
 export type WorkspaceFontSize = "compact" | "default" | "comfortable" | "large";
 export type WorkspaceAccent = "emerald" | "cobalt" | "amber" | "violet" | "coral";
 export type WorkspaceGlassFrost = "airy-clear" | "balanced-milky" | "high-contrast";
+export type WorkspaceGlassPerformance = "standard" | "lite";
 
 export type WorkspaceAppearance = {
   theme: WorkspaceTheme;
@@ -17,6 +18,7 @@ export type WorkspaceAppearance = {
   ui_zoom: number;
   accent_color: WorkspaceAccent;
   glass_frost: WorkspaceGlassFrost;
+  glass_performance: WorkspaceGlassPerformance;
   reduce_motion: boolean;
 };
 
@@ -27,6 +29,7 @@ export const DEFAULT_WORKSPACE_APPEARANCE: WorkspaceAppearance = {
   ui_zoom: 100,
   accent_color: "emerald",
   glass_frost: "balanced-milky",
+  glass_performance: "standard",
   reduce_motion: false,
 };
 
@@ -52,6 +55,7 @@ export function readWorkspaceAppearance(): WorkspaceAppearance {
       ui_zoom: typeof value.ui_zoom === "number" ? Math.min(120, Math.max(85, value.ui_zoom)) : 100,
       accent_color: accent && ["emerald", "cobalt", "amber", "violet", "coral"].includes(accent) ? accent as WorkspaceAccent : legacyAccent[accent ?? ""] ?? "emerald",
       glass_frost: value.glass_frost === "airy-clear" || value.glass_frost === "high-contrast" ? value.glass_frost : "balanced-milky",
+      glass_performance: value.glass_performance === "lite" ? "lite" : "standard",
       reduce_motion: Boolean(value.reduce_motion),
     };
   } catch {
