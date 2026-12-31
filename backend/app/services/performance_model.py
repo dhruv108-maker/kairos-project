@@ -639,6 +639,7 @@ class StudentPerformanceModel:
                 "label": f"v{int(version_number)}",
                 "date": submitted_at.date().isoformat() if submitted_at else None,
                 "score": round(_clamp(float(alignment_score)), 1),
+                "sort_timestamp": submitted_at.timestamp() if submitted_at else int(version_number),
             }
             for version_number, submitted_at, alignment_score in report_rows
         ]
