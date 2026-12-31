@@ -177,6 +177,8 @@ def _extract_links(text: str) -> dict[str, str | None]:
 def _extract_name(text: str) -> tuple[str | None, float]:
     lines = [line.strip(" •|\t") for line in text.splitlines() if line.strip()]
     for line in lines[:8]:
+        if re.search(r"@|linkedin|github|www\\.", line, re.IGNORECASE):
+            continue
         if EMAIL_PATTERN.search(line) or URL_PATTERN.search(line) or PHONE_PATTERN.search(line):
             continue
         if re.search(r"\d", line) or len(line) > 65:
