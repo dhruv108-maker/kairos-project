@@ -186,6 +186,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [showSecondary,setShowSecondary]=useState(true);
   const [tab,setTab]=useState<Tab>("Action Required");
   const [stageFilter,setStageFilter]=useState<string|null>(null);
+  const [previewPipeline,setPreviewPipeline]=useState(false);
   const [personalize,setPersonalize]=useState(false);
   const [visible,setVisible]=useState({kpis:true,trends:true,pipeline:true,queue:true});
   const [kpiVisibility,setKpiVisibility]=useState<Record<string,boolean>>({});
@@ -347,6 +348,9 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       {stage:"Active",count:summary?.active_internships??0}
     ];
   },[isStudent,isFaculty,applications,logs,feedback,reports,summary]);
+  const hasPipeline = pipeline.some(item => item.count > 0);
+  const usePipelineSample = previewPipeline && !hasPipeline;
+  const filteredPipeline = pipeline.filter(item => !stageFilter || item.stage === stageFilter);
 
   const submittedLogs=logs===null?"—":String(logs.filter(row=>["SUBMITTED","INDUSTRY_REVIEWED","REVIEWED"].includes(status(row))).length);
   const pendingReviews=isFaculty
