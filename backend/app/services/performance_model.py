@@ -535,8 +535,6 @@ class StudentPerformanceModel:
             "applied_skills": applied_count,
             "job_matches": len(match_scores),
             "top_job_match_average": round(demand_pct, 1),
-                "hours_completed": round(logged_hours, 1),
-                "total_logged_hours": round(logged_hours, 1),
             "profile_completeness_available": profile.profile_completeness_pct is not None,
             "pillar_evidence": evidence_flags,
             "active_pillar_count": sum(evidence_flags.values()),
@@ -556,8 +554,8 @@ class StudentPerformanceModel:
             "verified_portfolio_items": len(verified_items),
             "verified_naac_records": verified_naac,
             "progressed_applications": progressed_apps + external,
-                "kairos_progressed_applications": progressed_apps,
-                "external_progressed_applications": external_progressed,
+            "kairos_progressed_applications": progressed_apps,
+            "external_progressed_applications": external_progressed,
         }
         return {
             "skill_score": skill_score,
@@ -579,6 +577,8 @@ class StudentPerformanceModel:
                 "profile_completeness_pct": completeness,
                 "cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
                 "logged_hours": round(logged_hours, 1),
+                "hours_completed": round(logged_hours, 1),
+                "total_logged_hours": round(logged_hours, 1),
                 "target_hours": round(target_hours, 1),
                 "approved_logs": len(approved_logs),
                 "total_submitted_logs": len(submitted_logs),
