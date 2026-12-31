@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from app.models.academic import Department, School, StudentProfile, FacultyProfile, Student
 from app.models.mentorship import FacultyStudentMentorship
 from app.modules.shared.tenant_context import require_permission
@@ -66,12 +66,26 @@ from app.services.performance_model import (
 
 
 async def _student_profile_for_account(db, account_id: str, institution_id: str) -> StudentProfile:
+    # Performance dashboards must resolve the canonical student identity, not
+    # depend exclusively on the optional profile-side account_id link. Older
+    # imported records may only have students.account_id populated.
     profile = await db.scalar(
         select(StudentProfile)
         .join(Student, Student.id == StudentProfile.student_id)
-        .join(Department, Department.id == StudentProfile.department_id)
-        .join(School, School.id == Department.school_id)
-        .where(StudentProfile.account_id == account_id, School.institution_id == institution_id)
+        .outerjoin(Department, Department.id == StudentProfile.department_id)
+        .outerjoin(School, School.id == Department.school_id)
+        .where(
+            or_(
+                StudentProfile.account_id == account_id,
+                Student.account_id == account_id,
+            ),
+            or_(
+                School.institution_id == institution_id,
+                StudentProfile.department_id.is_(None),
+            ),
+        )
+        .order_by(StudentProfile.id.asc())
+        .limit(1)
     )
     if profile is None:
         raise HTTPException(status_code=404, detail="Student profile not found in the active institution")
