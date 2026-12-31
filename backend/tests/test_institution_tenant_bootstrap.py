@@ -86,3 +86,15 @@ async def test_tenant_context_rejects_inactive_membership_even_with_global_facul
             FakeDb(), account_id="user-a", institution_id="tenant-a"
         )
     assert denied.value.status_code == 403
+
+
+def test_shared_api_client_bootstraps_all_tenant_context_route_families():
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "src" / "api" / "kairos-client.ts"
+    content = source.read_text(encoding="utf-8")
+    for family in (
+        "student\\/", "institution\\/", "analytics\\/",
+        "blind-assessments\\/", "assessment-rubrics",
+    ):
+        assert family in content

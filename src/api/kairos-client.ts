@@ -175,7 +175,7 @@ export async function apiRequest<T>(
   if (!isSessionEndpoint && !isInstitutionBootstrap && !getActiveInstitutionId()) {
     await ensureActiveInstitutionId();
   }
-  const requiresInstitution = /^\/(?:faculty\/|faculty-management\/|students\/|institutions\/[^/]+\/)/.test(path);
+  const requiresInstitution = /^\/(?:faculty\/|faculty-management\/|students\/|student\/|institutions\/[^/]+\/|institution\/|analytics\/|blind-assessments\/|assessment-rubrics(?:\/|$))/.test(path);
   if (requiresInstitution && !getActiveInstitutionId()) {
     const selected = await ensureActiveInstitutionId();
     if (!selected) {
