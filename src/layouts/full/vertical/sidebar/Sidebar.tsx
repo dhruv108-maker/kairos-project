@@ -129,7 +129,6 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
 interface SidebarBodyProps {
   collapsed: boolean;
   onNavigate: () => void;
-  onToggleCollapse?: () => void;
   mobile?: boolean;
 }
 
@@ -156,9 +155,6 @@ export function SidebarBody({ collapsed, onNavigate, onToggleCollapse, mobile = 
             <span aria-label="Version 2" className="size-1.5 shrink-0 rounded-full bg-[#34D399]" />
           </motion.span>
         </NavLink>
-        {!mobile && (
-          <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("flex h-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100", collapsed && "absolute bottom-2 right-2")}>{collapsed ? "Expand" : "Collapse"}</button>
-        )}
         {mobile && <button type="button" onClick={onNavigate} aria-label="Close navigation" className="flex h-9 items-center justify-center rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700">Close</button>}
       </header>
 
@@ -196,23 +192,19 @@ export function SidebarBody({ collapsed, onNavigate, onToggleCollapse, mobile = 
 }
 
 export function DesktopSidebar() {
-  const [hovered, setHovered] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const collapsed = !hovered && !pinned;
+  const collapsed = false;
 
   return (
     <div className="group peer hidden shrink-0 md:block" data-variant="inset" data-state={collapsed ? "collapsed" : "expanded"}>
-      <motion.div aria-hidden="true" animate={{ width: collapsed ? DESKTOP_COLLAPSED : DESKTOP_EXPANDED }} transition={{ duration: 0.42, ease: EASE }} className="h-svh" />
+      <motion.div aria-hidden="true" animate={{ width: DESKTOP_EXPANDED }} transition={{ duration: 0.42, ease: EASE }} className="h-svh" />
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? DESKTOP_COLLAPSED : DESKTOP_EXPANDED }}
         transition={{ duration: 0.42, ease: EASE }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
         className="fixed inset-y-0 left-0 z-40 h-svh overflow-hidden py-2 pl-2"
       >
         <div className="h-full overflow-hidden rounded-[1.75rem] border border-zinc-200/90 bg-[#F4F4F5] shadow-[0_8px_30px_rgba(24,24,27,0.06)]">
-          <SidebarBody collapsed={collapsed} onNavigate={() => undefined} onToggleCollapse={() => setPinned((value) => !value)} />
+          <SidebarBody collapsed={collapsed} onNavigate={() => undefined} />
         </div>
       </motion.aside>
     </div>
