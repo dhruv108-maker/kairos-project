@@ -5,7 +5,7 @@ import { apiRequest } from "@/api/kairos-client";
 import { applyWorkspaceAppearance } from "./workspaceAppearanceEngine.js";
 
 export type WorkspaceTheme = "light" | "dark" | "system";
-export type WorkspaceWallpaper = "botanical-mist" | "alpine-dawn-dusk" | "minimal-studio-mesh";
+export type WorkspaceWallpaper = "botanical-mist" | "alpine-dawn-dusk" | "minimal-studio-mesh" | "misty-pine-ridge" | "nocturnal-alpine-lake" | "twilight-valley";
 export type WorkspaceFontSize = "compact" | "default" | "comfortable" | "large";
 export type WorkspaceAccent = "emerald" | "cobalt" | "amber" | "violet" | "coral";
 export type WorkspaceGlassFrost = "airy-clear" | "balanced-milky" | "high-contrast";
@@ -47,7 +47,7 @@ export function readWorkspaceAppearance(): WorkspaceAppearance {
     const font = value.font_size as string | undefined;
     return {
       theme: theme === "dark" || theme === "system" ? theme : "light",
-      wallpaper: value.wallpaper === "alpine-dawn-dusk" || value.wallpaper === "minimal-studio-mesh" ? value.wallpaper : "botanical-mist",
+      wallpaper: ["alpine-dawn-dusk", "minimal-studio-mesh", "misty-pine-ridge", "nocturnal-alpine-lake", "twilight-valley"].includes(value.wallpaper ?? "") ? value.wallpaper as WorkspaceWallpaper : "botanical-mist",
       font_size: font && (legacyFont[font] || ["compact", "default", "comfortable", "large"].includes(font)) ? (legacyFont[font] ?? font as WorkspaceFontSize) : "default",
       ui_zoom: typeof value.ui_zoom === "number" ? Math.min(120, Math.max(85, value.ui_zoom)) : 100,
       accent_color: accent && ["emerald", "cobalt", "amber", "violet", "coral"].includes(accent) ? accent as WorkspaceAccent : legacyAccent[accent ?? ""] ?? "emerald",
