@@ -22,7 +22,7 @@ def _docx_bytes() -> bytes:
     document.add_paragraph("Education")
     table = document.add_table(rows=2, cols=2)
     table.cell(0, 0).text = "B.Tech Computer Science"
-    table.cell(0, 1).text = "2023 - 2027"
+    table.cell(0, 1).text = "Vadodara Institute of Technology"
     table.cell(1, 0).text = "CGPA: 8.60/10"
     table.cell(1, 1).text = "Semester 4 SGPA: 8.40"
     document.add_paragraph("Technical Skills")
