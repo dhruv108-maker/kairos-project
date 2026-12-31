@@ -13,10 +13,10 @@ function App() {
           className="h-full w-full"
           colorStops={["#f6c8aa", "#ffb187", "#896bff"]}
           amplitude={1}
-          blend={0.5}
+          blend={0.7}
           height={0.45}
           speed={1}
-          glow={0.6}
+          glow={1}
           scale={1}
           brightness={1}
           layers={1}
