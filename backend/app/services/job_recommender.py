@@ -110,14 +110,23 @@ def _tokens(value: str) -> list[str]:
     return [token for token in TOKEN_RE.findall(value.lower()) if token not in STOP_WORDS and len(token) > 1]
 
 
-def _cosine(left: str, right: str) -> float:
-    a, b = Counter(_tokens(left)), Counter(_tokens(right))
-    if not a or not b:
+def _tfidf_cosine(left: str, right: str) -> float:
+    """Two-document TF-IDF cosine with smoothed inverse document frequency."""
+    left_counts, right_counts = Counter(_tokens(left)), Counter(_tokens(right))
+    if not left_counts or not right_counts:
         return 0.0
-    dot = sum(count * b.get(token, 0) for token, count in a.items())
-    norm_a = math.sqrt(sum(v * v for v in a.values()))
-    norm_b = math.sqrt(sum(v * v for v in b.values()))
-    return dot / (norm_a * norm_b) if norm_a and norm_b else 0.0
+    vocabulary = set(left_counts) | set(right_counts)
+    left_vector: dict[str, float] = {}
+    right_vector: dict[str, float] = {}
+    for token in vocabulary:
+        document_frequency = int(token in left_counts) + int(token in right_counts)
+        inverse_frequency = math.log(3.0 / (1.0 + document_frequency)) + 1.0
+        left_vector[token] = (1.0 + math.log(left_counts[token])) * inverse_frequency if token in left_counts else 0.0
+        right_vector[token] = (1.0 + math.log(right_counts[token])) * inverse_frequency if token in right_counts else 0.0
+    dot = sum(left_vector[token] * right_vector[token] for token in vocabulary)
+    norm_left = math.sqrt(sum(value * value for value in left_vector.values()))
+    norm_right = math.sqrt(sum(value * value for value in right_vector.values()))
+    return dot / (norm_left * norm_right) if norm_left and norm_right else 0.0
 
 
 def _entry_text(value: Any) -> str:
@@ -129,7 +138,8 @@ def _entry_text(value: Any) -> str:
 
 
 def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunity, company_name: str,
-                      evidence_skills: set[str], profile_text: str) -> dict[str, Any]:
+                      evidence_skills: set[str], profile_text: str,
+                      programme_name: str | None = None, department_name: str | None = None) -> dict[str, Any]:
     student_vector = expand_student_skills(evidence_skills)
     required = [normalize_skill(x) for x in _strings(opportunity.required_skills)]
     preferred = [normalize_skill(x) for x in _strings(opportunity.preferred_skills)]
@@ -153,20 +163,23 @@ def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunit
     preferred_score = (sum(student_vector.get(x, 0.0) for x in preferred_values) / len(preferred_values)) if preferred_values else 0.0
     text = " ".join([opportunity.title or "", opportunity.summary or "", opportunity.description or "",
                      " ".join(preferred_values)])
-    text_score = _cosine(profile_text, text)
+    text_score = _tfidf_cosine(profile_text, text)
     relevance_score = min(1.0, .55 * min(1.0, preferred_score) + .45 * text_score)
 
-    programme_match = department_match = cgpa_match = 0.5
-    programme_name = department_name = ""
     requirements = (opportunity.education_requirements or "").lower()
-    if requirements and student.cgpa is not None:
-        threshold = re.search(r"(?:cgpa|gpa)\s*(?:of|:|>=|>)?\s*(\d+(?:\.\d+)?)", requirements)
-        if threshold:
-            cgpa_match = 1.0 if float(student.cgpa) >= float(threshold.group(1)) else 0.0
-        else:
-            cgpa_match = 0.5
-    elif requirements:
-        cgpa_match = 0.5
+    normalized_requirements = normalize_skill(requirements)
+    programme_match = 0.5
+    if programme_name and requirements:
+        programme_match = 1.0 if normalize_skill(programme_name) in normalized_requirements else (
+            0.0 if any(term in requirements for term in ("programme must", "degree required", "only ")) else 0.5
+        )
+    department_match = 0.5
+    if department_name and opportunity.department:
+        department_match = 1.0 if normalize_skill(department_name) == normalize_skill(opportunity.department) else 0.5
+    cgpa_match = 0.5
+    threshold = re.search(r"(?:cgpa|gpa)\s*(?:of|:|>=|>)?\s*(\d+(?:\.\d+)?)", requirements)
+    if threshold:
+        cgpa_match = 1.0 if student.cgpa is not None and float(student.cgpa) >= float(threshold.group(1)) else 0.0
     career = normalize_skill(student.career_track or "")
     career_tokens = set(_tokens(career))
     job_tokens = set(_tokens(" ".join([opportunity.title or "", opportunity.summary or "", opportunity.description or "", opportunity.department or ""])))
@@ -223,10 +236,12 @@ class JobRecommendationService:
             raise HTTPException(status_code=404, detail="Student profile not found")
         evidence: set[str] = set(_strings(student.skills))
         evidence.update(_strings(student.certifications_json))
-        for entry in _strings(student.projects_json):
-            evidence.add(entry)
+        project_texts = [_entry_text(item) for item in (student.projects_json or [])]
+        certification_texts = [_entry_text(item) for item in (student.certifications_json or [])]
         profile_text = " ".join([student.bio or "", student.headline or "", " ".join(evidence),
-                                 " ".join(_strings(student.certifications_json)), " ".join(_strings(student.projects_json))])
+                                 " ".join(certification_texts), " ".join(project_texts)])
+        for project in project_texts:
+            evidence.update(_strings(project))
 
         # Institution-scoped portfolio items only belong to the student profile; do not join cross-tenant records.
         portfolio = (await self.db.scalars(select(StudentPortfolioEntry).where(
@@ -234,8 +249,7 @@ class JobRecommendationService:
         ))).all()
         for entry in portfolio:
             if entry.kind in {"skill", "certification", "project", "experience", "research"}:
-                evidence.update(_strings(entry.title))
-                evidence.update(_strings(entry.description))
+                    evidence.update(_strings(entry.title))
                 profile_text += " " + (entry.title or "") + " " + (entry.description or "")
         logs = (await self.db.scalars(select(InternshipWorkLog).where(
             InternshipWorkLog.student_id == student.id,
@@ -272,7 +286,7 @@ class JobRecommendationService:
         profile_text += " " + (department_name or "") + " " + (programme_name or "")
         ranked = []
         for opportunity, company_name in opportunities:
-            scored = score_opportunity(student, opportunity, company_name, evidence, profile_text)
+            scored = score_opportunity(student, opportunity, company_name, evidence, profile_text, programme_name, department_name)
             ranked.append({
                 "opportunity_id": opportunity.id,
                 "title": opportunity.title,
