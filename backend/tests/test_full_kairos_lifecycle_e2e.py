@@ -90,6 +90,7 @@ async def connected_lifecycle():
         provider = InternshipProvider(id="lifecycle-provider", institution_id=institution.id,
             company_name="Lifecycle Provider")
         session.add(provider)
+        await session.flush()
         today = date.today()
         opportunity = InternshipOpportunity(id="lifecycle-opportunity", institution_id=institution.id,
             provider_id=provider.id, title="Data Engineering Internship", description="SQL and backend work",
