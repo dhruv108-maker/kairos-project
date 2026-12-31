@@ -22,6 +22,7 @@ from app.models.academic import (
 from app.models.evaluation import (
     GriffinEvaluation, GriffinResultSnapshot, ReportSubmission, ReportVersion,
 )
+from app.models.external_applications import StudentExternalApplication
 from app.models.identity_verification import IdentityVerification
 from app.models.internship import (
     InternshipApplication, InternshipParticipation, InternshipPlacement,
@@ -169,7 +170,7 @@ class StudentPerformanceModel:
         evidence = {student_id: {
             "logs": [], "participations": [], "placements": [], "applications": [],
             "feedback": [], "griffin": [], "portfolio": [], "naac": [],
-            "resumes": [], "identity_verified": False,
+            "resumes": [], "identity_verified": False, "external_applications": [],
         } for student_id in profile_ids}
 
         async def rows(statement):
@@ -232,6 +233,18 @@ class StudentPerformanceModel:
                 owner = participation_owner.get(item.participation_id)
                 if owner is not None:
                     evidence[owner]["feedback"].append(item)
+
+        profile_for_canonical = {row["canonical_student_id"]: row["id"] for row in students}
+        external_rows = await rows(
+            select(StudentExternalApplication).where(
+                StudentExternalApplication.institution_id == self.institution_id,
+                StudentExternalApplication.student_id.in_(canonical_ids),
+            )
+        )
+        for application, in external_rows:
+            owner = profile_for_canonical.get(application.student_id)
+            if owner is not None:
+                evidence[owner]["external_applications"].append(application)
 
         portfolio_rows = await rows(
             select(StudentPortfolioEntry).where(StudentPortfolioEntry.student_profile_id.in_(profile_ids))
@@ -325,6 +338,30 @@ class StudentPerformanceModel:
             for profile_id, ratings in totals.items()
         }
 
+    async def _job_match_scores(self, students: list[dict]) -> dict[int, list[float]]:
+        """Reuse the tenant-aware production recommender for each eligible student."""
+        from app.services.job_recommender import JobRecommendationService
+        from app.modules.shared.tenant_context import TenantContext
+
+        results: dict[int, list[float]] = {}
+        for row in students:
+            context = TenantContext(
+                institution_id=self.institution_id,
+                account_id=str(row["account"].id),
+                role="STUDENT",
+            )
+            try:
+                recommendations = await JobRecommendationService(self.db, context).recommend(
+                    str(row["account"].id), limit=5, include_applied=True
+                )
+            except Exception:
+                recommendations = {"top_recommendations": []}
+            results[row["id"]] = [
+                _clamp(float(item.get("match_percentage") or 0))
+                for item in recommendations.get("top_recommendations", [])[:5]
+            ]
+        return results
+
     def _raw_metrics(self, row: dict, evidence: dict, skill_cap: float, attendance: dict) -> dict:
         profile = row["profile"]
         skills = row["skills"]
@@ -416,7 +453,11 @@ class StudentPerformanceModel:
             1 for item in evidence["applications"]
             if str(item.recruitment_stage or "").strip().casefold() not in {"drafting", "draft", ""}
         )
-        external = row.get("external_progressed", 0)
+        external_progressed = sum(
+            1 for application in evidence["external_applications"]
+            if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
+        )
+        external = external_progressed
         app_score = _clamp((progressed_apps + external) / 3.0 * 100.0)
         experience_score = _score(0.40 * verified_volume + 0.35 * naac_score + 0.25 * app_score)
 
@@ -428,6 +469,7 @@ class StudentPerformanceModel:
             "verified_skills": verified_skill_count,
             "applied_skills": applied_count,
             "job_matches": len(match_scores),
+            "top_job_match_average": round(demand_pct, 1),
             "profile_completeness_available": profile.profile_completeness_pct is not None,
             "attendance_proxy": "submitted internship weekly feedback attendance_rating (1-5)" if attendance_rating else None,
             "aadhaar_verified": evidence["identity_verified"],
@@ -442,6 +484,8 @@ class StudentPerformanceModel:
             "verified_portfolio_items": len(verified_items),
             "verified_naac_records": verified_naac,
             "progressed_applications": progressed_apps + external,
+                "kairos_progressed_applications": progressed_apps,
+                "external_progressed_applications": external_progressed,
         }
         return {
             "skill_score": skill_score,
@@ -485,6 +529,9 @@ class StudentPerformanceModel:
             for row in students
         ]
         cap = _p90(verified_counts)
+        job_scores = await self._job_match_scores(students)
+        for row in students:
+            row["job_match_scores"] = job_scores.get(row["id"], [])
         metrics = [
             self._raw_metrics(row, evidence[row["id"]], cap, attendance)
             for row in students
