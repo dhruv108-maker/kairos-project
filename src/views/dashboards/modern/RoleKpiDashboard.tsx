@@ -111,6 +111,8 @@ type FacultyDS = {
 };
 
 
+const STAGE_PALETTE = ["#6478E8", "#22A6A1", "#E6A34A", "#9875D1", "#E47783", "#72A9C8"] as const;
+
 const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
 const surface = "liquid-glass-card";
 const SAMPLE_PIPELINE = [
