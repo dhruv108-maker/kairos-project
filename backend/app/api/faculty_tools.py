@@ -6,11 +6,12 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, func
 from app.api.dependencies import CurrentAccount, DbSession, TenantContextDep, account_roles
-from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School, StudentSemesterPerformance
+from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School
 from app.models.institutions import InstitutionMembership
 from app.models.mentorship import FacultyStudentMentorship
 from app.models.faculty_tools import FacultyMentoringSession, FacultyStudentEvaluation, StudentRepositoryItem
 from app.models.storage import StorageFile
+from app.models.naac import StudentSemesterPerformance
 from app.models.internship import InternshipParticipation, InternshipWeeklyFeedback, InternshipWorkLog
 from app.models.evaluation import GriffinEvaluation, GriffinResultSnapshot
 from app.modules.audit.service import AuditService
