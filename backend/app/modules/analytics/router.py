@@ -153,7 +153,7 @@ async def faculty_comprehensive_dashboard(
     } for item in cards]
     weekly = {}
     for item in cards:
-        for point in item.get("weekly_performance_series", []):
+        for point in item.get("weekly_performance_timeline", []):
             bucket = weekly.setdefault(point["week"], {"overall": [], "internship": [], "experience": []})
             bucket["overall"].append(float(point.get("overall_index", 0)))
             bucket["internship"].append(float(point.get("internship_idx", 0)))
