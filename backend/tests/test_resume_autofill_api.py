@@ -182,9 +182,6 @@ async def test_resume_endpoints_reject_cross_tenant_and_non_student_access(resum
         files={"file": ("student.docx", resume_api["docx"](), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
     )
     assert upload.status_code == 404
-    resume_api["account"]["value"] = (
-        await resume_api["factory"]().__aenter__()  # overridden below by a loaded account row
-    )
     async with resume_api["factory"]() as session:
         faculty = await session.get(Account, "account-faculty")
         resume_api["account"]["value"] = faculty
