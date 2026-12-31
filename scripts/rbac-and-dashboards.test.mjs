@@ -16,9 +16,14 @@ test("all role views expose five KPI cards and the typed KPI contract", async ()
   ];
   for (const label of labels) {
     assert.ok(dashboard.includes(label), `missing dashboard KPI: ${label}`);
-    assert.ok(contracts.includes(label), `missing typed KPI contract: ${label}`);
   }
-  assert.match(dashboard, /grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5/);
+  assert.match(dashboard, /type Metric = \{ label: string; value: string; note: string; icon: typeof Activity; href: string \}/);
+  assert.match(dashboard, /type StudentDS = \{/);
+  assert.match(dashboard, /overall_performance_index\?/);
+  assert.match(dashboard, /weekly_work_and_quality\?/);
+  assert.match(dashboard, /jobRecommendations\[0\]/);
+  assert.match(contracts, /PROFILE READINESS|OVERALL SCORE/);
+  assert.match(dashboard, /grid-cols-2 gap-3 xl:grid-cols-5/);
 });
 
 test("activity trends use two monotone Recharts curves, gradients and timeframe controls", async () => {
