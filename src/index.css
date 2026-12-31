@@ -561,7 +561,3 @@ html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,25
 }
 
 
-/* Main workspace copy: brighten slate-500 text without touching form controls or navigation. */
-.kairos-main-content :where(.text-slate-500):not(input):not(textarea):not(select):not(option):not([contenteditable="true"]) {
-  color: #F1F5F9 !important;
-}
