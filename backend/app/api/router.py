@@ -8,7 +8,7 @@ from app.api.faculty_tools import router as faculty_tools_router
 from app.api.faculty_management import router as faculty_management_router
 from app.api.batch1_modules import router as batch1_modules_router
 from app.api.internships import router as internships_router
-from app.api.students import router as students_router
+from app.api.students import router as students_router, resume_router
 from app.api.user_preferences import router as user_preferences_router
 from app.api.settings import router as settings_router
 from app.api.internship_feedback import router as internship_feedback_router
@@ -50,6 +50,7 @@ api_router.include_router(student_external_applications_router)
 api_router.include_router(student_recommendations_router)
 api_router.include_router(analytics_router)
 api_router.include_router(students_router)
+api_router.include_router(resume_router)
 api_router.include_router(faculty_router)
 api_router.include_router(faculty_dashboard_router)
 api_router.include_router(faculty_tools_router)
