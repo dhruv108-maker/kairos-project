@@ -211,9 +211,11 @@ class DSInsightsService:
         rows = list(weeks.values())
         for row in rows:
             row["hours_logged"] = round(row["hours_logged"], 2)
-            reviewed = row["approved_logs"] + row["pending_logs"] + row["revision_logs"]
-            row["quality_pct"] = round(row["approved_logs"] / reviewed * 100, 1) if reviewed else None
-            row["target_hours"] = None
+            resolved = row["approved_logs"] + row["revision_logs"]
+            row["quality_pct"] = round(row["approved_logs"] / resolved * 100, 1) if resolved else None
+            row["target_hours"] = 40
+            row["target_basis"] = "illustrative_weekly_reference"
+            row["pending_logs"] = max(0, row["total_logs"] - resolved)
         return rows[-12:]
 
     async def _griffin(self, profile_id: int, participation_ids: list[int]) -> list[dict[str, Any]]:
@@ -404,17 +406,32 @@ class DSInsightsService:
         delta = round(score_rows[-1]["score"] - score_rows[0]["score"], 2) if len(score_rows) > 1 else None
         latest_dimensions = score_rows[-1]["dimensions"] if score_rows else {}
         benchmark = await self._rubric_benchmark(profile)
+        resolved_logs = [item for item in logs if str(item.status).upper() in {"REVIEWED", "INDUSTRY_REVIEWED"}]
+        reviewed_logs = [item for item in logs if str(item.status).upper() in {"REVIEWED", "INDUSTRY_REVIEWED"}]
+        approval_pct = round(len(resolved_logs) / len(reviewed_logs) * 100, 1) if reviewed_logs else None
+        mentor_rows = (await self.db.scalars(select(InternshipWeeklyFeedback).where(
+            InternshipWeeklyFeedback.institution_id == self.tenant.institution_id,
+            InternshipWeeklyFeedback.participation_id.in_(participation_ids or [-1]),
+            InternshipWeeklyFeedback.reviewer_type == "industry_mentor",
+            InternshipWeeklyFeedback.status == "submitted",
+        ))).all()
+        ratings = [float(item.overall_rating) for item in mentor_rows if item.overall_rating is not None]
+        mentor_average = round(sum(ratings) / len(ratings), 2) if ratings else None
+        mentor_score = round(mentor_average * 20, 1) if mentor_average is not None else None
+        academic_score = round(float(profile.cgpa) * 10, 1) if profile.cgpa is not None else None
+        skills_count = len({str(item).strip().lower() for item in (profile.skills or []) if str(item).strip()})
+        skill_score = min(100.0, round(skills_count * 12.5, 1)) if skills_count else None
         quality_dimensions = [
             {"dimension": "Work Consistency", "score": consistency["consistency_score"],
              "cohort_avg": None, "improvement_tip": "Keep a steady submission rhythm across the week."},
             {"dimension": "Report Depth & Evidence", "score": latest_dimensions.get("Evidence"),
              "cohort_avg": benchmark["dimensions"].get("Evidence"), "improvement_tip": "Add traceable sources, results and evidence for each key claim."},
-            {"dimension": "Industry Mentor Approval", "score": None, "cohort_avg": None,
-             "improvement_tip": "Submit complete logs early and respond to mentor revision requests."},
-            {"dimension": "Academic Standing", "score": None, "cohort_avg": None,
-             "improvement_tip": "Academic score is not available in the connected result records."},
-            {"dimension": "Skill & Job Readiness", "score": None, "cohort_avg": None,
-             "improvement_tip": "Add evidence-backed skills to your profile and portfolio."},
+            {"dimension": "Industry Mentor Approval", "score": mentor_score, "source_rating": mentor_average,
+             "cohort_avg": None, "improvement_tip": "Submit complete logs early and respond to mentor revision requests."},
+            {"dimension": "Academic Standing", "score": academic_score, "source_cgpa": float(profile.cgpa) if profile.cgpa is not None else None,
+             "cohort_avg": None, "improvement_tip": "Protect your semester CGPA and address weak subjects before examinations."},
+            {"dimension": "Skill & Job Readiness", "score": skill_score, "evidence_skill_count": skills_count,
+             "cohort_avg": None, "improvement_tip": "Add specific, evidence-backed skills and projects to your portfolio."},
         ]
         dimensions = [
             {"dimension": name, "score": latest_dimensions.get(name)}
@@ -422,6 +439,22 @@ class DSInsightsService:
         ]
         available_dimensions = [item for item in dimensions if item["score"] is not None]
         lowest = min(available_dimensions, key=lambda item: item["score"]) if available_dimensions else None
+
+        composite_inputs = [
+            (hours_pace["avg_hours_per_week"] / 40 * 100 if hours_pace["avg_hours_per_week"] is not None else None, 0.20),
+            (approval_pct, 0.20),
+            (score_rows[-1]["score"] if score_rows else None, 0.25),
+            (round(sum(ratings) / len(ratings) * 20, 1) if ratings else None, 0.15),
+            (academic_score, 0.20),
+        ]
+        available_composite = [(max(0.0, min(100.0, value)), weight) for value, weight in composite_inputs if value is not None]
+        composite_score = round(sum(value * weight for value, weight in available_composite) / sum(weight for _, weight in available_composite), 1) if available_composite else None
+        composite_tier = (
+            "Strong & Ahead of Schedule" if composite_score is not None and composite_score >= 85 else
+            "On Track" if composite_score is not None and composite_score >= 70 else
+            "Building Momentum" if composite_score is not None and composite_score >= 55 else
+            "Needs Focus" if composite_score is not None else "Insufficient data"
+        )
 
         return {
             "institution_id": self.tenant.institution_id,
@@ -431,10 +464,12 @@ class DSInsightsService:
                 "items": weekly_work,
                 "plain_summary": (
                     f"You logged {sum(item['hours_logged'] for item in weekly_work):.1f} hours across "
-                    f"{len(weekly_work)} recorded week(s). Weekly targets are not stored."
+                    f"{len(weekly_work)} recorded week(s). The 40-hour line is an illustrative reference, not an institution-set target."
                     if weekly_work else "No weekly work-log hours have been recorded yet."
                 ),
                 "weekly_target_available": False,
+                "reference_hours": 40,
+                "reference_basis": "illustrative_only",
             },
             "report_and_academic_growth": [
                 {"stage": f"Report v{item['version']}", "academic_score": None,
@@ -443,8 +478,8 @@ class DSInsightsService:
             ],
             "quality_dimensions": quality_dimensions,
             "overall_performance_index": {
-                "score": None, "tier": "Insufficient data",
-                "explanation": "A comparable academic score, approved-hour target and three-way ratings are not all available."
+                "score": composite_score, "tier": composite_tier,
+                "explanation": f"Weighted from {len(available_composite)} available source metrics: hours pace (20%), log approval (20%), Griffin (25%), industry mentor rating (15%) and CGPA (20%). Missing sources are excluded and remaining weights are renormalised."
             },
             "logging_consistency": consistency,
             "applications": funnel,
@@ -577,8 +612,6 @@ class DSInsightsService:
                     bucket["approved"] += 1
                 elif state == "SUBMITTED":
                     bucket["pending"] += 1
-                elif state == "REVISION_REQUIRED":
-                    bucket["revision"] += 1
             total_hours = sum(value["hours"] for value in hours_by_week.values())
             latest_week = max(hours_by_week, default=None)
             approved_count = sum(value["approved"] for value in hours_by_week.values())
@@ -599,7 +632,9 @@ class DSInsightsService:
             for week_key, values in hours_by_week.items():
                 bucket = weekly_totals[week_key]
                 bucket["approved"] += values["approved"]
-                bucket["reviewed"] += values["approved"] + values["pending"] + values["revision"]
+                bucket["reviewed"] += values["approved"] + values["revision"]
+                bucket["hours_pct_count"] += 1
+                bucket["hours_pct_total"] += min(100.0, values["hours"] / 40 * 100)
                 if latest_score is not None:
                     bucket["griffin"] += latest_score
                     bucket["griffin_count"] += 1
@@ -698,7 +733,7 @@ class DSInsightsService:
         for (year, week_number), values in sorted(weekly_totals.items()):
             weekly_cohort_progress.append({
                 "week_label": f"W{week_number}",
-                "avg_hours_pct": None,
+                "avg_hours_pct": round(values["hours_pct_total"] / values["hours_pct_count"], 1) if values["hours_pct_count"] else None,
                 "log_approval_pct": round(values["approved"] / values["reviewed"] * 100, 1) if values["reviewed"] else None,
                 "avg_griffin_quality": round(values["griffin"] / values["griffin_count"], 1) if values["griffin_count"] else None,
                 "mentor_review_completion_pct": round(values["faculty_submitted"] / values["faculty_expected"] * 100, 1) if values["faculty_expected"] else None,
@@ -721,7 +756,7 @@ class DSInsightsService:
                 "thriving": sum(1 for row in risk_rows if row["risk_tier"] == "Thriving"),
                 "needs_attention": sum(1 for row in risk_rows if row["risk_tier"] in {"Watchlist", "High Attention"}),
                 "average_report_quality": round(sum(row["latest_griffin_score"] for row in risk_rows if row["latest_griffin_score"] is not None) / max(1, sum(1 for row in risk_rows if row["latest_griffin_score"] is not None)), 1) if any(row["latest_griffin_score"] is not None for row in risk_rows) else None,
-                "weekly_log_approval_rate": round(sum(row["approved_logs_pct"] for row in detailed_rows if row["approved_logs_pct"] is not None) / max(1, sum(1 for row in detailed_rows if row["approved_logs_pct"] is not None)), 1) if any(row["approved_logs_pct"] is not None for row in detailed_rows) else None,
+                "weekly_log_approval_rate": round(sum(week["log_approval_pct"] for week in weekly_cohort_progress if week["log_approval_pct"] is not None) / max(1, sum(1 for week in weekly_cohort_progress if week["log_approval_pct"] is not None)), 1) if any(week["log_approval_pct"] is not None for week in weekly_cohort_progress) else None,
             },
             "mentee_detailed_matrix": detailed_rows,
             "weekly_cohort_progress": weekly_cohort_progress,
