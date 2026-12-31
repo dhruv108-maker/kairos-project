@@ -254,10 +254,12 @@ class JobRecommendationService:
         opportunities = (await self.db.execute(
             select(InternshipOpportunity, InternshipProvider.company_name)
             .join(InternshipProvider, InternshipProvider.id == InternshipOpportunity.provider_id)
+            .join(InstitutionMembership, InstitutionMembership.account_id == self.tenant.account_id)
+            .where(InstitutionMembership.institution_id == self.tenant.institution_id, InstitutionMembership.status == "ACTIVE", InstitutionMembership.role == "STUDENT")
             .where(
                 InternshipOpportunity.is_active.is_(True),
                 InternshipOpportunity.lifecycle_status == "PUBLISHED",
-                InternshipOpportunity.institution_id == self.tenant.institution_id,
+                (InternshipOpportunity.institution_id == self.tenant.institution_id) | (InternshipOpportunity.institution_id.is_(None)),
                 InternshipOpportunity.application_deadline >= date.today(),
                 InternshipOpportunity.id.not_in(applied) if applied else True,
             )
