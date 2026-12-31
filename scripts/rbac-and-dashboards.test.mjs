@@ -144,3 +144,40 @@ test("student external applications are student-only and mentor view is read-onl
   assert.match(facultyApi, /FacultyStudentMentorship\.is_active\.is_\(True\)/);
   assert.match(facultyApi, /return \{"student_id": student_id, "items": items, "read_only": True\}/);
 });
+
+
+test("student detailed dashboard exposes weekly quality, growth and evidence-aware pillars", async () => {
+  const [dashboard, analytics] = await Promise.all([
+    read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
+    read("../backend/app/services/ds_insights.py"),
+  ]);
+  for (const label of [
+    "Weekly hours & log sign-off quality",
+    "View weekly log breakdown",
+    "Report quality & academic growth",
+    "Five-pillar quality scorecard",
+    "Overall performance",
+    "Top job match",
+  ]) assert.ok(dashboard.includes(label), `missing student detail: ${label}`);
+  assert.ok(analytics.includes("weekly_work_and_quality"));
+  assert.ok(analytics.includes("hours_worked"));
+  assert.ok(analytics.includes("A comparable academic score"));
+});
+
+test("faculty detailed dashboard exposes cohort health, weekly progress and mentee drill-down", async () => {
+  const [dashboard, analytics, facultyApi] = await Promise.all([
+    read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
+    read("../backend/app/services/ds_insights.py"),
+    read("../backend/app/api/faculty_dashboard.py"),
+  ]);
+  for (const label of [
+    "Detailed faculty cohort performance",
+    "Weekly cohort progress",
+    "Mentee performance & quality matrix",
+    "Inspect profile",
+  ]) assert.ok(dashboard.includes(label), `missing faculty detail: ${label}`);
+  assert.ok(analytics.includes("mentee_detailed_matrix"));
+  assert.ok(analytics.includes("weekly_cohort_progress"));
+  assert.ok(facultyApi.includes("hours_logged"));
+  assert.ok(facultyApi.includes("latest_griffin_score"));
+});
