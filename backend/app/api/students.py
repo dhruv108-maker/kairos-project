@@ -431,9 +431,9 @@ async def get_my_deep_profile(account: CurrentAccount, db: DbSession):
         weekly[key] = weekly.get(key, 0.0) + float(getattr(row, "hours_worked", 0) or 0)
     weekly_hours = [weekly[key] for key in sorted(weekly)]
     griffin_scores = [float(row.alignment_score) for row in griffin_rows]
-    cohort_profiles = (await db.scalars(select(StudentProfile).where(
-        StudentProfile.programme_id == profile.programme_id if profile.programme_id else StudentProfile.department_id == profile.department_id
-    ).join(Student, Student.id == StudentProfile.student_id).join(Department, Department.id == StudentProfile.department_id).join(School, School.id == Department.school_id).where(School.institution_id == institution_id))).all()
+    cohort_query = select(StudentProfile).join(Student, Student.id == StudentProfile.student_id).join(Department, Department.id == StudentProfile.department_id).join(School, School.id == Department.school_id).where(School.institution_id == institution_id)
+    cohort_query = cohort_query.where(StudentProfile.programme_id == profile.programme_id) if profile.programme_id else cohort_query.where(StudentProfile.department_id == profile.department_id)
+    cohort_profiles = (await db.scalars(cohort_query)).all()
     cohort_cgpa = [float(row.cgpa) for row in cohort_profiles if row.cgpa is not None and row.id != profile.id]
     cohort_hours = []
     for peer in cohort_profiles:
