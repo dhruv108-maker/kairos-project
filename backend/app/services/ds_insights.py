@@ -585,8 +585,6 @@ class DSInsightsService:
             reviewed_count = approved_count + sum(value["pending"] + value["revision"] for value in hours_by_week.values())
             hours_target = None
             quality_pct = round(approved_count / reviewed_count * 100, 1) if reviewed_count else None
-            reasons = list(drivers) if "drivers" in locals() else []
-
             log_risk = 35.0 if days_since_log is None else min(35.0, max(0.0, (days_since_log - 2) * 7.0))
             review_risk = 25.0 if missing_reviews else 0.0
             griffin_risk = 0.0
@@ -598,6 +596,19 @@ class DSInsightsService:
             available_weight = 35.0 + 25.0 + (20.0 if latest_score is not None else 0.0)
             weighted_risk = log_risk + review_risk + griffin_risk
             risk_score = round(weighted_risk / available_weight * 100, 1) if available_weight else 0.0
+            for week_key, values in hours_by_week.items():
+                bucket = weekly_totals[week_key]
+                bucket["approved"] += values["approved"]
+                bucket["reviewed"] += values["approved"] + values["pending"] + values["revision"]
+                if latest_score is not None:
+                    bucket["griffin"] += latest_score
+                    bucket["griffin_count"] += 1
+            for (year, week_number), reviewers in review_by_week.items():
+                bucket = weekly_totals[(year, week_number)]
+                bucket["faculty_expected"] += 1
+                if "faculty_mentor" in reviewers:
+                    bucket["faculty_submitted"] += 1
+
             drivers: list[str] = []
             if days_since_log is None:
                 drivers.append("No submitted daily log recorded")
@@ -685,6 +696,17 @@ class DSInsightsService:
                         "direction": "overestimates" if self_rating > industry_rating else "underestimates",
                     })
 
+        weekly_cohort_progress = []
+        for (year, week_number), values in sorted(weekly_totals.items()):
+            weekly_cohort_progress.append({
+                "week_label": f"W{week_number}",
+                "avg_hours_pct": None,
+                "log_approval_pct": round(values["approved"] / values["reviewed"] * 100, 1) if values["reviewed"] else None,
+                "avg_griffin_quality": round(values["griffin"] / values["griffin_count"], 1) if values["griffin_count"] else None,
+                "mentor_review_completion_pct": round(values["faculty_submitted"] / values["faculty_expected"] * 100, 1) if values["faculty_expected"] else None,
+            })
+        weekly_cohort_progress = weekly_cohort_progress[-12:]
+
         risk_rows.sort(key=lambda item: (-item["risk_score"], item["student_name"].lower()))
         bins = []
         for lower, upper in ((0, 25), (25, 50), (50, 75), (75, 101)):
@@ -704,7 +726,7 @@ class DSInsightsService:
                 "weekly_log_approval_rate": round(sum(row["approved_logs_pct"] for row in detailed_rows if row["approved_logs_pct"] is not None) / max(1, sum(1 for row in detailed_rows if row["approved_logs_pct"] is not None)), 1) if any(row["approved_logs_pct"] is not None for row in detailed_rows) else None,
             },
             "mentee_detailed_matrix": detailed_rows,
-            "weekly_cohort_progress": [],
+            "weekly_cohort_progress": weekly_cohort_progress,
             "risk_matrix": risk_rows,
             "engagement_griffin_correlation": {
                 "pearson_r": correlation,
