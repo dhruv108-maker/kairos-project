@@ -219,7 +219,9 @@ async def test_student_ds_insights_are_tenant_scoped_and_deterministic(ds_env):
     assert result["hours_pace"]["available"] is True
     assert sum(item["hours_logged"] for item in result["weekly_work_and_quality"]["items"]) == 8.0
     assert result["weekly_work_and_quality"]["weekly_target_available"] is False
-    assert result["overall_performance_index"]["score"] is None
+    assert result["overall_performance_index"]["score"] == 40.8
+    assert result["overall_performance_index"]["tier"] == "Needs Focus"
+    assert "Missing sources are excluded" in result["overall_performance_index"]["explanation"]
     assert result["quality_dimensions"][0]["dimension"] == "Work Consistency"
     with pytest.raises(HTTPException) as denied:
         await student_ds_insights(
