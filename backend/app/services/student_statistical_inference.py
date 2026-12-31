@@ -41,7 +41,7 @@ def _ols(values: list[float]) -> dict[str, Any]:
     margin = 1.96 * residual_se * sqrt(1 + 1 / count + (next_x - x_bar) ** 2 / ss_x) if residual_se is not None else None
     return {"sample_size": count, "slope_per_period": round(slope, 4), "r_squared": round(r2, 4),
             "next_period_forecast": round(forecast, 3),
-            "ci_95": [round(forecast - margin, 3), round(forecast + margin, 3)] if margin is not None else None,
+            "prediction_interval_95": [round(forecast - margin, 3), round(forecast + margin, 3)] if margin is not None else None,
             "availability": "estimated" if margin is not None else "insufficient_residual_degrees_of_freedom"}
 
 
@@ -93,6 +93,7 @@ def compute_student_inference(
     internship_hours: float = 0,
     target_hours: float = 120,
     interview_conversion_rate: float = 0,
+    log_consistency_rate: float | None = None,
     self_ratings: list[float] | None = None,
     mentor_ratings: list[float] | None = None,
 ) -> dict[str, Any]:
@@ -112,7 +113,7 @@ def compute_student_inference(
         "cgpa": _cohort_metric(cgpa, cohort_values.get("cgpa", [])),
         "internship_logged_hours": _cohort_metric(sum(weekly_hours), cohort_values.get("internship_logged_hours", [])),
         "log_consistency_rate": _cohort_metric(
-            100 * len([x for x in (log_weekdays or [])]) / max(1, len(set(log_weekdays or []))),
+            log_consistency_rate,
             cohort_values.get("log_consistency_rate", [])),
         "griffin_score": _cohort_metric(mean(griffin_scores) if griffin_scores else None, cohort_values.get("griffin_score", [])),
     }
