@@ -72,8 +72,8 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
           title={collapsed ? item.name : undefined}
           onClick={() => setOpen((value) => !value)}
           className={cn(
-            "group/sidebar flex min-h-10 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm text-zinc-700 transition-all duration-200 hover:border-zinc-200/90 hover:bg-white hover:text-zinc-950",
-            active && "border-zinc-200 bg-white font-medium text-zinc-950 shadow-xs",
+            "group/sidebar flex min-h-10 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm text-zinc-700 transition-all duration-200 hover:border-[#B7DCC2] hover:bg-[#F4FBF5] hover:text-[#1F5137]",
+            active && "border-[#A9D5B7] bg-[#D8EFDE] font-medium text-[#1F5137] shadow-xs",
             collapsed && "justify-center px-0",
             depth > 0 && "text-[13px]",
           )}
@@ -84,7 +84,7 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
         </button>
         <AnimatePresence initial={false}>
           {open && !collapsed && (
-            <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="ml-5 mt-1 space-y-1 overflow-hidden border-l border-zinc-200 pl-3">
+            <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="ml-5 mt-1 space-y-1 overflow-hidden border-l border-[#C7E1CE] pl-3">
               {item.items?.map((child) => <SidebarLink key={child.id} item={child} collapsed={false} onNavigate={onNavigate} depth={depth + 1} />)}
             </motion.ul>
           )}
@@ -106,8 +106,8 @@ export function SidebarLink({ item, collapsed, onNavigate, depth = 0 }: SidebarL
         tabIndex={item.disabled ? -1 : undefined}
         title={collapsed ? item.name : undefined}
         className={({ isActive }) => cn(
-          "group/sidebar relative flex min-h-10 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-sm text-zinc-700 transition-all duration-200 hover:border-zinc-200/90 hover:bg-white hover:text-zinc-950",
-          isActive && "border-zinc-200 bg-white font-medium text-zinc-950 shadow-xs",
+          "group/sidebar relative flex min-h-10 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-sm text-zinc-700 transition-all duration-200 hover:border-[#B7DCC2] hover:bg-[#F4FBF5] hover:text-[#1F5137]",
+          isActive && "border-[#A9D5B7] bg-[#D8EFDE] font-medium text-[#1F5137] shadow-xs",
           item.disabled && "pointer-events-none opacity-40",
           collapsed && "justify-center px-0",
           depth > 0 && "text-[13px]",
@@ -146,8 +146,8 @@ export function SidebarBody({ collapsed, onNavigate, mobile = false }: SidebarBo
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-r border-zinc-200/90 bg-[#F4F4F5] text-zinc-950">
-      <header className={cn("flex min-h-[76px] shrink-0 items-center justify-between border-b border-zinc-200/80 px-4 pb-4 pt-4", collapsed && "justify-center px-2")}>
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-r border-[#CFE7D5] bg-[#E8F5E9] text-[#244B35]">
+      <header className={cn("flex min-h-[76px] shrink-0 items-center justify-between border-b border-[#CFE7D5] px-4 pb-4 pt-4", collapsed && "justify-center px-2")}>
         <NavLink to="/" onClick={onNavigate} aria-label="Kairos Overview" className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-lg font-bold tracking-[-0.05em] text-white">K</span>
           <motion.span animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }} className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
@@ -161,8 +161,8 @@ export function SidebarBody({ collapsed, onNavigate, mobile = false }: SidebarBo
       <nav aria-label="Kairos workspace navigation" className={cn("kairos-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4", collapsed && "px-2")}>
         <div className="space-y-4">
           {menu.map((section, index) => (
-            <section key={section.heading} className={cn(index > 0 && "border-t border-zinc-200/60 pt-3")}>
-              <h2 className={cn("mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400", collapsed && "sr-only")}>{section.heading}</h2>
+            <section key={section.heading} className={cn(index > 0 && "border-t border-[#CFE7D5] pt-3")}>
+              <h2 className={cn("mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#64836E]", collapsed && "sr-only")}>{section.heading}</h2>
               <ul className="space-y-1">
                 {section.items.map((item) => <SidebarLink key={item.id} item={item} collapsed={collapsed} onNavigate={onNavigate} />)}
               </ul>
@@ -203,7 +203,7 @@ export function DesktopSidebar() {
         transition={{ duration: 0.42, ease: EASE }}
         className="fixed inset-y-0 left-0 z-40 h-svh overflow-hidden py-2 pl-2"
       >
-        <div className="h-full overflow-hidden rounded-[1.75rem] border border-zinc-200/90 bg-[#F4F4F5] shadow-[0_8px_30px_rgba(24,24,27,0.06)]">
+        <div className="h-full overflow-hidden rounded-[1.75rem] border border-[#CFE7D5] bg-[#E8F5E9] shadow-[0_8px_30px_rgba(24,24,27,0.06)]">
           <SidebarBody collapsed={collapsed} onNavigate={() => undefined} />
         </div>
       </motion.aside>
@@ -225,7 +225,7 @@ export function MobileSidebar() {
           <>
             <motion.button aria-label="Close navigation overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} className="fixed inset-0 z-50 bg-zinc-950/35 backdrop-blur-[2px] md:hidden" />
             <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.32, ease: EASE }} className="fixed inset-y-0 left-0 z-[51] h-svh w-[min(88vw,320px)] p-2 md:hidden">
-              <div className="h-full overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-[#F4F4F5] shadow-2xl">
+              <div className="h-full overflow-hidden rounded-[1.75rem] border border-[#CFE7D5] bg-[#E8F5E9] shadow-2xl">
                 <SidebarBody collapsed={false} onNavigate={close} mobile />
               </div>
             </motion.aside>
