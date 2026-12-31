@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, useParams } from "react-router";
 import {
-  ArrowLeft, ArrowUpRight, Award, Bookmark, BriefcaseBusiness, Building2,
+  ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, Building2,
   CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ExternalLink,
   MapPin, RefreshCw, Search, SlidersHorizontal, Users, X,
 } from "lucide-react";
@@ -459,7 +459,7 @@ export default function JobsHubPage() {
   }, [params, result.items]);
 
   const selected = useMemo(
-    () => result.items.find((job) => job.id === selectedId) || recommendedJobs.find((job) => job.id === selectedId) || (deepLinkedJob?.id === selectedId ? deepLinkedJob : null),
+    () => result.items.find((job) => job.id === selectedId) || (deepLinkedJob?.id === selectedId ? deepLinkedJob : null),
     [result.items, selectedId, deepLinkedJob],
   );
 
