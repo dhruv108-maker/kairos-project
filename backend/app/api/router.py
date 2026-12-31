@@ -14,6 +14,7 @@ from app.api.settings import router as settings_router
 from app.api.internship_feedback import router as internship_feedback_router
 from app.api.student_external_applications import router as student_external_applications_router
 from app.api.student_recommendations import router as student_recommendations_router
+from app.api.student_recommendations import router as student_recommendations_router
 from app.modules.internships.router import router as modular_internships_router
 from app.modules.internships.application_tracker import router as application_tracker_router
 from app.modules.institutions.router import router as institutions_router
@@ -47,6 +48,7 @@ api_router.include_router(user_preferences_router)
 api_router.include_router(settings_router)
 api_router.include_router(internship_feedback_router)
 api_router.include_router(student_external_applications_router)
+api_router.include_router(student_recommendations_router)
 api_router.include_router(student_recommendations_router)
 api_router.include_router(analytics_router)
 api_router.include_router(students_router)

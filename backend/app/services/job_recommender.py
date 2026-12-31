@@ -158,11 +158,6 @@ def score_opportunity(student: StudentProfile, opportunity: InternshipOpportunit
 
     programme_match = department_match = cgpa_match = 0.5
     programme_name = department_name = ""
-    if student.programme_id:
-        programme_match = 0.5
-        programme_name = ""
-    if student.department_id:
-        department_match = 1.0 if opportunity.department and normalize_skill(opportunity.department) in normalize_skill(department_name) else 0.5
     requirements = (opportunity.education_requirements or "").lower()
     if requirements and student.cgpa is not None:
         threshold = re.search(r"(?:cgpa|gpa)\s*(?:of|:|>=|>)?\s*(\d+(?:\.\d+)?)", requirements)
