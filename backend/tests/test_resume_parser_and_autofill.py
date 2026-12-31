@@ -40,9 +40,8 @@ def _docx_bytes() -> bytes:
 def _pdf_bytes() -> bytes:
     writer = PdfWriter()
     writer.add_blank_page(width=612, height=792)
-    metadata = writer.add_metadata({"/Title": "Resume"})
     page = writer.pages[0]
-    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+    from pypdf.generic import DictionaryObject, NameObject
 
     resources = DictionaryObject()
     font = DictionaryObject({
