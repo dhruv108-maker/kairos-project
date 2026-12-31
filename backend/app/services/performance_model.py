@@ -560,7 +560,8 @@ class StudentPerformanceModel:
             )
             if evidence_flags[key]
         )
-        # Keep the four pillar weights fixed when evidence is incomplete. A missing\n        # pillar contributes zero; it must not inflate the overall score.\n        total = _score(weighted_total)
+        # Keep fixed pillar weights when evidence is incomplete. A missing pillar contributes zero.
+        total = _score(weighted_total)
         tier = _tier(total) if active_weight else "Needs Focus"
         coverage = {
             "declared_skills": declared_count,
