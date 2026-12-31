@@ -196,7 +196,7 @@ function DetailPanel({ job, account, appliedIds, saved, onApply, onToggleSave, a
     catch { return false; }
   })();
   return (
-    <div className="flex h-full min-h-full flex-col rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
+    <div className="flex h-full min-h-full flex-col rounded-2xl border border-white/80 bg-white/[0.58] p-6 shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
       <header className="flex items-start gap-3">
         <CompanyMark name={company} />
         <div className="min-w-0 flex-1">
@@ -620,7 +620,7 @@ export default function JobsHubPage() {
           <Button type="submit" disabled={source === "hiringcafe"} className="h-10 rounded-[14px] bg-slate-900 px-5 text-white hover:bg-slate-800"><Search className="size-4" /> Search</Button>
         </div>
       </form>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-white/75 bg-white/65 px-4 py-3 backdrop-blur-xl">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-white/50 bg-white/[0.28] px-4 py-3">
         <p className="text-xs text-muted-foreground">Native Kairos listings remain available. HiringCafe live import is pending an approved production API/feed.</p>
         <a href="https://hiringcafe.com/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink className="size-4" /> Explore HiringCafe <span className="sr-only">(opens in a new tab)</span></a>
       </div>
@@ -650,7 +650,7 @@ export default function JobsHubPage() {
       <div className="flex flex-wrap gap-2"><a className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90" href={providerStatus?.website_url || "https://hiringcafe.com/"} target="_blank" rel="noopener noreferrer">Search HiringCafe directly <ExternalLink className="size-4" /></a><Button variant="outline" onClick={() => setSource("all")}>Return to all opportunities</Button><a className="inline-flex min-h-9 items-center rounded-md px-3 text-sm underline underline-offset-4" href={providerStatus?.documentation_url || "https://hiringcafe.com/documentation/hiringcafe-chatgpt-app"} target="_blank" rel="noopener noreferrer">Integration documentation</a></div>
       <p className="text-xs text-muted-foreground">Native Kairos jobs, saved jobs, and application tracking continue to work independently.</p>
     </CardContent></Card> : <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
-      <section className="apple-glass animate-fade-up h-full min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-white/80 bg-white/[0.46] p-4 pr-3 backdrop-blur-2xl lg:col-span-6 xl:col-span-6" style={{"--stagger": 6} as CSSProperties}>
+      <section className="apple-glass animate-fade-up h-full min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-white/70 bg-white/[0.58] p-4 pr-3 backdrop-blur-[14px] lg:col-span-6 xl:col-span-6" style={{"--stagger": 6} as CSSProperties}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-950 dark:text-slate-100">Open opportunities</h2><p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{loading ? "Loading results…" : `${result.items.length ? `${result.offset + 1}–${result.offset + result.items.length}` : "0"} shown · ${result.hasMore ? "more available" : "end of results"}`}</p></div><Button variant="ghost" size="sm" onClick={() => void loadJobs()} disabled={loading}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh</Button></div>
 
         <div className="rounded-xl border border-white/50 bg-white/[0.28] p-3">
@@ -668,7 +668,7 @@ export default function JobsHubPage() {
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
         {loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
-          : <div className="flex flex-col gap-2.5 [content-visibility:auto] [contain-intrinsic-size:0_72px]">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
+          : <div className="flex flex-col gap-2.5 [content-visibility:auto] [contain-intrinsic-size:0_92px]">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">
           <span className="text-xs text-slate-500 dark:text-slate-400">Page size {PAGE_SIZE}</span>
           <div className="flex gap-2"><Button variant="outline" size="sm" disabled={offset <= 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft className="size-4" /> Previous</Button><Button variant="outline" size="sm" disabled={loading || !result.hasMore} onClick={() => setOffset(offset + PAGE_SIZE)}>Next <ChevronRight className="size-4" /></Button></div>
