@@ -519,11 +519,11 @@ class StudentPerformanceModel:
         external = sum(
             1 for application in evidence["external_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
-        )
-        external_progressed = external + sum(
+        ) + sum(
             1 for application in evidence["tracker_applications"]
             if str(application.status or "").strip().casefold() not in {"drafting", "draft", ""}
         )
+        external_progressed = external
         app_score = _clamp((progressed_apps + external_progressed) / 3.0 * 100.0)
         experience_evidence_available = bool(
             profile.projects_json
