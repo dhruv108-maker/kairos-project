@@ -751,7 +751,10 @@ async def naac_sss_aggregates(account: CurrentAccount, db: DbSession, tenant: Te
     result = (await db.execute(select(*columns, func.count(NaacSssResponse.id).label("response_count")).where(
         NaacSssResponse.institution_id == tenant.institution_id
     ))).one()
-    return {"academic_year": None, "response_count": result.response_count,
+    if result.response_count < 5:
+        return {"academic_year": None, "response_count": result.response_count, "averages": None,
+                "suppressed": True, "reason": "Minimum five responses required for aggregate disclosure"}
+    return {"academic_year": None, "response_count": result.response_count, "suppressed": False,
             "averages": {key: round(float(getattr(result, key) or 0), 2) for key in (
                 "teaching_learning_score", "mentoring_support_score", "internship_exposure_score",
                 "ict_infrastructure_score", "overall_satisfaction_score")}}
@@ -845,8 +848,6 @@ async def institution_naac_ssr_readiness(account: CurrentAccount, db: DbSession,
         .group_by(NaacFacultyActivity.naac_criterion)
     )).all()
     criteria = {}
-    for criterion in NaacStudentRecord.__table__.columns:
-        del criterion
     from app.models.naac import STUDENT_CRITERIA, FACULTY_CRITERIA
     for criterion in STUDENT_CRITERIA:
         status_counts = {status: 0 for status in ("pending_mentor", "mentor_verified", "iqac_approved", "rejected")}
