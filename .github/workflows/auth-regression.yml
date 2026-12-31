@@ -65,14 +65,8 @@ jobs:
         run: npm install --no-save --package-lock=false @eslint/js globals typescript-eslint eslint-plugin-react-hooks eslint-plugin-react-refresh
       - name: TypeScript and production build
         run: npm run build
-      - name: Frontend registration selector test
-        run: npm run test:registration-selector
-      - name: Aadhaar verification banner state and integration tests
-        run: npm run test:aadhaar-banner
-      - name: Dashboard layout and RBAC regression tests
-        run: npm run test:rbac-dashboards
-      - name: Workspace appearance and accessibility regression tests
-        run: npm run test:settings-appearance
+      - name: Frontend regression suite (npm test)
+        run: npm test
       - name: ESLint
         run: npm run lint
 
