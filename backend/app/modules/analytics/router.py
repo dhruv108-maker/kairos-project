@@ -77,6 +77,152 @@ async def _student_profile_for_account(db, account_id: str, institution_id: str)
     return profile
 
 
+@router.get("/student/comprehensive-dashboard")
+async def student_comprehensive_dashboard(
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    require_permission(tenant, "STUDENT")
+    profile = await _student_profile_for_account(db, str(account.id), tenant.institution_id)
+    try:
+        from app.services.performance_model import compute_student_comprehensive_metrics
+        return await compute_student_comprehensive_metrics(db, tenant.institution_id, int(profile.id))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+
+
+@router.get("/faculty/comprehensive-dashboard")
+async def faculty_comprehensive_dashboard(
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    require_permission(tenant, "FACULTY_MENTOR")
+    faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
+    if faculty is None:
+        raise HTTPException(status_code=403, detail="Faculty mentor account required")
+    mentee_ids = (await db.scalars(
+        select(FacultyStudentMentorship.student_id).where(
+            FacultyStudentMentorship.institution_id == tenant.institution_id,
+            FacultyStudentMentorship.faculty_id == faculty.id,
+            FacultyStudentMentorship.is_active.is_(True),
+            FacultyStudentMentorship.status == "active",
+        )
+    )).all()
+    if not mentee_ids:
+        return {"collective_mentees_summary": {"total_mentees": 0, "avg_performance": 0,
+                "avg_experience": 0, "avg_internship_quality": 0,
+                "level_distribution": {"L1": 0, "L2": 0, "L3": 0, "L4": 0}},
+                "collective_mentees_graph": [], "collective_weekly_trend": [], "mentees_full_cards": []}
+    profile_rows = (await db.execute(
+        select(StudentProfile.id, Student.id, Account.full_name, Student.legal_name, Student.student_number)
+        .join(Student, Student.id == StudentProfile.student_id)
+        .join(Account, Account.id == StudentProfile.account_id)
+        .join(Department, Department.id == StudentProfile.department_id)
+        .join(School, School.id == Department.school_id)
+        .where(School.institution_id == tenant.institution_id, Student.id.in_(mentee_ids))
+    )).all()
+    profile_ids = {int(row[0]) for row in profile_rows}
+    from app.services.performance_model import compute_student_comprehensive_metrics
+    cards = []
+    for profile_id, canonical_id, full_name, legal_name, student_number in profile_rows:
+        try:
+            metric = await compute_student_comprehensive_metrics(
+                db, tenant.institution_id, int(profile_id), visible_profile_ids=profile_ids
+            )
+        except LookupError:
+            continue
+        metric["student_name"] = full_name or legal_name
+        metric["student_number"] = student_number
+        cards.append(metric)
+    level_distribution = {f"L{level}": sum(1 for item in cards if item["student_level"]["level"] == level)
+                          for level in range(1, 5)}
+    count = len(cards)
+    average = lambda key: round(sum(float(item.get(key, 0) or 0) for item in cards) / count, 1) if count else 0.0
+    collective_graph = [{
+        "student_id": item["student_id"], "student_name": item["student_name"],
+        "student_number": item["student_number"],
+        "overall_performance": item["overall_performance_score"],
+        "skill_score": item["pillars"]["skill_score"], "profile_score": item["pillars"]["profile_score"],
+        "internship_score": item["pillars"]["internship_score"],
+        "experience_score": item["pillars"]["experience_score"],
+        "student_level": item["student_level"]["label"],
+        "total_applications": len(item["all_applications"]),
+        "active_offers": item["application_status_counts"]["Offer"],
+        "logged_hours": item["metrics"].get("logged_hours", 0),
+    } for item in cards]
+    weekly = {}
+    for item in cards:
+        for point in item.get("weekly_performance_series", []):
+            bucket = weekly.setdefault(point["week"], {"overall": [], "internship": [], "experience": []})
+            bucket["overall"].append(float(point.get("overall_index", 0)))
+            bucket["internship"].append(float(point.get("internship_idx", 0)))
+            bucket["experience"].append(float(point.get("experience_idx", 0)))
+    weekly_trend = [{
+        "week_label": week,
+        "avg_overall_performance": round(sum(values["overall"]) / len(values["overall"]), 1),
+        "avg_internship_quality": round(sum(values["internship"]) / len(values["internship"]), 1),
+        "avg_experience_score": round(sum(values["experience"]) / len(values["experience"]), 1),
+    } for week, values in sorted(weekly.items())]
+    return {
+        "collective_mentees_summary": {
+            "total_mentees": count, "avg_performance": average("overall_performance_score"),
+            "avg_experience": average("experience_score"),
+            "avg_internship_quality": round(sum(item["pillars"]["internship_score"] for item in cards) / count, 1) if count else 0,
+            "level_distribution": level_distribution,
+        },
+        "collective_mentees_graph": collective_graph,
+        "collective_weekly_trend": weekly_trend,
+        "mentees_full_cards": cards,
+    }
+
+
+@router.get("/faculty/mentees/{student_id}/comprehensive")
+async def faculty_mentee_comprehensive(
+    student_id: int,
+    account: CurrentAccount,
+    db: DbSession,
+    tenant: TenantContextDep,
+):
+    require_permission(tenant, "FACULTY_MENTOR")
+    faculty = await db.scalar(select(FacultyProfile).where(FacultyProfile.account_id == account.id))
+    if faculty is None:
+        raise HTTPException(status_code=403, detail="Faculty mentor account required")
+    assigned = await db.scalar(select(FacultyStudentMentorship.id).where(
+        FacultyStudentMentorship.institution_id == tenant.institution_id,
+        FacultyStudentMentorship.faculty_id == faculty.id,
+        FacultyStudentMentorship.student_id == student_id,
+        FacultyStudentMentorship.is_active.is_(True),
+        FacultyStudentMentorship.status == "active",
+    ))
+    if assigned is None:
+        raise HTTPException(status_code=403, detail="Student is not an actively assigned mentee")
+    profile = await db.scalar(select(StudentProfile).join(Student, Student.id == StudentProfile.student_id)
+        .join(Department, Department.id == StudentProfile.department_id)
+        .join(School, School.id == Department.school_id)
+        .where(Student.id == student_id, School.institution_id == tenant.institution_id))
+    if profile is None:
+        raise HTTPException(status_code=403, detail="Student is outside the active institution")
+    visible = {int(value) for value in (await db.scalars(
+        select(StudentProfile.id).join(Student, Student.id == StudentProfile.student_id)
+        .join(Department, Department.id == StudentProfile.department_id)
+        .join(School, School.id == Department.school_id)
+        .join(FacultyStudentMentorship, FacultyStudentMentorship.student_id == Student.id)
+        .where(School.institution_id == tenant.institution_id,
+            FacultyStudentMentorship.institution_id == tenant.institution_id,
+            FacultyStudentMentorship.faculty_id == faculty.id,
+            FacultyStudentMentorship.is_active.is_(True), FacultyStudentMentorship.status == "active")
+    )).all()}
+    from app.services.performance_model import compute_student_comprehensive_metrics
+    try:
+        return await compute_student_comprehensive_metrics(
+            db, tenant.institution_id, int(profile.id), visible_profile_ids=visible
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from None
+
+
 @router.get("/analytics/performance/me")
 async def student_performance_me(
     account: CurrentAccount,
