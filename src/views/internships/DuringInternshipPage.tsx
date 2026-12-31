@@ -19,7 +19,7 @@ import WeeklyFeedbackWorkspace from "./WeeklyFeedbackWorkspace";
 type Placement = { id: string; application_id: string; student_id: number; faculty_supervisor_id: string | null; industry_mentor_account_id?: string | null; start_date: string; end_date: string; status: string; student_name?: string; student_enrollment_number?: string; opportunity_title?: string; company_name?: string; latest_work_log_at?: string | null };
 type Application = { id: string; status: string; applied_at?: string | null; opportunity?: { id: string; title: string; company_name?: string | null; starts_on?: string | null; ends_on?: string | null; location?: string | null } };
 type Report = { id: string; placement_id: string; requirement_id?: string | null; title: string; latest_version_number: number; status: string; review_feedback?: string | null; reviewed_by_account_id?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string };
-type WorkLog = { id: string; placement_id: string; work_date: string; summary: string; tasks_completed: string; skills_used?: string | null; challenges?: string | null; learning_outcomes?: string | null; next_steps?: string | null; status: string; created_at?: string; updated_at?: string; student_name?: string; opportunity_title?: string; company_name?: string; notification_status?: { status: string; accepted_by_provider: number; failed: number }; latest_review?: { decision: string; feedback: string; reviewer_role: string; created_at?: string } | null; reviews?: Array<{ decision: string; feedback: string; reviewer_role: string; created_at?: string }> };
+type WorkLog = { id: string; placement_id: string; work_date: string; hours_worked: number; summary: string; tasks_completed: string; skills_used?: string | null; challenges?: string | null; learning_outcomes?: string | null; next_steps?: string | null; status: string; created_at?: string; updated_at?: string; student_name?: string; opportunity_title?: string; company_name?: string; notification_status?: { status: string; accepted_by_provider: number; failed: number }; latest_review?: { decision: string; feedback: string; reviewer_role: string; created_at?: string } | null; reviews?: Array<{ decision: string; feedback: string; reviewer_role: string; created_at?: string }> };
 type ReportVersion = { id: string; submission_id: string; version_number: number; file_id: string; presentation_file_id?: string | null; submission_notes?: string | null; submitted_at?: string };
 type Requirement = { id: string; title: string; description?: string | null; due_date?: string | null; is_required: boolean; is_active: boolean; submission_status?: string | null };
 type UploadResult = { id: string; original_name: string; file_size_bytes: number; mime_type: string; created_at?: string };
@@ -55,6 +55,7 @@ export default function DuringInternshipPage() {
   const [studentIdentity, setStudentIdentity] = useState<{ name: string; enrollment_number: string; institution_name?: string | null; programme_name?: string | null; department_name?: string | null } | null>(null);
   const [logPlacementId, setLogPlacementId] = useState("");
   const [logDate, setLogDate] = useState(new Date().toISOString().slice(0, 10));
+  const [logHours, setLogHours] = useState("1");
   const [logSummary, setLogSummary] = useState("");
   const [logTasks, setLogTasks] = useState("");
   const [logSkills, setLogSkills] = useState("");
@@ -130,14 +131,14 @@ export default function DuringInternshipPage() {
   useEffect(() => { if (requestedLogId) setView("activity"); }, [requestedLogId]);
 
   const clearLogForm = () => {
-    setEditingLogId(""); setLogDate(new Date().toISOString().slice(0, 10)); setLogSummary("");
+    setEditingLogId(""); setLogDate(new Date().toISOString().slice(0, 10)); setLogHours("1"); setLogSummary("");
     setLogTasks(""); setLogSkills(""); setLogChallenges(""); setLogLearning(""); setLogNext("");
   };
   const saveLog = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!logPlacementId || !logSummary.trim() || !logTasks.trim()) { toast.error("Choose an ongoing placement and complete the summary and tasks."); return; }
+    if (!logPlacementId || !logSummary.trim() || !logTasks.trim() || !Number.isFinite(Number(logHours)) || Number(logHours) <= 0 || Number(logHours) > 24) { toast.error("Choose an ongoing placement, enter 0–24 hours, and complete the summary and tasks."); return; }
     setLogBusy(true);
-    const payload = { placement_id: logPlacementId, work_date: logDate, summary: logSummary.trim(),
+    const payload = { placement_id: logPlacementId, work_date: logDate, hours_worked: Number(logHours), summary: logSummary.trim(),
       tasks_completed: logTasks.trim(), skills_used: logSkills.trim() || null, challenges: logChallenges.trim() || null,
       learning_outcomes: logLearning.trim() || null, next_steps: logNext.trim() || null, status: "DRAFT" };
     try {
@@ -149,7 +150,7 @@ export default function DuringInternshipPage() {
     } catch (e) { toast.error(errorMessage(e)); } finally { setLogBusy(false); }
   };
   const editLog = (log: WorkLog) => {
-    setEditingLogId(log.id); setLogPlacementId(log.placement_id); setLogDate(log.work_date);
+    setEditingLogId(log.id); setLogPlacementId(log.placement_id); setLogDate(log.work_date); setLogHours(String(log.hours_worked ?? 1));
     setLogSummary(log.summary); setLogTasks(log.tasks_completed); setLogSkills(log.skills_used || "");
     setLogChallenges(log.challenges || ""); setLogLearning(log.learning_outcomes || ""); setLogNext(log.next_steps || "");
     setView("activity");

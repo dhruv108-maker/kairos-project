@@ -192,6 +192,9 @@ async def test_persisted_student_faculty_industry_mentor_workflow_is_isolated(pe
         stored2 = await session.get(InternshipWorkLog, log2)
         assert stored1 is not None and stored1.student_id == 101 and stored1.status == "SUBMITTED"
         assert stored2 is not None and stored2.student_id == 102 and stored2.status == "SUBMITTED"
+        assert str(stored1.hours_worked) == "1.00"
+        assert stored1.participation_id is None
+        assert stored1.log_date is None
 
     ctx["account"]["value"] = ctx["accounts"]["faculty1"]
     faculty1_logs = await client.get("/api/v1/modules/internships/work-logs/supervised")

@@ -219,6 +219,7 @@ async def create_placement(application_id: str, payload: PlacementCreate, accoun
 
 def _work_log(item: InternshipWorkLog) -> dict:
     return {"id": item.id, "placement_id": item.placement_id, "work_date": item.work_date.isoformat(),
+            "hours_worked": float(item.hours_worked or 0),
             "summary": item.summary, "tasks_completed": item.tasks_completed, "skills_used": item.skills_used,
             "challenges": item.challenges, "learning_outcomes": item.learning_outcomes, "next_steps": item.next_steps,
             "status": item.status, "created_at": item.created_at.isoformat() if item.created_at else None,
@@ -553,7 +554,7 @@ async def create_work_log(payload: WorkLogCreate, account: CurrentAccount, db: D
     if payload.work_date > date.today():
         raise HTTPException(status_code=422, detail="work_date cannot be in the future")
     row = InternshipWorkLog(id=str(uuid4()), placement_id=placement.id, student_id=student.id,
-        work_date=payload.work_date, summary=payload.summary, tasks_completed=payload.tasks_completed,
+        work_date=payload.work_date, hours_worked=payload.hours_worked, summary=payload.summary, tasks_completed=payload.tasks_completed,
         skills_used=payload.skills_used, challenges=payload.challenges, learning_outcomes=payload.learning_outcomes,
         next_steps=payload.next_steps, status="DRAFT")
     db.add(row)
@@ -581,7 +582,7 @@ async def update_work_log(work_log_id: str, payload: WorkLogCreate, account: Cur
         raise HTTPException(status_code=409, detail="Work logs require an ongoing placement")
     if payload.work_date > date.today():
         raise HTTPException(status_code=422, detail="work_date cannot be in the future")
-    for field in ("work_date", "summary", "tasks_completed", "skills_used", "challenges", "learning_outcomes", "next_steps"):
+    for field in ("work_date", "hours_worked", "summary", "tasks_completed", "skills_used", "challenges", "learning_outcomes", "next_steps"):
         setattr(row, field, getattr(payload, field))
     row.status = "DRAFT"
     await db.commit()
