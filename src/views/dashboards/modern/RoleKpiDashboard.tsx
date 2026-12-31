@@ -470,6 +470,17 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       )}
 
       {isStudent && studentInsights && (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5" aria-label="Student performance summary">
+          {[
+            ["Overall performance",studentInsights.overall_performance_index?.score==null?"Not yet scored":studentInsights.overall_performance_index.score+"/100"],
+            ["Hours completed",studentInsights.weekly_work_and_quality?.items.reduce((sum,item)=>sum+item.hours_logged,0).toFixed(1)+" h"],
+            ["Log approval",studentInsights.weekly_work_and_quality?.items.length ? (()=>{const rows=studentInsights.weekly_work_and_quality.items;const approved=rows.reduce((sum,item)=>sum+item.approved_logs,0);const reviewed=rows.reduce((sum,item)=>sum+item.approved_logs+item.pending_logs+item.revision_logs,0);return reviewed?Math.round(approved/reviewed*100)+"%":"Not reviewed";})() : "No logs"],
+            ["Latest Griffin",studentInsights.griffin.trajectory.at(-1)?.score==null?"—":studentInsights.griffin.trajectory.at(-1)!.score+"/100"],
+            ["Top job match",jobRecommendations[0]?.match_percentage==null?"—":Math.round(jobRecommendations[0].match_percentage)+"%"],
+          ].map(([label,value])=><div key={label} className="liquid-glass-card p-3"><p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums text-slate-900">{value}</p></div>)}
+        </div>
+      )}
+      {isStudent && studentInsights && (
         <section className="grid grid-cols-1 gap-4" aria-label="Detailed student performance and quality">
           <div className="liquid-glass-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
