@@ -253,14 +253,16 @@ body { font-size: 15px; }
   background: linear-gradient(to bottom, rgba(255,255,255,.84), rgba(255,255,255,.74) 52%, rgba(255,255,255,.66)) !important;
   border-color: rgba(255,255,255,.96) !important;
 }
-.kairos-landscape-image {
-  transform: scale(1.05);
-  filter: blur(10px) brightness(1.03) saturate(115%);
-  transform-origin: center;
-  will-change: transform, filter;
-}
+/* Hard-disable the legacy photographic wallpaper layer. The workspace background
+   is now rendered exclusively by the CSS ambient orb gradients below. */
+.kairos-landscape-image,
+.kairos-landscape-image img,
+img.kairos-landscape-image,
 .kairos-landscape-scrim {
-  background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.10) 48%, rgba(15,23,42,.25)) !important;
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  background-image: none !important;
 }
 .kairos-workspace > header.apple-glass {
   background: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.66) 52%, rgba(255,255,255,.58)) !important;
@@ -430,14 +432,7 @@ body { font-size: 15px; }
 }
 
 
-/* Slightly soften the wallpaper without changing its overall look. */
-.kairos-landscape-image {
-  opacity: .87 !important;
-  filter: blur(7px) saturate(1.2) brightness(.88) !important;
-}
-.kairos-landscape-scrim {
-  background: linear-gradient(135deg, rgba(225,246,237,.10), rgba(255,255,255,.04) 48%, rgba(39,67,43,.10)) !important;
-}
+/* Legacy photographic wallpaper styling removed. */
 
 
 /* Workspace Appearance Studio: image-free ambient orb wallpaper. */
