@@ -567,4 +567,5 @@ html[data-theme="light"] #root .liquid-glass-highlight { background: rgba(255,25
   min-width: 10rem !important;
   max-width: 10rem !important;
 }
-#root [data-slot="button"] svg { display: none !important; }
+#root button svg,
+#root [role="button"] svg { display: none !important; }
