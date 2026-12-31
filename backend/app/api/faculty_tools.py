@@ -571,3 +571,207 @@ async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSe
                          "punctuality_consistency_score": row.punctuality_consistency_score,
                          "problem_solving_score": row.problem_solving_score} for row in evaluations],
     }
+
+
+from pydantic import model_validator
+from datetime import date as _date
+from app.models.naac import NaacStudentRecord, NaacFacultyActivity, NaacSssResponse
+from app.models.academic import Student as _Student
+from app.models.storage import StorageFile as _StorageFile
+from app.modules.audit.service import AuditService as _AuditService
+
+class NaacStudentEvidenceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    naac_criterion: str
+    academic_year: str = Field(min_length=7, max_length=16)
+    title: str = Field(min_length=1, max_length=255)
+    issuing_body_or_journal: str = Field(min_length=1, max_length=255)
+    level: str
+    outcome_or_score: str | None = Field(default=None, max_length=255)
+    event_date: date
+    storage_file_id: str | None = None
+    remarks: str | None = Field(default=None, max_length=10000)
+
+    @field_validator("naac_criterion")
+    @classmethod
+    def criterion_allowed(cls, value: str) -> str:
+        from app.models.naac import STUDENT_CRITERIA
+        if value not in STUDENT_CRITERIA:
+            raise ValueError("Unsupported NAAC student criterion")
+        return value
+
+    @field_validator("level")
+    @classmethod
+    def level_allowed(cls, value: str) -> str:
+        if value not in {"institutional", "state", "national", "international"}:
+            raise ValueError("Unsupported evidence level")
+        return value
+
+
+class NaacFacultyActivityIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    naac_criterion: str
+    academic_year: str = Field(min_length=7, max_length=16)
+    title: str = Field(min_length=1, max_length=255)
+    beneficiary_count: int = Field(default=1, ge=1, le=1000000)
+    description: str | None = Field(default=None, max_length=10000)
+    storage_file_id: str | None = None
+    event_date: date
+
+    @field_validator("naac_criterion")
+    @classmethod
+    def criterion_allowed(cls, value: str) -> str:
+        from app.models.naac import FACULTY_CRITERIA
+        if value not in FACULTY_CRITERIA:
+            raise ValueError("Unsupported NAAC faculty criterion")
+        return value
+
+
+class NaacSssIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    academic_year: str = Field(min_length=7, max_length=16)
+    teaching_learning_score: int = Field(ge=1, le=5)
+    mentoring_support_score: int = Field(ge=1, le=5)
+    internship_exposure_score: int = Field(ge=1, le=5)
+    ict_infrastructure_score: int = Field(ge=1, le=5)
+    overall_satisfaction_score: int = Field(ge=1, le=5)
+    qualitative_feedback: str | None = Field(default=None, max_length=10000)
+
+
+@router.get("/students/{student_id}/naac/evidence")
+async def list_naac_student_evidence(student_id: int, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    await repository_role(student_id, account, db, tenant)
+    rows = (await db.scalars(select(NaacStudentRecord).where(
+        NaacStudentRecord.institution_id == tenant.institution_id,
+        NaacStudentRecord.student_id == student_id
+    ).order_by(NaacStudentRecord.event_date.desc()))).all()
+    return {"items": [{"id": row.id, "criterion": row.naac_criterion, "academic_year": row.academic_year,
+                       "title": row.title, "issuing_body_or_journal": row.issuing_body_or_journal,
+                       "level": row.level, "outcome_or_score": row.outcome_or_score,
+                       "event_date": row.event_date.isoformat(), "storage_file_id": row.storage_file_id,
+                       "sha256_hash": row.sha256_hash, "dvv_status": row.dvv_status,
+                       "remarks": row.remarks} for row in rows]}
+
+
+@router.post("/students/{student_id}/naac/evidence", status_code=201)
+async def create_naac_student_evidence(student_id: int, payload: NaacStudentEvidenceIn,
+                                       account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    access = await repository_role(student_id, account, db, tenant)
+    student = await db.scalar(select(_Student).where(_Student.id == student_id))
+    if student is None:
+        raise HTTPException(404, "Student not found")
+    digest = None
+    if payload.storage_file_id:
+        stored = await db.scalar(select(_StorageFile).where(_StorageFile.id == payload.storage_file_id))
+        if stored is None:
+            raise HTTPException(404, "Evidence file not found")
+        if stored.uploaded_by_account_id != str(account.id) and access == "student":
+            raise HTTPException(403, "Students may submit only files they uploaded")
+        digest = stored.sha256_hash
+    row = NaacStudentRecord(id=str(uuid4()), institution_id=tenant.institution_id, student_id=student_id,
+        naac_criterion=payload.naac_criterion, academic_year=payload.academic_year, title=payload.title.strip(),
+        issuing_body_or_journal=payload.issuing_body_or_journal.strip(), level=payload.level,
+        outcome_or_score=payload.outcome_or_score, event_date=payload.event_date,
+        storage_file_id=payload.storage_file_id, sha256_hash=digest, remarks=payload.remarks)
+    db.add(row)
+    _AuditService(db).record(str(account.id), tenant.institution_id, "naac.student_evidence_submitted",
+                             "naac_student_record", row.id,
+                             {"criterion": row.naac_criterion, "sha256": digest, "access_role": access})
+    await db.commit()
+    return {"id": row.id, "dvv_status": row.dvv_status, "sha256_hash": row.sha256_hash}
+
+
+@router.patch("/faculty/mentees/{student_id}/naac/evidence/{record_id}/verify")
+async def verify_naac_student_evidence(student_id: int, record_id: str, account: CurrentAccount,
+                                        db: DbSession, tenant: TenantContextDep, payload: dict | None = None):
+    faculty = await faculty_for(db, account, tenant)
+    await assigned(db, faculty.id, student_id, tenant.institution_id)
+    row = await db.scalar(select(NaacStudentRecord).where(
+        NaacStudentRecord.id == record_id, NaacStudentRecord.student_id == student_id,
+        NaacStudentRecord.institution_id == tenant.institution_id))
+    if row is None:
+        raise HTTPException(404, "NAAC evidence not found")
+    if row.dvv_status not in {"pending_mentor", "rejected"}:
+        raise HTTPException(409, "Evidence has already progressed beyond mentor verification")
+    remarks = (payload or {}).get("remarks")
+    if remarks is not None and (not isinstance(remarks, str) or len(remarks) > 10000):
+        raise HTTPException(422, "Remarks must be a string of at most 10000 characters")
+    row.dvv_status = "mentor_verified"
+    row.verified_by_faculty_id = faculty.id
+    row.verified_at = datetime.utcnow()
+    row.remarks = remarks or row.remarks
+    _AuditService(db).record(str(account.id), tenant.institution_id, "naac.student_evidence_mentor_verified",
+                             "naac_student_record", row.id, {"sha256": row.sha256_hash})
+    await db.commit()
+    return {"id": row.id, "dvv_status": row.dvv_status, "verified_at": row.verified_at.isoformat()}
+
+
+@router.post("/student/naac/sss", status_code=201)
+async def submit_student_satisfaction(payload: NaacSssIn, account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    student_profile = await db.scalar(select(StudentProfile).where(StudentProfile.account_id == str(account.id)))
+    if student_profile is None:
+        raise HTTPException(404, "Student profile not found")
+    student = await db.scalar(select(_Student).where(_Student.id == student_profile.student_id))
+    if student is None:
+        raise HTTPException(404, "Student record not found")
+    membership = await db.scalar(select(InstitutionMembership.account_id).where(
+        InstitutionMembership.account_id == str(account.id), InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.role == "STUDENT", InstitutionMembership.status == "ACTIVE"))
+    if membership is None:
+        raise HTTPException(403, "Active student membership required")
+    row = NaacSssResponse(id=str(uuid4()), institution_id=tenant.institution_id, student_id=student.id,
+                          **payload.model_dump())
+    db.add(row)
+    _AuditService(db).record(str(account.id), tenant.institution_id, "naac.student_satisfaction_submitted",
+                             "naac_sss_response", row.id, {"academic_year": row.academic_year})
+    try:
+        await db.commit()
+    except Exception as exc:
+        await db.rollback()
+        if "uq_naac_sss_student_year" in str(exc) or "UNIQUE constraint failed" in str(exc):
+            raise HTTPException(409, "A satisfaction response has already been submitted for this academic year") from None
+        raise
+    return {"id": row.id, "submitted_at": row.submitted_at.isoformat()}
+
+
+@router.get("/institution/naac/sss/aggregates")
+async def naac_sss_aggregates(account: CurrentAccount, db: DbSession, tenant: TenantContextDep):
+    roles = {r.upper() for r in await account_roles(db, str(account.id))}
+    if not roles.intersection({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Institution administrator access required")
+    membership = await db.scalar(select(InstitutionMembership.account_id).where(
+        InstitutionMembership.account_id == str(account.id), InstitutionMembership.institution_id == tenant.institution_id,
+        InstitutionMembership.status == "ACTIVE", InstitutionMembership.role.in_({"INSTITUTION_ADMIN", "INSTITUTE_ADMIN"})))
+    if membership is None and not roles.intersection({"ADMIN", "PLATFORM_ADMIN"}):
+        raise HTTPException(403, "Active institution administrator membership required")
+    columns = [func.avg(getattr(NaacSssResponse, key)).label(key) for key in (
+        "teaching_learning_score", "mentoring_support_score", "internship_exposure_score",
+        "ict_infrastructure_score", "overall_satisfaction_score")]
+    year = Query(None, max_length=16)
+    result = (await db.execute(select(*columns, func.count(NaacSssResponse.id).label("response_count")).where(
+        NaacSssResponse.institution_id == tenant.institution_id,
+        *([NaacSssResponse.academic_year == year] if isinstance(year, str) else [])
+    ))).one()
+    return {"academic_year": year, "response_count": result.response_count,
+            "averages": {key: round(float(getattr(result, key) or 0), 2) for key in (
+                "teaching_learning_score", "mentoring_support_score", "internship_exposure_score",
+                "ict_infrastructure_score", "overall_satisfaction_score")}}
+
+
+@router.post("/faculty/naac/activities", status_code=201)
+async def create_naac_faculty_activity(payload: NaacFacultyActivityIn, account: CurrentAccount,
+                                       db: DbSession, tenant: TenantContextDep):
+    faculty = await faculty_for(db, account, tenant)
+    digest = None
+    if payload.storage_file_id:
+        stored = await db.scalar(select(_StorageFile).where(_StorageFile.id == payload.storage_file_id))
+        if stored is None:
+            raise HTTPException(404, "Evidence file not found")
+        digest = stored.sha256_hash
+    row = NaacFacultyActivity(id=str(uuid4()), institution_id=tenant.institution_id, faculty_id=faculty.id,
+                              **payload.model_dump(), sha256_hash=digest)
+    db.add(row)
+    _AuditService(db).record(str(account.id), tenant.institution_id, "naac.faculty_activity_recorded",
+                             "naac_faculty_activity", row.id, {"criterion": row.naac_criterion, "sha256": digest})
+    await db.commit()
+    return {"id": row.id, "sha256_hash": row.sha256_hash}
