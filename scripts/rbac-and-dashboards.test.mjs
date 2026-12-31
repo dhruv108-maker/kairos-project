@@ -203,8 +203,8 @@ test("student dashboard exposes the five weighted performance KPIs and evidence 
   ]) {
     assert.ok(dashboard.includes(label), `missing student performance KPI: ${label}`);
   }
-  assert.match(dashboard, /analytics\\/performance\\/me/);
-  assert.match(dashboard, /analytics\\/performance\\/collective/);
+  assert.ok(dashboard.includes("/analytics/performance/me"));
+  assert.ok(dashboard.includes("/analytics/performance/collective"));
   assert.match(dashboard, /top_job_match_average/);
   assert.match(dashboard, /approved_logs/);
   assert.match(dashboard, /IndividualPerformanceChart/);
