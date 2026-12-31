@@ -316,3 +316,133 @@ html, body, #root {
   max-height: none !important;
   border-radius: 0 24px 24px 0 !important;
 }
+
+
+/* Dark visionOS optical glass: wallpaper changes; cards remain translucent. */
+:root {
+  --kairos-text-primary: #0F172A;
+  --kairos-text-secondary: rgba(15,23,42,.78);
+  --kairos-text-muted: rgba(15,23,42,.56);
+  --kairos-glass-card: rgba(255,255,255,.62);
+  --kairos-glass-highlight: rgba(255,255,255,.9);
+  --kairos-glass-border: rgba(255,255,255,.9);
+  --kairos-glass-card-shadow: 0 10px 30px rgba(15,23,42,.06), inset 0 1.5px 0 rgba(255,255,255,.95), inset 1px 0 0 rgba(255,255,255,.6);
+  --kairos-glass-highlight-shadow: 0 6px 20px rgba(15,23,42,.07), inset 0 1px 0 rgba(255,255,255,1);
+  --kairos-landscape-overlay: linear-gradient(135deg, rgba(225,246,237,.10), rgba(255,255,255,.04) 48%, rgba(39,67,43,.10));
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --kairos-text-primary: #FFFFFF;
+  --kairos-text-secondary: rgba(255,255,255,.78);
+  --kairos-text-muted: rgba(255,255,255,.56);
+  --kairos-glass-card: rgba(255,255,255,.08);
+  --kairos-glass-highlight: rgba(255,255,255,.16);
+  --kairos-glass-border: rgba(255,255,255,.22);
+  --kairos-glass-card-shadow: 0 12px 32px rgba(0,0,0,.28), inset 0 1.5px 0 rgba(255,255,255,.38), inset 1px 0 0 rgba(255,255,255,.18);
+  --kairos-glass-highlight-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.55);
+  --kairos-landscape-overlay: linear-gradient(180deg, rgba(6,10,18,.42) 0%, rgba(8,13,24,.55) 100%);
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root,
+html[data-theme="dark"] .kairos-sidebar-layout,
+html[data-theme="dark"] .kairos-main-scroll {
+  color: var(--kairos-text-primary);
+}
+html[data-theme="dark"] .kairos-landscape-image {
+  background-image: var(--kairos-dark-wallpaper-image);
+}
+html[data-theme="dark"] .kairos-landscape-scrim {
+  opacity: 1 !important;
+  background: var(--kairos-landscape-overlay) !important;
+}
+html[data-theme="dark"] .liquid-glass-card,
+html[data-theme="dark"] #root [data-slot="card"],
+html[data-theme="dark"] .liquid-glass-sidebar,
+html[data-theme="dark"] .apple-glass,
+html[data-theme="dark"] .ios-liquid-glass,
+html[data-theme="dark"] .liquid-glass-recessed,
+html[data-theme="dark"] .liquid-glass-shell {
+  color: var(--kairos-text-primary) !important;
+  background: rgba(255,255,255,.08) !important;
+  background-color: rgba(255,255,255,.08) !important;
+  background-image: none !important;
+  border-color: rgba(255,255,255,.22) !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.28), inset 0 1.5px 0 rgba(255,255,255,.38), inset 1px 0 0 rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+}
+html[data-theme="dark"] .liquid-glass-highlight,
+html[data-theme="dark"] .liquid-glass-icon-chip {
+  color: #0F172A !important;
+  background: rgba(255,255,255,.88) !important;
+  border-color: rgba(255,255,255,.72) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+html[data-theme="dark"] .liquid-glass-tooltip,
+html[data-theme="dark"] [data-radix-popper-content-wrapper] [role="tooltip"],
+html[data-theme="dark"] .recharts-tooltip-wrapper > div {
+  color: #0F172A !important;
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(255,255,255,.82) !important;
+}
+html[data-theme="dark"] .kairos-desktop-sidebar,
+html[data-theme="dark"] .kairos-desktop-sidebar > aside,
+html[data-theme="dark"] .kairos-desktop-sidebar .liquid-glass-sidebar,
+html[data-theme="dark"] .liquid-glass-sidebar {
+  color: #FFFFFF !important;
+  background: rgba(255,255,255,.08) !important;
+  border-color: rgba(255,255,255,.22) !important;
+}
+html[data-theme="dark"] #root :where(h1,h2,h3,h4,h5,h6,strong,b,.font-semibold,.font-bold,.font-medium) {
+  color: #FFFFFF;
+}
+html[data-theme="dark"] #root :where(p,li,dt,dd,label,small,figcaption,td,th,.text-muted-foreground) {
+  color: rgba(255,255,255,.78);
+}
+html[data-theme="dark"] #root :where(.text-slate-900,.text-slate-950,.text-slate-800,.text-zinc-900,.text-zinc-950,.text-gray-900) {
+  color: #FFFFFF !important;
+}
+html[data-theme="dark"] #root :where(.text-slate-700,.text-slate-600,.text-slate-500,.text-zinc-700,.text-zinc-600,.text-zinc-500,.text-gray-700,.text-gray-600,.text-gray-500) {
+  color: rgba(255,255,255,.78) !important;
+}
+html[data-theme="dark"] #root :where(.text-slate-400,.text-zinc-400,.text-gray-400,.text-slate-300) {
+  color: rgba(255,255,255,.56) !important;
+}
+html[data-theme="dark"] #root :where(.border-slate-100,.border-slate-200,.border-zinc-100,.border-zinc-200) {
+  border-color: rgba(255,255,255,.14) !important;
+}
+/* Preserve dark ink anywhere the UI deliberately uses a light solid surface. */
+html[data-theme="dark"] #root :where(.bg-white,.bg-white\/90,.bg-white\/80,.bg-white\/75,.bg-white\/70,.bg-white\/65,.bg-white\/60,.bg-slate-50,.bg-slate-100,.bg-emerald-50,.bg-emerald-100,.bg-amber-50,.bg-amber-100,.bg-rose-50,.bg-rose-100,.bg-blue-50,.bg-blue-100) {
+  color: #0F172A !important;
+}
+html[data-theme="dark"] #root :where(.bg-white,.bg-white\/90,.bg-white\/80,.bg-white\/75,.bg-white\/70,.bg-white\/65,.bg-white\/60,.bg-slate-50,.bg-slate-100,.bg-emerald-50,.bg-emerald-100,.bg-amber-50,.bg-amber-100,.bg-rose-50,.bg-rose-100,.bg-blue-50,.bg-blue-100) :where(p,span,strong,b,label,small) {
+  color: #0F172A !important;
+}
+html[data-theme="dark"] #root input,
+html[data-theme="dark"] #root textarea,
+html[data-theme="dark"] #root select {
+  color: #FFFFFF;
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.24);
+}
+html[data-theme="dark"] #root input::placeholder,
+html[data-theme="dark"] #root textarea::placeholder {
+  color: rgba(255,255,255,.56);
+}
+html[data-theme="dark"] #root .recharts-cartesian-axis-tick-value,
+html[data-theme="dark"] #root .recharts-polar-angle-axis-tick-value,
+html[data-theme="dark"] #root .recharts-polar-radius-axis-tick-value,
+html[data-theme="dark"] #root .recharts-text {
+  fill: rgba(255,255,255,.75) !important;
+}
+html[data-theme="dark"] #root .recharts-cartesian-grid line,
+html[data-theme="dark"] #root .recharts-polar-grid-concentric-polygon,
+html[data-theme="dark"] #root .recharts-polar-grid-angle line {
+  stroke: rgba(255,255,255,.12) !important;
+}
+html[data-theme="dark"] #root [data-slot="badge"] {
+  color: #0F172A;
+}
+html[data-theme="dark"] #root .kairos-keep-icon {
+  color: #FFFFFF !important;
+}
