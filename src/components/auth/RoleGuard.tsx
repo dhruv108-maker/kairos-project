@@ -9,7 +9,7 @@ export function RoleGuard({ children, allowed }: { children: ReactNode; allowed:
   if (!account) return <Navigate to="/auth/auth2/login" replace />;
   const roles = new Set(account.roles.map((role) => role.toUpperCase()));
   const studentOnly = roles.has("STUDENT") && !["FACULTY", "FACULTY_MENTOR", "INSTITUTION_ADMIN", "INSTITUTE_ADMIN", "ADMIN", "PLATFORM_ADMIN"].some((role) => roles.has(role));
-  const restrictedPath = /^\\/(faculty|institution|blind-assessments|assessment-rubrics|audit-events)(\\/|$)/.test(location.pathname);
+  const restrictedPath = /^\/(faculty|institution|blind-assessments|assessment-rubrics|audit-events)(\/|$)/.test(location.pathname);
   if (studentOnly && restrictedPath) return <Navigate to="/student/profile" replace />;
   if (!allowed.some((role) => roles.has(role.toUpperCase()))) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
