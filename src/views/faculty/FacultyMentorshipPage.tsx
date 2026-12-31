@@ -25,7 +25,7 @@ export default function FacultyMentorshipPage() {
     try {
       const institutionId = await ensureActiveInstitutionId();
       if (!institutionId) { setFaculty([]); setError("Select an institution before managing mentorship."); return; }
-      const response = await apiRequest<ApiItems<Faculty>>(`/faculty?institution_id=${encodeURIComponent(institutionId)}`);
+      const response = await apiRequest<ApiItems<Faculty>>(`/faculty-management?institution_id=${encodeURIComponent(institutionId)}`);
       setFaculty(response.items || []);
     } catch (e) { setError(errorMessage(e)); }
   }, []);
@@ -35,7 +35,7 @@ export default function FacultyMentorshipPage() {
     try {
       const institutionId = await ensureActiveInstitutionId();
       if (!institutionId) throw new Error("Select an institution before viewing mentorship history.");
-      const response = await apiRequest<ApiItems<Mentorship>>(`/students/${encodeURIComponent(id)}/mentorship-history`);
+      const response = await apiRequest<ApiItems<Mentorship>>(`/faculty-management/students/${encodeURIComponent(id)}/mentorship-history`);
       setHistory(response.items || []);
     } catch (e) { setError(errorMessage(e)); }
   };
@@ -45,7 +45,7 @@ export default function FacultyMentorshipPage() {
     try {
       const institutionId = await ensureActiveInstitutionId();
       if (!institutionId) throw new Error("Select an institution before assigning a mentor.");
-      await apiRequest("/faculty-mentorships/assign", { method: "POST", body: JSON.stringify({ student_id: Number(studentId), faculty_id: Number(facultyId), notes }) });
+      await apiRequest("/faculty-management/faculty-mentorships/assign", { method: "POST", body: JSON.stringify({ student_id: Number(studentId), faculty_id: Number(facultyId), notes }) });
       await loadHistory(studentId);
       setNotes("");
     } catch (e) { setError(errorMessage(e)); }
