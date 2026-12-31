@@ -596,3 +596,22 @@ html[data-theme="dark"][data-glass-perf="lite"] .kairos-modal-glass {
     border-color: rgba(255,255,255,.15) !important;
   }
 }
+
+/* Keep routed workspace content pinned to the top edge of the viewport. */
+#root .kairos-main-scroll {
+  display: block !important;
+  align-self: flex-start !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  transform: none !important;
+}
+#root .kairos-main-content {
+  display: block !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+#root .kairos-main-content > * {
+  margin-top: 0;
+}
