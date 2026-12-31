@@ -43,7 +43,8 @@ type Opportunity = {
   education_requirements?: string | null;
   public_application_url?: string | null;
   created_at?: string | null;
-  company?: Company | null;\n  recommendation?: Recommendation;
+  company?: Company | null;
+  recommendation?: Recommendation;
 };
 type PageResult = { items: Opportunity[]; limit: number; offset: number; hasMore?: boolean };
 type Application = {
@@ -154,7 +155,8 @@ function OpportunityCard({ job, selected, saved, onSelect, onToggleSave, stagger
   const salary = salaryLabel(job);
   const skills = job.required_skills || [];
   const isInternship = opportunityKind(job).includes("internship");
-  const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;\n  const recommendation = job.recommendation;\n  const matchTone = !recommendation ? "" : recommendation.match_percentage >= 80 ? "bg-emerald-600/15 text-emerald-800" : recommendation.match_percentage >= 65 ? "bg-blue-600/15 text-blue-800" : "bg-amber-500/20 text-amber-900";
+  const deadline = job.application_deadline ? dateLabel(job.application_deadline) : null;
+  const recommendation = job.recommendation;\n  const matchTone = !recommendation ? "" : recommendation.match_percentage >= 80 ? "bg-emerald-600/15 text-emerald-800" : recommendation.match_percentage >= 65 ? "bg-blue-600/15 text-blue-800" : "bg-amber-500/20 text-amber-900";
   return (
     <article className={`group flex min-h-[5.75rem] min-w-0 items-center justify-between gap-4 rounded-2xl border border-white/50 bg-white/[0.28] p-3.5 shadow-[0_8px_28px_rgba(15,23,42,0.05)] transition-[transform,opacity,border-color] duration-150 ease-out hover:border-white/70 ${selected ? "bg-white/[0.76] ring-2 ring-emerald-500/50" : ""}`} style={{ "--stagger": stagger } as CSSProperties}>
       <Link to={`/jobs/${encodeURIComponent(job.id)}`} aria-label={`View ${job.title} at ${company}`} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-200">
@@ -674,7 +676,11 @@ export default function JobsHubPage() {
 
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><div className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" /><div className="flex-1">{error}<div className="mt-3"><Button size="sm" variant="outline" onClick={() => void loadJobs()}>Try again</Button></div></div></div></div>}
         {applicationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{applicationError}<button className="ml-2 underline" onClick={() => setApplicationError("")}>Dismiss</button></div>}
-        {recommendedOnly && recommendationsError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{recommendationsError}</p>}\n        {recommendedOnly && recommendationsLoading ? <div aria-label="Loading recommendations" className="space-y-3">{[1,2,3].map(n=><div key={n} className="h-20 animate-pulse rounded-xl bg-slate-100"/>)}</div>\n        : recommendedOnly && recommendedJobs.length===0 ? <Card className="border-dashed"><CardContent className="p-6 text-center"><Award className="mx-auto size-8 text-slate-400"/><h3 className="mt-3 font-semibold">No recommendations yet</h3><p className="mt-1 text-sm text-muted-foreground">Add skills, projects or certifications to your student profile.</p></CardContent></Card>\n        : recommendedOnly ? <div className="flex flex-col gap-2.5">{recommendedJobs.map((job,index)=><OpportunityCard key={job.id} job={job} stagger={8+index} selected={job.id===selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={()=>setSelectedId(job.id)}/>)}</div>\n        : loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
+        {recommendedOnly && recommendationsError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{recommendationsError}</p>}
+        {recommendedOnly && recommendationsLoading ? <div aria-label="Loading recommendations" className="space-y-3">{[1,2,3].map(n=><div key={n} className="h-20 animate-pulse rounded-xl bg-slate-100"/>)}</div>
+        : recommendedOnly && recommendedJobs.length===0 ? <Card className="border-dashed"><CardContent className="p-6 text-center"><Award className="mx-auto size-8 text-slate-400"/><h3 className="mt-3 font-semibold">No recommendations yet</h3><p className="mt-1 text-sm text-muted-foreground">Add skills, projects or certifications to your student profile.</p></CardContent></Card>
+        : recommendedOnly ? <div className="flex flex-col gap-2.5">{recommendedJobs.map((job,index)=><OpportunityCard key={job.id} job={job} stagger={8+index} selected={job.id===selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={()=>setSelectedId(job.id)}/>)}</div>
+        : loading ? <div aria-label="Loading opportunities" className="space-y-3">{[1,2,3].map((n) => <div key={n} className="h-48 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900" />)}</div>
           : !error && result.items.length === 0 ? <Card className="border-dashed"><CardContent className="flex flex-col items-center py-12 text-center"><BriefcaseBusiness className="size-9 text-slate-300 dark:text-slate-600" /><h3 className="mt-4 font-semibold text-slate-900 dark:text-slate-100">No opportunities found</h3><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">Try a different keyword or clear some filters to see more opportunities.</p><Button variant="outline" className="mt-4" onClick={clearFilters}>Clear filters</Button></CardContent></Card>
           : <div className="flex flex-col gap-2.5 [content-visibility:auto] [contain-intrinsic-size:0_92px]">{result.items.map((job, index) => <OpportunityCard key={job.id} job={job} stagger={8 + index} selected={job.id === selectedId} saved={savedIds.has(job.id)} onToggleSave={toggleSavedJob} onSelect={() => { setSelectedId(job.id); if (window.matchMedia("(max-width: 1279px)").matches) navigate(`/jobs/${encodeURIComponent(job.id)}`); }} />)}</div>}
         <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4">
