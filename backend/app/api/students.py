@@ -716,6 +716,22 @@ async def _apply_resume_data(
     allowed = {"identity", "skills", "projects", "certifications", "experience", "education"}
     if set(selected_sections) - allowed:
         raise HTTPException(status_code=422, detail="Unknown resume section selected")
+    allowed_profile_keys = {
+        "full_name", "email", "phone_number", "headline", "bio", "abc_id", "cgpa",
+        "percentage", "admission_year", "degree", "current_semester", "skills",
+        "projects", "certifications", "experience", "semester_records",
+        "linkedin_url", "github_url", "portfolio_url",
+    }
+    if set(extracted) - allowed_profile_keys:
+        raise HTTPException(status_code=422, detail="Resume payload contains unsupported profile fields")
+    for url_key in ("linkedin_url", "github_url", "portfolio_url"):
+        url_value = extracted.get(url_key)
+        if url_value:
+            parsed_url = urlsplit(str(url_value))
+            if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+                raise HTTPException(status_code=422, detail=f"{url_key} must be a valid HTTP or HTTPS URL")
+    if extracted.get("cgpa") is not None and not 0 <= float(extracted["cgpa"]) <= 10:
+        raise HTTPException(status_code=422, detail="CGPA must be between 0 and 10")
     resume = await db.scalar(
         select(StudentResume).where(
             StudentResume.student_profile_id == profile.id,
@@ -760,12 +776,15 @@ async def _apply_resume_data(
         for item in entries:
             title = str(item.get(title_key) or "").strip()
             if title and title.casefold() not in seen:
+                year_value = item.get("year")
+                year_text = str(year_value) if year_value is not None else ""
+                issued_date = date(int(year_text), 1, 1) if re.fullmatch(r"(?:19|20)\d{2}", year_text) else None
                 db.add(StudentPortfolioEntry(
                     id=str(uuid.uuid4()), student_profile_id=profile.id, kind=kind,
                     title=title[:255], description=item.get("description"),
                     organization=item.get("issuer") or item.get("organization"),
                     url=item.get("repo_url") or item.get("live_url") or item.get("url"),
-                    issued_date=date.fromisoformat(item["year"] + "-01-01") if isinstance(item.get("year"), str) and re.fullmatch(r"20\d{2}|19\d{2}", item["year"]) else None,
+                    issued_date=issued_date,
                 ))
                 seen.add(title.casefold())
     if "projects" in selected_sections:
@@ -815,6 +834,7 @@ async def _apply_resume_data(
                     naac_criterion="1.3.2_experiential_learning", academic_year=str(date.today().year),
                     title=role[:255], issuing_body_or_journal=str(item.get("organization") or "Self-reported experience")[:255],
                     level="institutional", event_date=date.today(), storage_file_id=storage_file_id,
+                    dvv_status="pending_mentor", remarks="Self-reported resume import; awaiting mentor verification.",
                 ))
     from app.models.naac import NaacStudentRecord, StudentSemesterPerformance
     semester_exists = await db.scalar(select(StudentSemesterPerformance.id).where(
