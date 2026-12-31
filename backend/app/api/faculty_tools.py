@@ -500,6 +500,7 @@ async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSe
         key = log.work_date.isocalendar()[:2]
         weekly[key] = weekly.get(key, 0.0) + float(getattr(log, "hours_worked", 0) or 0)
     weekly_hours = [weekly[key] for key in sorted(weekly)]
+    feedback_rows = (await db.scalars(select(InternshipWeeklyFeedback).where(InternshipWeeklyFeedback.institution_id == tenant.institution_id, InternshipWeeklyFeedback.participation_id.in_(pids)))).all() if pids else []
     self_ratings = [float(row.overall_rating) for row in feedback_rows
                     if row.reviewer_type == "student_self" and row.overall_rating is not None]
     mentor_ratings = [float(row.overall_rating) for row in feedback_rows
@@ -573,8 +574,6 @@ async def mentee_deep_profile(student_id: int, account: CurrentAccount, db: DbSe
     }
 
 
-from pydantic import model_validator
-from datetime import date as _date
 from app.models.naac import NaacStudentRecord, NaacFacultyActivity, NaacSssResponse
 from app.models.academic import Student as _Student
 from app.models.storage import StorageFile as _StorageFile
@@ -747,12 +746,10 @@ async def naac_sss_aggregates(account: CurrentAccount, db: DbSession, tenant: Te
     columns = [func.avg(getattr(NaacSssResponse, key)).label(key) for key in (
         "teaching_learning_score", "mentoring_support_score", "internship_exposure_score",
         "ict_infrastructure_score", "overall_satisfaction_score")]
-    year = Query(None, max_length=16)
     result = (await db.execute(select(*columns, func.count(NaacSssResponse.id).label("response_count")).where(
-        NaacSssResponse.institution_id == tenant.institution_id,
-        *([NaacSssResponse.academic_year == year] if isinstance(year, str) else [])
+        NaacSssResponse.institution_id == tenant.institution_id
     ))).one()
-    return {"academic_year": year, "response_count": result.response_count,
+    return {"academic_year": None, "response_count": result.response_count,
             "averages": {key: round(float(getattr(result, key) or 0), 2) for key in (
                 "teaching_learning_score", "mentoring_support_score", "internship_exposure_score",
                 "ict_infrastructure_score", "overall_satisfaction_score")}}
