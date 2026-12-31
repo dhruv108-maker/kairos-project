@@ -211,11 +211,10 @@ class DSInsightsService:
         rows = list(weeks.values())
         for row in rows:
             row["hours_logged"] = round(row["hours_logged"], 2)
-            resolved = row["approved_logs"] + row["revision_logs"]
-            row["quality_pct"] = round(row["approved_logs"] / resolved * 100, 1) if resolved else None
+            reviewed = row["approved_logs"] + row["pending_logs"]
+            row["quality_pct"] = round(row["approved_logs"] / reviewed * 100, 1) if reviewed else None
             row["target_hours"] = 40
             row["target_basis"] = "illustrative_weekly_reference"
-            row["pending_logs"] = max(0, row["total_logs"] - resolved)
         return rows[-12:]
 
     async def _griffin(self, profile_id: int, participation_ids: list[int]) -> list[dict[str, Any]]:
@@ -632,7 +631,7 @@ class DSInsightsService:
             for week_key, values in hours_by_week.items():
                 bucket = weekly_totals[week_key]
                 bucket["approved"] += values["approved"]
-                bucket["reviewed"] += values["approved"]
+                bucket["reviewed"] += values["approved"] + values["pending"]
                 bucket["hours_pct_count"] += 1
                 bucket["hours_pct_total"] += min(100.0, values["hours"] / 40 * 100)
                 if latest_score is not None:
