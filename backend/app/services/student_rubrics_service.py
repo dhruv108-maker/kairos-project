@@ -397,7 +397,7 @@ class StudentRubricsService:
 
     async def faculty_overview(self, account: Account) -> dict[str, Any]:
         from fastapi import HTTPException
-        if self.tenant.role != "FACULTY_MENTOR":
+        if self.tenant.role not in {"FACULTY_MENTOR", "FACULTY"}:
             raise HTTPException(status_code=403, detail="Faculty mentor access required")
         roles = {str(role).upper() for role in await self.db.scalars(
             select(Role.name)
