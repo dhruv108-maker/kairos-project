@@ -18,6 +18,7 @@ import StudentRubricsCard, { type StudentRubricPayload, type FacultyRubricPayloa
 import { formatPerformanceHours } from "@/views/dashboards/modern/performanceDisplay";
 
 type Role = "student" | "faculty" | "admin";
+const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
 type JobRecommendation = {opportunity_id:string;title:string;company_name:string;location:string;workplace_mode:string;stipend_display:string;deadline_date:string|null;match_percentage:number;exact_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;semantic_matched_skills:Array<{required:string;matched_via:string;similarity:number;match_type:string}>;missing_skills:string[];match_reason_summary:string};
 type JobRecommendationResponse = {top_recommendations:JobRecommendation[];student_skill_count:number;ontology_expansions_applied:number};
 type Row = {
