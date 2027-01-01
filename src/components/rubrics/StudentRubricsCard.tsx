@@ -169,7 +169,7 @@ export default function StudentRubricsCard({mode, studentData, facultyData, load
                   {(studentData?.criteria_breakdown ?? []).map(item => (
                     <tr key={item.criterion_key} className="border-b border-slate-200/60 align-top dark:border-white/10">
                       <td className="py-3 pr-3 font-semibold">{item.criterion_name}</td>
-                      <td className="px-2 py-3 tabular-nums">{item.weight_pct.toFixed(1)}%</td>
+                      <td className="px-2 py-3 tabular-nums">{(item.weight_pct ?? 0).toFixed(1)}%</td>
                       <td className="px-2 py-3"><span className={"rounded-full border px-2 py-1 font-semibold tabular-nums " + scoreTone(item.normalized_pct)}>{item.score == null || item.status === "pending_evaluation" ? "Pending" : item.score.toFixed(1) + " / " + item.max_score}</span></td>
                       <td className="px-2 py-3 tabular-nums">{displayScore(item.cohort_avg_pct)}</td>
                       <td className="px-2 py-3"><span className={"rounded-full border px-2 py-1 text-[10px] font-semibold " + scoreTone(item.normalized_pct)}>{item.achievement_band ?? "Pending"}</span></td>
