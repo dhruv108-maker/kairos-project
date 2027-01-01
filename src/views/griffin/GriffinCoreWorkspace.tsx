@@ -514,56 +514,30 @@ export default function GriffinCoreWorkspace() {
             const reportTitle = displayText(metadata.title) !== "Not provided"
               ? displayText(metadata.title)
               : result.report_name || "Student report";
-            const mappingGroups = new Map<string, { subject: string; topic: string; scores: number[]; subjectFits: number[]; topicFits: number[] }>();
+            const subjectGroups = new Map<string, { subject: string; topics: Set<string>; weightedQuality: number; evidenceCount: number; subjectFits: number[]; topicFits: number[] }>();
             for (const item of evidence) {
               const matches = Array.isArray(item.matches) ? item.matches.map(readObject) : [];
-              // One evidence span contributes only its strongest candidate to a subject-topic pair.
-              const seen = new Set<string>();
-              for (const match of matches) {
-                const subject = displayText(match.subject);
-                const topic = displayText(match.topic);
-                if (subject === "Not provided" || topic === "Not provided") continue;
-                const key = subject + "\\u0000" + topic;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                const toPercent = (value: unknown) => {
-                  const number = asNumber(value);
-                  return number === null ? null : (number <= 1 ? number * 100 : number);
-                };
-                const subjectFit = toPercent(match.subject_score);
-                const topicFit = toPercent(match.topic_score);
-                const alignment = toPercent(match.alignment_score);
-                if (subjectFit === null || topicFit === null || alignment === null) continue;
-                const group = mappingGroups.get(key) ?? { subject, topic, scores: [], subjectFits: [], topicFits: [] };
-                group.scores.push(subjectFit * 0.4 + topicFit * 0.35 + alignment * 0.25);
-                group.subjectFits.push(subjectFit);
-                group.topicFits.push(topicFit);
-                mappingGroups.set(key, group);
-              }
+              const match = matches[0]; if (!match) continue;
+              const subject = displayText(match.subject), topic = displayText(match.topic);
+              if (subject === "Not provided" || topic === "Not provided") continue;
+              const toPercent = (value: unknown) => { const number = asNumber(value); return number === null ? null : (number <= 1 ? number * 100 : number); };
+              const subjectFit = toPercent(match.subject_score), topicFit = toPercent(match.topic_score), alignment = toPercent(match.alignment_score);
+              if (subjectFit === null || topicFit === null || alignment === null) continue;
+              const quality = subjectFit * 0.4 + topicFit * 0.35 + alignment * 0.25;
+              const group = subjectGroups.get(subject) ?? { subject, topics: new Set<string>(), weightedQuality: 0, evidenceCount: 0, subjectFits: [], topicFits: [] };
+              group.topics.add(topic); group.weightedQuality += quality; group.evidenceCount += 1; group.subjectFits.push(subjectFit); group.topicFits.push(topicFit); subjectGroups.set(subject, group);
             }
-            const rankedMappings = Array.from(mappingGroups.values())
-              .map((group) => ({
-                subject: group.subject,
-                topic: group.topic,
-                quality: group.scores.reduce((sum, score) => sum + score, 0) / group.scores.length,
-                subjectFit: group.subjectFits.reduce((sum, score) => sum + score, 0) / group.subjectFits.length,
-                topicFit: group.topicFits.reduce((sum, score) => sum + score, 0) / group.topicFits.length,
-                evidenceCount: group.scores.length,
-              }))
-              .filter((mapping) => mapping.quality >= 62)
-              .sort((a, b) => b.quality - a.quality)
-              .slice(0, 10);
-            // Show each mapping's actual weighted alignment quality. Do not
-            // normalise independent mappings into a 100% share distribution.
-            const alignmentRows = rankedMappings.map((mapping, index) => ({
-              srno: index + 1,
-              subject: mapping.subject,
-              topics: [mapping.topic],
-              subjectFit: mapping.subjectFit,
-              topicFit: mapping.topicFit,
-              evidenceCount: mapping.evidenceCount,
-              percentage: Math.round(mapping.quality * 10) / 10,
-            }));
+            const groupedSubjects = Array.from(subjectGroups.values()).map((group) => ({ subject: group.subject, topics: Array.from(group.topics), quality: group.weightedQuality / group.evidenceCount, subjectFit: group.subjectFits.reduce((x, y) => x + y, 0) / group.subjectFits.length, topicFit: group.topicFits.reduce((x, y) => x + y, 0) / group.topicFits.length, evidenceCount: group.evidenceCount, weight: group.weightedQuality })).sort((x, y) => y.weight - x.weight);
+            const totalSubjectWeight = groupedSubjects.reduce((sum, group) => sum + group.weight, 0);
+            let allocatedShare = 0;
+            const alignmentRows = groupedSubjects.map((group, index) => {
+              const percentage = totalSubjectWeight > 0 ? (index === groupedSubjects.length - 1 ? Math.round((100 - allocatedShare) * 10) / 10 : Math.round(group.weight / totalSubjectWeight * 1000) / 10) : 0;
+              allocatedShare += percentage;
+              return { srno: index + 1, subject: group.subject, topics: group.topics, subjectFit: group.subjectFit, topicFit: group.topicFit, evidenceCount: group.evidenceCount, quality: Math.round(group.quality * 10) / 10, percentage };
+            });
+            const subjectColors = ["#16a34a", "#2563eb", "#7c3aed", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#9333ea"];
+            let gradientCursor = 0;
+            const subjectShareGradient = alignmentRows.length ? "conic-gradient(" + alignmentRows.map((row, index) => { const from = gradientCursor; gradientCursor += row.percentage; return subjectColors[index % subjectColors.length] + " " + from + "% " + gradientCursor + "%"; }).join(", ") + ")" : "conic-gradient(#e2e8f0 0% 100%)";
             const mappedCount = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0).length;
             const unmappedCount = Math.max(0, evidence.length - mappedCount);
             const chartPercent = (value: number | null) => value === null ? 0 : Math.max(0, Math.min(100, value));
