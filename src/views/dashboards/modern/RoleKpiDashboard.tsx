@@ -14,6 +14,7 @@ import StudentProfilePopupModal from "@/views/faculty/StudentProfilePopupModal";
 import { facultyDemoData, studentDemoData } from "@/data/dashboardDemoData";
 import IndividualPerformanceChart, { type IndividualPerformanceData } from "@/views/dashboards/modern/IndividualPerformanceChart";
 import CollectivePerformanceSection, { type CollectivePerformanceData } from "@/views/dashboards/modern/CollectivePerformanceSection";
+import StudentRubricsCard, { type StudentRubricPayload, type FacultyRubricPayload } from "@/components/rubrics/StudentRubricsCard";
 import { formatPerformanceHours } from "@/views/dashboards/modern/performanceDisplay";
 
 type Role = "student" | "faculty" | "admin";
@@ -182,6 +183,10 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [jobRecommendations,setJobRecommendations]=useState<JobRecommendation[]>([]);
   const [jobRecommendationsLoading,setJobRecommendationsLoading]=useState(false);
   const [jobRecommendationsError,setJobRecommendationsError]=useState("");
+  const [studentRubricData,setStudentRubricData]=useState<StudentRubricPayload|null>(null);
+  const [facultyRubricData,setFacultyRubricData]=useState<FacultyRubricPayload|null>(null);
+  const [rubricLoading,setRubricLoading]=useState(false);
+  const [rubricError,setRubricError]=useState("");
   
 
   const load=useCallback(async()=>{
@@ -266,6 +271,20 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
     return ()=>controller.abort();
   },[account,isStudent]);
   useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    if(!account || (!isStudent && !isFaculty)){
+      setStudentRubricData(null);setFacultyRubricData(null);setRubricError("");setRubricLoading(false);return;
+    }
+    const controller=new AbortController();
+    setRubricLoading(true);setRubricError("");
+    const endpoint=isStudent?"/student/rubrics/me":"/faculty/rubrics/mentees";
+    if(isStudent)setStudentRubricData(null);else setFacultyRubricData(null);
+    apiRequest<StudentRubricPayload|FacultyRubricPayload>(endpoint,{signal:controller.signal})
+      .then(data=>{if(controller.signal.aborted)return;if(isStudent)setStudentRubricData(data as StudentRubricPayload);else setFacultyRubricData(data as FacultyRubricPayload);})
+      .catch(cause=>{if(!controller.signal.aborted)setRubricError(cause instanceof Error?cause.message:"Rubric data could not be loaded.");})
+      .finally(()=>{if(!controller.signal.aborted)setRubricLoading(false);});
+    return ()=>controller.abort();
+  },[account,isStudent,isFaculty]);
   useEffect(()=>{
     try {
       const raw=window.localStorage.getItem("kairos.dashboard.widgets.v3");
@@ -482,7 +501,8 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           </div>
         </section>
       ) : null}
-
+      {isStudent&&<StudentRubricsCard mode="student" studentData={studentRubricData} loading={rubricLoading} error={rubricError}/>}
+      
             {!isStudent && collectivePerformance && <CollectivePerformanceSection data={collectivePerformance} title={isFaculty ? "Assigned mentee cohort performance" : "Institute-wide student performance"} />}
       {isStudent&&comprehensive&&<section className="grid gap-4" aria-label="Unified student performance">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
@@ -493,6 +513,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         <div className="grid gap-4 xl:grid-cols-2"><article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Complete profile</h3><div className="mt-3 grid grid-cols-2 gap-2 text-xs">{Object.entries(comprehensive.complete_profile??{}).filter(([key,value])=>key!=="bio"&&key!=="skills"&&value!==null&&typeof value!=="object").map(([key,value])=><p key={key} className="rounded-lg bg-white/35 p-2"><span className="block text-[10px] capitalize text-slate-500">{key.replace(/_/g," ")}</span><strong className="break-words text-slate-800">{typeof value==="boolean"?(value?"Verified":"Pending"):String(value)}</strong></p>)}</div><p className="mt-3 text-xs text-slate-600">Skills: {(comprehensive.complete_profile?.skills??[]).join(", ")||"No skills added yet"}</p></article>
           <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Kairos & external applications</h3><div className="mt-3 max-h-72 space-y-2 overflow-auto">{(comprehensive.all_applications??[]).map(app=><div key={app.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/35 p-3"><div><p className="text-xs font-semibold text-slate-900">{app.company}</p><p className="text-[11px] text-slate-600">{app.role} · {app.source==="external"?"External / Foreign":"Kairos"}</p><p className="text-[10px] text-slate-500">{app.country??app.applied_date??"Date not recorded"}</p></div><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-800">{app.status}</span></div>)}{(comprehensive.all_applications??[]).length===0&&<p className="text-xs text-slate-500">No applications recorded yet.</p>}</div></article></div>
       </section>}
+      {isFaculty&&<StudentRubricsCard mode="faculty" facultyData={facultyRubricData} loading={rubricLoading} error={rubricError} onStudentSelect={setSelectedMenteeId} onGrade={(studentId)=>window.location.assign("/faculty/mentees/"+studentId)}/>}
       {isFaculty&&facultyComprehensive&&<section className="grid gap-4" aria-label="Assigned mentee performance">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">{[["ASSIGNED MENTEES",facultyComprehensive.collective_mentees_summary.total_mentees],["COLLECTIVE PERFORMANCE",facultyComprehensive.collective_mentees_summary.avg_performance.toFixed(1)+"/100"],["AVG EXPERIENCE SCORE",facultyComprehensive.collective_mentees_summary.avg_experience.toFixed(1)+"/100"],["TOTAL APPLICATIONS",facultyComprehensive.collective_mentees_graph.reduce((n,item)=>n+item.total_applications,0)],["INDUSTRY READY",facultyComprehensive.collective_mentees_summary.level_distribution.L3+facultyComprehensive.collective_mentees_summary.level_distribution.L4]].map(([label,value])=><article key={String(label)} className="liquid-glass-card rounded-2xl p-4"><p className="text-[9px] font-bold tracking-wider text-slate-500">{label}</p><p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{value}</p></article>)}</div>
         <article className="liquid-glass-card rounded-2xl p-4"><h3 className="text-sm font-semibold text-slate-900">Collective mentee performance</h3><div className="mt-4 h-72"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={facultyComprehensive.collective_mentees_graph} onClick={event=>{const row=event?.activeLabel?facultyComprehensive.collective_mentees_graph.find(item=>item.student_number===String(event.activeLabel)):undefined;if(row?.student_id)setSelectedMenteeId(row.student_id);}}><CartesianGrid strokeDasharray="3 3" stroke={chartGrid}/><XAxis dataKey="student_number" tick={{fill:chartInk,fontSize:10}}/><YAxis domain={[0,100]} tick={{fill:chartInk,fontSize:10}}/><Tooltip/><Bar dataKey="overall_performance" name="Overall" fill="#2563EB" radius={[5,5,0,0]}/><Line dataKey="internship_score" name="Internship quality" stroke="#0D9488" strokeWidth={2}/><Line dataKey="experience_score" name="Experience" stroke="#D97706" strokeWidth={2}/></ComposedChart></ResponsiveContainer></div><div className="mt-3 flex flex-wrap gap-2">{facultyComprehensive.collective_mentees_graph.map(item=><button key={item.student_id} type="button" onClick={()=>setSelectedMenteeId(item.student_id)} className={"rounded-full border px-3 py-2 text-xs font-semibold "+(selectedMenteeId===item.student_id?"border-blue-500 bg-blue-50 text-blue-800":"border-white/60 bg-white/35 text-slate-700")}>{item.student_name}</button>)}</div></article>
