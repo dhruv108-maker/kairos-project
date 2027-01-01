@@ -102,6 +102,22 @@ def _client() -> GriffinInferenceClient:
         raise HTTPException(status_code=503, detail="Griffin integration is not configured") from exc
 
 
+
+def _infer_curriculum_subject(topic: str) -> str:
+    """Assign a conservative subject bucket to legacy evidence topics."""
+    value = topic.casefold()
+    rules = (
+        (("architecture", "system design", "design methodology", "design pattern"), "Software Engineering & Architecture"),
+        (("implementation", "technology stack", "programming", "development", "framework"), "Programming & Application Development"),
+        (("testing", "validation", "quality assurance", "traceability"), "Software Testing & Quality Assurance"),
+        (("problem definition", "scope definition", "requirement", "planning"), "Project Planning & Requirements Engineering"),
+        (("result", "discussion", "conclusion", "documentation", "report"), "Technical Communication & Project Evaluation"),
+    )
+    for keywords, subject in rules:
+        if any(keyword in value for keyword in keywords):
+            return subject
+    return "Applied Computing & Project Work"
+
 def _normalise_job_status(value: Any) -> str:
     """Translate Griffin lowercase lifecycle values to Kairos UI statuses."""
     status = str(value or "queued").strip().lower()
@@ -521,7 +537,7 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
                             or evidence.get("course")
                             or evidence.get("unit_name")
                             or evidence.get("unit")
-                            or f"Evidence: {topic}"
+                            or _infer_curriculum_subject(topic)
                         ),
                         "topic": topic,
                         "subject_score": score_value,
