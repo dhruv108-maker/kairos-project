@@ -9,7 +9,7 @@ const routeTitles: Record<string, [string, string]> = {
   "/overview": ["Workspace", "Overview"],
   "/": ["Workspace", "Overview"],
   "/griffin/core": ["Intelligence", "Griffin AI"],
-  "/jobs": ["Workspace", "Jobs Hub"],
+  "/jobs": ["Workspace", "Jobs"],
   "/settings": ["Account", "Settings"],
   "/internships/during": ["Workspace", "Internship Workspace"],
 };

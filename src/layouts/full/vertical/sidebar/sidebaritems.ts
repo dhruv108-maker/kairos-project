@@ -57,12 +57,12 @@ const sidebarItems: MenuItem[] = [
     { id: "faculty-blind-qa", name: "Blind QA", icon: ShieldCheck, roles: adminRoles, url: "/faculty/blind-assessments" },
   ] },
   { heading: "Internships", items: [
-    { id: "internship-hub", name: "Internship Hub", icon: BriefcaseBusiness, roles: studentRoles, url: "/internships/hub" },
+    { id: "internship-hub", name: "Internship", icon: BriefcaseBusiness, roles: studentRoles, url: "/internships/hub" },
     { id: "internship-workspace", name: "My Participation & Logs", icon: Activity, roles: internshipRoles, url: "/internships/during" },
     { id: "internship-feedback", name: "Weekly Feedback", icon: ClipboardList, roles: [...facultyRoles, "INDUSTRY_MENTOR"], url: "/internships/feedback" },
   ] },
   { heading: "Recruitment", items: [
-    { id: "jobs-hub", name: "Jobs Hub", icon: BriefcaseBusiness, roles: [...nonStudentRoles, ...studentRoles], items: [
+    { id: "jobs-hub", name: "Jobs", icon: BriefcaseBusiness, roles: [...nonStudentRoles, ...studentRoles], items: [
       { id: "job-discovery", name: "Discover Jobs", icon: BriefcaseBusiness, url: "/jobs", roles: studentRoles },
       { id: "my-applications", name: "My Applications", icon: FileText, url: "/student/applications", roles: studentRoles },
       { id: "saved-jobs", name: "Saved Jobs", icon: Bookmark, url: "/jobs/saved", roles: studentRoles },

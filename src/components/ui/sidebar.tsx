@@ -746,8 +746,8 @@ type KairosNavigationItem = {
 type KairosNavigationGroup = { heading: string; items: KairosNavigationItem[] }
 
 const KAIROS_NAVIGATION: KairosNavigationGroup[] = [
-  { heading: "MAIN", items: [{ label: "Overview", to: "/overview", icon: House }, { label: "Jobs Hub", to: "/jobs", icon: BriefcaseBusiness }, { label: "My Applications", to: "/student/applications", icon: FileText }, { label: "Internship Workspace", to: "/internships/during", icon: Activity }] },
-  { heading: "INTELLIGENCE", items: [{ label: "Griffin AI Hub", to: "/griffin/core", icon: BrainCircuit, badge: "AI" }] },
+  { heading: "MAIN", items: [{ label: "Overview", to: "/overview", icon: House }, { label: "Jobs", to: "/jobs", icon: BriefcaseBusiness }, { label: "My Applications", to: "/student/applications", icon: FileText }, { label: "Internship Workspace", to: "/internships/during", icon: Activity }] },
+  { heading: "INTELLIGENCE", items: [{ label: "Griffin AI", to: "/griffin/core", icon: BrainCircuit, badge: "AI" }] },
   { heading: "ACCOUNT", items: [{ label: "My Profile", to: "/pages/user-profile", icon: UserRound }, { label: "Student Profile", to: "/student/profile", icon: GraduationCap }, { label: "Aadhaar Verification", to: "/student/profile", icon: ShieldCheck, badge: "Verify" }, { label: "Settings", to: "/settings", icon: Settings }] },
   { heading: "TOOLS", items: [{ label: "Notes", to: "/apps/notes", icon: BookOpen }, { label: "Support Tickets", to: "/apps/tickets", icon: Ticket }, { label: "Blog", to: "/apps/blog/post", icon: FileText }, { label: "Academic Data", to: "/pages/tables", icon: LayoutDashboard }] }
 ]
@@ -810,8 +810,8 @@ export function SidebarBody({ collapsed, onNavigate, onTogglePin, mobile = false
       </nav>
 
       <footer className={cn("mt-auto shrink-0 border-t border-[#E2E8F5] pt-4", collapsed && "flex flex-col items-center")}>
-        <Link to="/griffin/core" onClick={onNavigate} title="Griffin AI Hub" className={cn("mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#6338F8] px-3 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(99,56,248,0.35)] transition-colors hover:bg-[#5227E5]", collapsed && "size-10 w-10 px-0")}>
-          <Sparkles className="size-4 shrink-0" />{!collapsed && "Griffin AI Hub"}
+        <Link to="/griffin/core" onClick={onNavigate} title="Griffin AI" className={cn("mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#6338F8] px-3 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(99,56,248,0.35)] transition-colors hover:bg-[#5227E5]", collapsed && "size-10 w-10 px-0")}>
+          <Sparkles className="size-4 shrink-0" />{!collapsed && "Griffin AI"}
         </Link>
         <div className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-semibold text-white">{initials}</span>

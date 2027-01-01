@@ -15,7 +15,7 @@ const allMembers: Role[] = [...student, ...faculty, ...admins, "INDUSTRY_MENTOR"
 const groups: NavGroup[] = [
   { heading: "WORKSPACE", items: [{label:"Overview",to:"/overview",allowedRoles:allMembers}] },
   { heading: "STUDENT", items: [
-    {label:"Internship Hub",to:"/internships/hub",allowedRoles:student},
+    {label:"Internship",to:"/internships/hub",allowedRoles:student},
     {label:"My Participation & Logs",to:"/internships/during",allowedRoles:student},
     {label:"External Applications",to:"/student/external-applications",allowedRoles:student},
     {label:"Reports & Griffin",to:"/griffin/core",allowedRoles:student},
@@ -35,7 +35,7 @@ const groups: NavGroup[] = [
     {label:"Audit Trail",to:"/institution/audit",allowedRoles:admins},
   ]},
   { heading: "RECRUITMENT", items: [
-    {label:"Jobs Hub",to:"/jobs",allowedRoles:["STUDENT","EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
+    {label:"Jobs",to:"/jobs",allowedRoles:["STUDENT","EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
     {label:"Recruitment Management",to:"/jobs/recruiter",allowedRoles:["EMPLOYER","RECRUITER","EMPLOYER_ADMIN","ADMIN","PLATFORM_ADMIN"]},
   ]},
   { heading: "ACCOUNT", items: [

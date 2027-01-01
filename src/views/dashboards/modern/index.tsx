@@ -223,7 +223,7 @@ const LegacyModernDashboard = ({ account, role }: {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {role === "student" ? <>
             <MetricCard metric="Applications" value={isLoading ? "—" : fmt(applicationCount)} status={applicationCount ? "+1 Active" : "Active"} statusTone="green" note={`${applicationCount || 0} application${applicationCount === 1 ? "" : "s"} currently under review`} to="/internships/during" icon={BriefcaseBusiness} loading={isLoading} stagger={2} />
-            <MetricCard metric="Placements" value={isLoading ? "—" : fmt(placementCount)} status="Ready" statusTone="green" note="Browse verified roles in Jobs Hub" to="/jobs" icon={GraduationCap} loading={isLoading} stagger={4} />
+            <MetricCard metric="Placements" value={isLoading ? "—" : fmt(placementCount)} status="Ready" statusTone="green" note="Browse verified roles in Jobs" to="/jobs" icon={GraduationCap} loading={isLoading} stagger={4} />
             <MetricCard metric="Reports" value={isLoading ? "—" : fmt(reportTotal)} status={pendingReports ? `${pendingReports} Pending` : "100%"} statusTone="green" note={requirements.length ? `${requirements.length} report requirements tracked` : "All report requirements caught up"} to="/student/profile" icon={FileText} loading={isLoading} stagger={5} />
           </> : metrics.map(metric => <MetricCard key={metric.label} metric={metric.label} value={String(metric.value)} status="Updated" statusTone="green" note={metric.note} to="/student/profile" icon={metric.icon} loading={isLoading} stagger={2} />)}
         </div>
@@ -297,7 +297,7 @@ const LegacyModernDashboard = ({ account, role }: {
         <SurfaceCard className="p-5"><SectionLabel>QUICK ACCESS</SectionLabel><h2 className="mt-1 text-lg font-semibold text-slate-950">Your workspace shortcuts</h2>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Link to="/student/profile" className="flex items-center justify-between rounded-[14px] border border-white/55 bg-white/20 p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><GraduationCap className="size-4 text-[#007AFF]" />Student profile</span><ArrowRight className="size-4 text-slate-700" /></Link>
-            <Link to="/jobs" className="flex items-center justify-between rounded-[14px] border border-white/55 bg-white/20 p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><BriefcaseBusiness className="size-4 text-[#007AFF]" />Jobs Hub</span><ArrowRight className="size-4 text-slate-700" /></Link>
+            <Link to="/jobs" className="flex items-center justify-between rounded-[14px] border border-white/55 bg-white/20 p-3 text-sm font-medium text-slate-800 hover:bg-white/20 hover:border-white/60"><span className="flex items-center gap-2"><BriefcaseBusiness className="size-4 text-[#007AFF]" />Jobs</span><ArrowRight className="size-4 text-slate-700" /></Link>
           </div>
         </SurfaceCard>
       </section>}

@@ -18,7 +18,7 @@ const routeTitles: Record<string, string> = {
   "/faculty/progress": "Student progress",
   "/institution/dashboard": "Institution dashboard",
   "/internships/during": "Internship workspace",
-  "/jobs": "Jobs hub",
+  "/jobs": "Jobs",
   "/jobs/applications": "My applications",
   "/jobs/campus": "Campus recruitment",
   "/jobs/recruiter": "Recruitment management",
