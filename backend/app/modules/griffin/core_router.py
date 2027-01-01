@@ -515,7 +515,14 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
                     "evidence": topic,
                     "status": evidence.get("status") or "matched",
                     "matches": [{
-                        "subject": "Academic curriculum",
+                        "subject": str(
+                            evidence.get("subject")
+                            or evidence.get("subject_name")
+                            or evidence.get("course")
+                            or evidence.get("unit_name")
+                            or evidence.get("unit")
+                            or f"Evidence: {topic}"
+                        ),
                         "topic": topic,
                         "subject_score": score_value,
                         "topic_score": score_value,
