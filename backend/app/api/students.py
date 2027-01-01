@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.auth import _account_public
 from app.api.dependencies import CurrentAccount, DbSession, require_role
 from app.api.schemas import ProfileUpdate, StudentProfileResponse
-from app.models.academic import AcademicYear, Cohort, Department, Programme, School, Student, StudentProfile
+from app.models.academic import Account, AcademicYear, Cohort, Department, Programme, School, Student, StudentProfile
 from app.models.institutions import Institution
 from app.models.portfolio import StudentAcademicRecord, StudentPortfolioEntry, StudentResume
 from app.models.internship import InternshipApplication, InternshipOpportunity, InternshipPlacement, InternshipProvider, InternshipWorkLog
