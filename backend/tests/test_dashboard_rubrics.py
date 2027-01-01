@@ -49,11 +49,11 @@ def test_rubric_router_exposes_compulsory_student_and_faculty_paths():
 
 
 def test_blind_review_serialization_does_not_expose_reviewer_identity():
-    source = StudentRubricsService._student_scores.__code__
-    assert source is not None
     import inspect
+
     implementation = inspect.getsource(StudentRubricsService._student_scores)
-    assert "evaluator_account_id" not in implementation.split("blind_rows", 1)[-1]
+    blind_section = implementation.split("blind_rows", 1)[-1]
+    assert "evaluator_account_id" not in blind_section
     assert "reviewer_account_id" not in implementation
     assert "released_at.is_not(None)" in implementation
     assert 'BlindAssessmentAssignment.status == "SUBMITTED"' in implementation
