@@ -553,16 +553,8 @@ export default function GriffinCoreWorkspace() {
               .filter((mapping) => mapping.quality >= 62)
               .sort((a, b) => b.quality - a.quality)
               .slice(0, 10);
-            // Largest-remainder rounding keeps the visible top-N distribution at exactly 100.0%.
-            const rawTenths = rankedMappings.map((mapping) => mapping.quality / rankedMappings.reduce((sum, item) => sum + item.quality, 0) * 1000);
-            const roundedTenths = rawTenths.map(Math.floor);
-            const remainingTenths = rankedMappings.length ? 1000 - roundedTenths.reduce((sum, value) => sum + value, 0) : 0;
-            const remainderOrder = rawTenths.map((value, index) => ({ index, remainder: value - Math.floor(value) }))
-              .sort((a, b) => b.remainder - a.remainder);
-            for (let index = 0; index < remainingTenths; index += 1) {
-              const target = remainderOrder[index % remainderOrder.length];
-              if (target) roundedTenths[target.index] += 1;
-            }
+            // Show each mapping's actual weighted alignment quality. Do not
+            // normalise independent mappings into a 100% share distribution.
             const alignmentRows = rankedMappings.map((mapping, index) => ({
               srno: index + 1,
               subject: mapping.subject,
@@ -570,7 +562,7 @@ export default function GriffinCoreWorkspace() {
               subjectFit: mapping.subjectFit,
               topicFit: mapping.topicFit,
               evidenceCount: mapping.evidenceCount,
-              percentage: roundedTenths[index] / 10,
+              percentage: Math.round(mapping.quality * 10) / 10,
             }));
             const mappedCount = evidence.filter((item) => Array.isArray(item.matches) && item.matches.length > 0).length;
             const unmappedCount = Math.max(0, evidence.length - mappedCount);
@@ -645,7 +637,7 @@ export default function GriffinCoreWorkspace() {
 
                   <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Top 10 subject-topic mappings that pass subject-fit, topic-fit and alignment thresholds. Percentages are normalised to 100% across accepted mappings.</p></div>
+                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Top 10 subject-topic mappings that pass subject-fit, topic-fit and alignment thresholds. Percentages show each mapping's actual weighted alignment score.</p></div>
                       <Button type="button" variant="outline" size="sm" className="h-8 gap-2 rounded-lg" onClick={() => void copyAlignmentTable()}><Copy className="size-3.5" />{alignmentCopied ? "Copied" : "Copy complete table"}{alignmentCopied && <Check className="size-3.5 text-emerald-600" />}</Button>
                     </div>
                     <div className="overflow-x-auto rounded-[14px] border border-slate-200/80 bg-white/55">
