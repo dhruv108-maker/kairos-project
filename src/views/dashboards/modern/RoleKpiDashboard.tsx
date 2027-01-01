@@ -102,6 +102,7 @@ type PerformanceResponse = IndividualPerformanceData & {
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type QueueItem = { title: string; detail: string; to: string; action: string };
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
+const surface = "liquid-glass-card rounded-2xl";
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
   if (!active || !payload?.length) return null;
