@@ -251,7 +251,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
           optional<CollectivePerformanceData>("/analytics/performance/collective")
         ]);
         setSummary(overview??null);setApplications(null);setLogs(null);setFeedback(null);setMentees(null);
-        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(null);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
+        setPlacements(placementData?.items??null);setReports(reportData?.items??null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentPerformance(null);setCollectivePerformance(collectiveData??null);
       }
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Dashboard data could not be loaded.");
