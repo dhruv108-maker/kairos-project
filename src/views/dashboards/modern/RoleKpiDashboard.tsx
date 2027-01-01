@@ -200,7 +200,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
       }else{
         setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
         setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
-        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(facultyDemoData.insights);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
+        setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
       }
       setBusy(false);setRefreshing(false);return;
     }
@@ -230,14 +230,13 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(overview??null);setApplications(a?.items??null);setReports(r?.items??null);setLogs(l?.items??null);
         setPlacements(p?.items??null);setResults(s?.items??null);setFeedback(weeklyFeedback);setMentees(null);
-        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setFacultyInsights(null);setStudentPerformance(comprehensiveData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(null);
+        setExternalAppCount(externalApps?.items.length??null);setExternalDueReminders(externalReminderData?.items??[]);setStudentPerformance(comprehensiveData??null);setComprehensive(comprehensiveData??null);setFacultyComprehensive(null);setCollectivePerformance(null);
       } else if(isFaculty) {
-        const [dashboard,reportData,logData,feedbackList,dsData,collectiveData,comprehensiveData]=await Promise.all([
+        const [dashboard,reportData,logData,feedbackList,collectiveData,comprehensiveData]=await Promise.all([
           optional<FacultyDashboardPayload>("/faculty/dashboard"),
           optional<{items:Row[]}>("/reports/faculty/me"),
           optional<{items:Row[]}>("/modules/internships/work-logs/supervised"),
           optional<FeedbackParticipationList>("/internship-feedback/participations"),
-          optional<FacultyDS>("/analytics/faculty/ds-insights"),
           optional<CollectivePerformanceData>("/analytics/performance/collective"),
           optional<FacultyComprehensive>("/faculty/comprehensive-dashboard")
         ]);
