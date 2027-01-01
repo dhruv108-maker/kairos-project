@@ -693,7 +693,35 @@ async def parse_student_resume(
         sha256_hash=hashlib.sha256(content).hexdigest(),
         uploaded_by_account_id=str(account.id),
     )
+    # Persist the storage row first so every subsequent FK reference is backed
+    # by a committed-to-this-transaction parent row before repository metadata
+    # is flushed. This also makes storage/account FK failures surface here.
     db.add(stored)
+    try:
+        await db.flush()
+    except IntegrityError:
+        await db.rollback()
+        absolute_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=409,
+            detail="Could not register the uploaded file. Verify the authenticated account and storage-file database references.",
+        ) from None
+
+    # Re-check the tenant and identity parents at the persistence boundary.
+    # The profile-to-student and department-to-institution checks above are
+    # intentionally retained; these checks protect against stale/mismatched
+    # account and tenant context before creating the repository row.
+    account_exists = await db.scalar(select(Account.id).where(Account.id == account.id))
+    institution_exists = await db.scalar(select(Institution.id).where(Institution.id == institution_id))
+    student_exists = await db.scalar(select(Student.id).where(Student.id == student.id))
+    if account_exists is None or institution_exists is None or student_exists is None:
+        await db.rollback()
+        absolute_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=409,
+            detail="Resume upload identity mismatch: the account, institution, or student record is missing.",
+        )
+
     db.add(StudentResume(
         id=str(uuid.uuid4()), student_profile_id=profile.id,
         storage_file_id=file_id, label=filename[:255], is_primary=False,
