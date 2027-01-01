@@ -36,4 +36,13 @@ export const detailedDashboardContracts = {
     "cohort benchmarks require tenant-scoped observations",
     "students are scoped to active faculty mentorship assignments",
   ],
+  rubrics: [
+    "My Evaluation Rubrics & Grading Criteria",
+    "Mentee Rubrics Overview & Criterion Matrix",
+    "/student/rubrics/me",
+    "/faculty/rubrics/mentees",
+    "Version comparison",
+    "pending_evaluation",
+    "Blind reviewer identity is never serialized",
+  ],
 } as const;
