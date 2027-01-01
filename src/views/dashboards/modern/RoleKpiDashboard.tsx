@@ -104,6 +104,7 @@ type QueueItem = { title: string; detail: string; to: string; action: string };
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
 const status = (row: Row) => String(row.status ?? "").trim().toUpperCase();
 const surface = "liquid-glass-card rounded-2xl";
+const STAGE_PALETTE = ["#4F46E5", "#0D9488", "#D97706", "#DB2777", "#0284C7", "#7C3AED", "#65A30D"];
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
   if (!active || !payload?.length) return null;
