@@ -100,27 +100,7 @@ type PerformanceResponse = IndividualPerformanceData & {
 
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type QueueItem = { title: string; detail: string; to: string; action: string };
-type FacultyDS = {
-  cohort_size:number;
-  cohort_health_summary?: {total_active_mentees:number;thriving:number;needs_attention:number;average_report_quality:number|null;weekly_log_approval_rate:number|null};
-  mentee_detailed_matrix?: Array<{student_id:number;student_name:string;student_number:string|null;company_name:string|null;hours_logged:number;target_hours:number|null;hours_pct:number|null;approved_logs_pct:number|null;latest_griffin_score:number|null;griffin_delta:number|null;student_self_rating:number|null;industry_mentor_rating:number|null;faculty_rating:number|null;status_badge:string;plain_reason:string;next_recommended_action:string;log_consistency_percent:number;weekly_reviews_missing:number}>;
-  weekly_cohort_progress?: Array<{week_label:string;avg_hours_pct:number|null;log_approval_pct:number|null;avg_griffin_quality:number|null;mentor_review_completion_pct:number|null}>;
-  risk_matrix:Array<{student_id:number;student_name:string;risk_score:number;risk_tier:string;risk_drivers:string[];log_consistency_percent:number;latest_griffin_score:number|null}>;
-  engagement_griffin_correlation:{pearson_r:number|null;sample_size:number;bins:Array<{consistency_band:string;count:number;average_griffin_score:number|null}>};
-  feedback_divergence:Array<{student_id:number;student_name:string;week_number:number;student_self_rating:number;faculty_mentor_rating:number|null;industry_mentor_rating:number;difference:number;direction:string}>;
-  review_workload:{average_turnaround_hours:number|null;weekly_review_load_next_14_days:number;turnaround_sample_size:number};
-};
-
-
-const STAGE_PALETTE = ["#6478E8", "#22A6A1", "#E6A34A", "#9875D1", "#E47783", "#72A9C8"] as const;
-
-const DEMO_MODE = import.meta.env.VITE_KAIROS_DEMO_DATA === "true";
-const surface = "liquid-glass-card";
-const SAMPLE_PIPELINE = [
-  {stage:"Applied",count:18},{stage:"Shortlisted",count:12},{stage:"Interview",count:8},
-  {stage:"Selected",count:5},{stage:"Active",count:4}
-];
-const status = (row: Row) => (row.status || "").toUpperCase();
+row.status || "").toUpperCase();
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
