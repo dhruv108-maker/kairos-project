@@ -468,7 +468,7 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
     # their persisted snapshots in the same response contract so the Griffin
     # dashboard does not appear empty when valid historical results exist.
     # Student visibility is strictly scoped to the authenticated account.
-    if "STUDENT" in roles or "PLATFORM_ADMIN" in roles:
+    if roles.intersection({"STUDENT", "FACULTY", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"}):
         legacy_query = (
             select(GriffinResultSnapshot, GriffinEvaluation, ReportVersion,
                    ReportSubmission, InternshipPlacement, StudentProfile, Student, Account)
@@ -483,7 +483,7 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
             .order_by(GriffinResultSnapshot.created_at.desc())
             .limit(100)
         )
-        if "STUDENT" in roles and "PLATFORM_ADMIN" not in roles:
+        if "STUDENT" in roles and not roles.intersection({"FACULTY", "INSTITUTION_ADMIN", "PLATFORM_ADMIN"}):
             legacy_query = legacy_query.where(StudentProfile.account_id == account.id)
 
         legacy_rows = (await db.execute(legacy_query)).all()
@@ -491,6 +491,12 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
         for snapshot, evaluation, version, submission, placement, profile, student, owner in legacy_rows:
             if evaluation.id in existing_ids:
                 continue
+            if not roles.intersection({"STUDENT", "PLATFORM_ADMIN"}):
+                try:
+                    await _linked_placement_for_actor(placement.id, account, db)
+                except HTTPException:
+                    continue
+
             summary = snapshot.extracted_evidence_summary if isinstance(snapshot.extracted_evidence_summary, dict) else {}
             raw = snapshot.raw_griffin_result if isinstance(snapshot.raw_griffin_result, dict) else {}
             evidence_rows = summary.get("evidence") if isinstance(summary.get("evidence"), list) else []
