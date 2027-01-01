@@ -100,7 +100,6 @@ type PerformanceResponse = IndividualPerformanceData & {
 
 type Tab = "Action Required" | "Recent Reports & Griffin" | "3-Way Weekly Feedback";
 type QueueItem = { title: string; detail: string; to: string; action: string };
-row.status || "").toUpperCase();
 const firstName = (account: KairosAccount | null) => account?.full_name?.trim().split(/\s+/)[0] || "there";
 
 function GlassTooltip({active,payload,label}:{active?:boolean;payload?:Array<{name?:string;value?:number;color?:string}>;label?:string}) {
