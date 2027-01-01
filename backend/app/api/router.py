@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.auth import router as auth_router
 from app.api.profile_picture import router as profile_picture_router
+from app.api.student_rubrics import router as student_rubrics_router
 from app.api.faculty import router as faculty_router
 from app.api.faculty_dashboard import router as faculty_dashboard_router
 from app.api.faculty_tools import router as faculty_tools_router
@@ -41,6 +42,7 @@ from app.modules.employers.hiringcafe_router import router as hiringcafe_router
 api_router = APIRouter()
 api_router.include_router(auth_router)
 api_router.include_router(profile_picture_router)
+api_router.include_router(student_rubrics_router)
 api_router.include_router(griffin_router)
 api_router.include_router(griffin_core_router)
 api_router.include_router(user_preferences_router)
