@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School
+from app.models.academic import Account, FacultyProfile, Student, StudentProfile, Department, School, Role, AccountRole
 from app.models.assessment import (
     AssessmentRubric, AssessmentRubricCriterion, BlindAssessmentAssignment,
     BlindAssessmentScore,
@@ -400,10 +400,9 @@ class StudentRubricsService:
         if self.tenant.role != "FACULTY_MENTOR":
             raise HTTPException(status_code=403, detail="Faculty mentor access required")
         roles = {str(role).upper() for role in await self.db.scalars(
-            select(__import__("app.models.academic", fromlist=["Role"]).Role.name)
-            .join(__import__("app.models.academic", fromlist=["AccountRole"]).AccountRole,
-                  __import__("app.models.academic", fromlist=["AccountRole"]).AccountRole.role_id == __import__("app.models.academic", fromlist=["Role"]).Role.id)
-            .where(__import__("app.models.academic", fromlist=["AccountRole"]).AccountRole.account_id == str(account.id))
+            select(Role.name)
+            .join(AccountRole, AccountRole.role_id == Role.id)
+            .where(AccountRole.account_id == str(account.id))
         )}
         if not roles.intersection({"FACULTY", "FACULTY_MENTOR"}):
             raise HTTPException(status_code=403, detail="Faculty mentor role required")
