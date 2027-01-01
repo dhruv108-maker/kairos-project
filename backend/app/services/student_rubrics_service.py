@@ -356,6 +356,7 @@ class StudentRubricsService:
                 "achievement_band": result.get("achievement_band", "Pending"),
                 "evaluator_remark": result.get("evaluator_remark") if result else criterion.get("description"),
                 "source_type": result.get("source_type", "pending") if result else "pending",
+                "achievement_band": result.get("achievement_band", "Pending") if result else "Pending",
                 "status": "evaluated" if result else "pending_evaluation",
             })
         weight_total = sum(float(item["weight_pct"]) for item, _ in normalized_values)
