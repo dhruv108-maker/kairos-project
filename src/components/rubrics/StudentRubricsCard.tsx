@@ -186,7 +186,7 @@ export default function StudentRubricsCard({mode, studentData, facultyData, load
         {mode === "faculty" && (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-xs">
-              <thead><tr className="border-b border-slate-300/50 text-[10px] uppercase tracking-wide text-slate-500 dark:border-white/15 dark:text-slate-300"><th className="py-2 pr-3">Assigned mentee</th><th className="px-2 py-2">Overall</th>{(facultyData?.rubric && facultyData.cohort_criterion_averages || []).map(item => <th key={item.criterion_key} className="px-2 py-2">{item.criterion_name}</th>)}<th className="px-2 py-2">Pending</th><th className="py-2">Action</th></tr></thead>
+              <thead><tr className="border-b border-slate-300/50 text-[10px] uppercase tracking-wide text-slate-500 dark:border-white/15 dark:text-slate-300"><th className="py-2 pr-3">Assigned mentee</th><th className="px-2 py-2">Overall</th>{(facultyData?.cohort_criterion_averages ?? []).map(item => <th key={item.criterion_key} className="px-2 py-2"><span className="block">{item.criterion_name}</span><span className="mt-1 block text-[9px] normal-case tracking-normal">Avg {displayScore(item.average_pct)}</span></th>)}<th className="px-2 py-2">Pending</th><th className="py-2">Action</th></tr></thead>
               <tbody>
                 {(facultyData?.mentees_rubrics ?? []).map(mentee => (
                   <tr key={mentee.student_id} className="border-b border-slate-200/60 dark:border-white/10">
