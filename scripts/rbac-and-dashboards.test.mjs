@@ -85,3 +85,23 @@ test("faculty mentee performance opens the selected student dossier", async () =
   assert.match(dashboard, /StudentProfilePopupModal/);
   assert.match(dashboard, /onOpenWorkspace/);
 });
+
+
+test("rubrics are compulsory and available on student, faculty, and mentee dossier dashboards", async () => {
+  const [dashboard, card, modal, contracts] = await Promise.all([
+    read("../src/views/dashboards/modern/RoleKpiDashboard.tsx"),
+    read("../src/components/rubrics/StudentRubricsCard.tsx"),
+    read("../src/views/faculty/StudentProfilePopupModal.tsx"),
+    read("../src/__tests__/rbacAndDashboards.test.tsx"),
+  ]);
+  assert.match(dashboard, /\/student\/rubrics\/me/);
+  assert.match(dashboard, /\/faculty\/rubrics\/mentees/);
+  assert.match(dashboard, /<StudentRubricsCard mode="student"/);
+  assert.match(dashboard, /<StudentRubricsCard mode="faculty"/);
+  assert.match(card, /My Evaluation Rubrics & Grading Criteria/);
+  assert.match(card, /Mentee Rubrics Overview & Criterion Matrix/);
+  assert.match(card, /Version comparison/);
+  assert.match(card, /pending_evaluation/);
+  assert.match(modal, /StudentRubricsCard/);
+  assert.match(contracts, /rubrics:/);
+});
