@@ -14,7 +14,8 @@ from app.core.config import settings
 from app.modules.griffin.inference_client import GriffinInferenceClient, GriffinInferenceError
 from app.models.griffin_workspace import GriffinWorkspaceRecord, StudentGriffinAssessment
 from app.models.internship import InternshipPlacement
-from app.models.academic import StudentProfile, FacultyProfile
+from app.models.academic import StudentProfile, FacultyProfile, Student, Account
+from app.models.evaluation import GriffinEvaluation, GriffinResultSnapshot, ReportVersion, ReportSubmission
 from app.models.institutions import InstitutionMembership
 from app.modules.institutions.service import InstitutionService, InstitutionAccessError
 
@@ -454,14 +455,122 @@ async def list_saved_workspaces(account: CurrentAccount, db: DbSession) -> dict[
             continue
         if len(records) >= 100:
             break
-    return {"items": [{
+    items = [{
         "id": row.id, "workspace_id": row.griffin_workspace_id, "title": row.title,
         "status": row.status, "curriculum": row.curriculum, "reports": row.reports,
         "placement_id": row.placement_id, "linkage_status": row.linkage_status,
         "job_id": row.griffin_job_id, "results": row.results,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-    } for row in records]}
+    } for row in records]
+
+    # Older Kairos report evaluations pre-date GriffinWorkspaceRecord. Expose
+    # their persisted snapshots in the same response contract so the Griffin
+    # dashboard does not appear empty when valid historical results exist.
+    # Student visibility is strictly scoped to the authenticated account.
+    if "STUDENT" in roles or "PLATFORM_ADMIN" in roles:
+        legacy_query = (
+            select(GriffinResultSnapshot, GriffinEvaluation, ReportVersion,
+                   ReportSubmission, InternshipPlacement, StudentProfile, Student, Account)
+            .join(GriffinEvaluation, GriffinEvaluation.id == GriffinResultSnapshot.griffin_evaluation_id)
+            .join(ReportVersion, ReportVersion.id == GriffinEvaluation.report_version_id)
+            .join(ReportSubmission, ReportSubmission.id == ReportVersion.submission_id)
+            .join(InternshipPlacement, InternshipPlacement.id == ReportSubmission.placement_id)
+            .join(StudentProfile, StudentProfile.id == InternshipPlacement.student_id)
+            .join(Student, Student.id == StudentProfile.student_id)
+            .join(Account, Account.id == Student.account_id)
+            .where(GriffinEvaluation.current_status == "COMPLETED")
+            .order_by(GriffinResultSnapshot.created_at.desc())
+            .limit(100)
+        )
+        if "STUDENT" in roles and "PLATFORM_ADMIN" not in roles:
+            legacy_query = legacy_query.where(StudentProfile.account_id == account.id)
+
+        legacy_rows = (await db.execute(legacy_query)).all()
+        existing_ids = {item["id"] for item in items}
+        for snapshot, evaluation, version, submission, placement, profile, student, owner in legacy_rows:
+            if evaluation.id in existing_ids:
+                continue
+            summary = snapshot.extracted_evidence_summary if isinstance(snapshot.extracted_evidence_summary, dict) else {}
+            raw = snapshot.raw_griffin_result if isinstance(snapshot.raw_griffin_result, dict) else {}
+            evidence_rows = summary.get("evidence") if isinstance(summary.get("evidence"), list) else []
+            evidence_results = []
+            for index, evidence in enumerate(evidence_rows):
+                if not isinstance(evidence, dict):
+                    continue
+                score = evidence.get("score")
+                try:
+                    score_value = float(score) if score is not None else float(snapshot.alignment_score)
+                except (TypeError, ValueError):
+                    score_value = float(snapshot.alignment_score)
+                topic = str(evidence.get("topic") or f"Evidence topic {index + 1}")
+                evidence_results.append({
+                    "id": f"{evaluation.id}-evidence-{index + 1}",
+                    "evidence": topic,
+                    "status": evidence.get("status") or "matched",
+                    "matches": [{
+                        "subject": "Academic curriculum",
+                        "topic": topic,
+                        "subject_score": score_value,
+                        "topic_score": score_value,
+                        "alignment_score": score_value,
+                    }],
+                })
+            report_payload = {
+                "report": {
+                    "id": evaluation.griffin_report_id,
+                    "name": submission.title,
+                    "metadata": {
+                        "title": submission.title,
+                        "student_name": owner.full_name,
+                        "authors": owner.full_name,
+                    },
+                },
+                "results": evidence_results,
+                "pipeline": "Kairos persisted Griffin evaluation",
+                "source": raw.get("source") or "KAIROS_PERSISTED_EVALUATION",
+                "alignment_score": float(snapshot.alignment_score),
+                "topic_match_count": snapshot.topic_match_count,
+                "rubric_scores": raw.get("rubric_scores", {}),
+                "graph_data": raw.get("graph_data", {}),
+                "strengths": summary.get("strengths", []),
+                "improvement_areas": summary.get("improvement_areas", []),
+            }
+            legacy_job_id = evaluation.griffin_job_id or evaluation.id
+            legacy_results = {
+                "job_id": legacy_job_id,
+                "status": "COMPLETED",
+                "total_results": 1,
+                "results": [{
+                    "id": evaluation.griffin_report_id,
+                    "report_id": evaluation.griffin_report_id,
+                    "report_name": submission.title,
+                    "student_name": owner.full_name,
+                    "overall_verdict": (
+                        "Synthetic demonstration data. Not an evaluation returned by the live Griffin API."
+                        if str(raw.get("source", "")).startswith("KAIROS_SYNTHETIC")
+                        else "Persisted Griffin evaluation result."
+                    ),
+                    "griffin_result": report_payload,
+                }],
+            }
+            items.append({
+                "id": evaluation.id,
+                "workspace_id": f"kairos-legacy-{evaluation.id}",
+                "title": f"{submission.title} · Griffin evaluation",
+                "status": "COMPLETED",
+                "curriculum": None,
+                "reports": [{"id": evaluation.griffin_report_id, "filename": submission.title}],
+                "placement_id": placement.id,
+                "linkage_status": "LINKED",
+                "job_id": legacy_job_id,
+                "results": legacy_results,
+                "created_at": snapshot.created_at.isoformat() if snapshot.created_at else None,
+                "updated_at": evaluation.updated_at.isoformat() if evaluation.updated_at else None,
+            })
+
+    items.sort(key=lambda item: item.get("updated_at") or item.get("created_at") or "", reverse=True)
+    return {"items": items[:100]}
 
 
 @router.get("/workspaces/{record_id}")
