@@ -569,8 +569,8 @@ export default function GriffinCoreWorkspace() {
             const chartPercent = (value: number | null) => value === null ? 0 : Math.max(0, Math.min(100, value));
             const copyAlignmentTable = async () => {
               const rows = [
-                ["Sr. No.", "Subject", "Topics", "Percentage mapped"],
-                ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage.toFixed(1) + "%"]),
+                ["Sr. No.", "Subject", "Topics", "Share of total", "Mean alignment"],
+                ...alignmentRows.map((row) => [String(row.srno), row.subject, row.topics.join("; "), row.percentage.toFixed(1) + "%", row.quality.toFixed(1) + "%"]),
               ];
               try {
                 await navigator.clipboard.writeText(rows.map((row) => row.join("\t")).join("\n"));
@@ -620,16 +620,16 @@ export default function GriffinCoreWorkspace() {
                   <section className="space-y-3">
                     <div className="grid gap-3 lg:grid-cols-2">
                       <div className="rounded-[16px] border border-white/65 bg-white/30 p-4">
-                        <div className="mb-3 flex items-center gap-2"><BarChart3 className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Subject alignment</h3></div>
+                        <div className="mb-3 flex items-center gap-2"><BarChart3 className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Subject contribution (total = 100%)</h3></div>
                         {alignmentRows.length ? <div className="space-y-3">{alignmentRows.map((row) => <div key={row.subject} className="space-y-1.5"><div className="flex items-center justify-between gap-3 text-xs"><span className="min-w-0 truncate font-medium text-slate-800">{row.subject}</span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{row.percentage === null ? "N/A" : row.percentage.toFixed(1) + "%"}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-900/10"><div className="h-full rounded-full bg-[#007AFF]" style={{ width: chartPercent(row.percentage) + "%" }} /></div></div>)}</div> : <p className="text-xs text-slate-600">No subject-level alignment scores were returned.</p>}
                       </div>
                       <div className="rounded-[16px] border border-white/65 bg-white/30 p-4">
-                        <div className="mb-3 flex items-center gap-2"><PieChart className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Mean evidence alignment</h3></div>
+                        <div className="mb-3 flex items-center gap-2"><PieChart className="size-4 text-slate-700" /><h3 className="text-sm font-semibold text-slate-950">Subject mapping distribution</h3></div>
                         <div className="flex flex-wrap items-center gap-5">
-                          <div className="size-40 shrink-0 rounded-full shadow-inner ring-4 ring-white/70" role="img" aria-label={`Mean top-match alignment ${meanAlignment === null ? "not available" : formatPercent(meanAlignment)}`} style={{ background: `conic-gradient(#16a34a 0% ${meanAlignment === null ? 0 : Math.max(0, Math.min(100, meanAlignment <= 1 ? meanAlignment * 100 : meanAlignment))}%, #e2e8f0 ${meanAlignment === null ? 0 : Math.max(0, Math.min(100, meanAlignment <= 1 ? meanAlignment * 100 : meanAlignment))}% 100%)` }}>
-                            <div className="m-5 flex size-30 items-center justify-center rounded-full bg-white/95 text-center shadow-sm"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{meanAlignment === null ? "N/A" : formatPercent(meanAlignment)}</p><p className="text-[10px] text-slate-600">alignment</p></div></div>
+                          <div className="size-40 shrink-0 rounded-full shadow-inner ring-4 ring-white/70" role="img" aria-label="Subject contribution distribution totals 100 percent" style={{ background: subjectShareGradient }}>
+                            <div className="m-5 flex size-30 items-center justify-center rounded-full bg-white/95 text-center shadow-sm"><div><p className="text-2xl font-semibold tabular-nums text-slate-950">{alignmentRows.length ? "100%" : "N/A"}</p><p className="text-[10px] text-slate-600">total share</p></div></div>
                           </div>
-                          <div className="space-y-2 text-xs text-slate-700"><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-green-600" />Mapped <strong className="tabular-nums text-slate-950">{mappedCount}</strong></p><p className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-slate-200" />Unmatched <strong className="tabular-nums text-slate-950">{unmappedCount}</strong></p><p className="text-[11px] text-slate-500">Mean weighted alignment across accepted primary curriculum matches. Coverage: {mappedCount} of {evidence.length} evidence spans.</p></div>
+                          <div className="max-h-52 min-w-0 space-y-2 overflow-y-auto text-xs text-slate-700">{alignmentRows.map((row, index) => <p key={row.subject} className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: subjectColors[index % subjectColors.length] }} /><span className="truncate">{row.subject}</span></span><strong className="shrink-0 tabular-nums text-slate-950">{row.percentage.toFixed(1)}%</strong></p>)}<p className="border-t border-slate-200 pt-2 text-[11px] text-slate-500">Shares add to 100% across matched subjects. {mappedCount} of {evidence.length} evidence spans mapped; {unmappedCount} unmatched.</p></div>
                         </div>
                       </div>
                     </div>
@@ -637,13 +637,13 @@ export default function GriffinCoreWorkspace() {
 
                   <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Top 10 subject-topic mappings that pass subject-fit, topic-fit and alignment thresholds. Percentages show each mapping's actual weighted alignment score.</p></div>
+                      <div><h3 className="text-sm font-semibold">Curriculum alignment table</h3><p className="text-xs text-slate-600">Subject groups ranked by weighted evidence contribution. Share percentages add to 100%; mean alignment is shown separately.</p></div>
                       <Button type="button" variant="outline" size="sm" className="h-8 gap-2 rounded-lg" onClick={() => void copyAlignmentTable()}><Copy className="size-3.5" />{alignmentCopied ? "Copied" : "Copy complete table"}{alignmentCopied && <Check className="size-3.5 text-emerald-600" />}</Button>
                     </div>
                     <div className="overflow-x-auto rounded-[14px] border border-slate-200/80 bg-white/55">
                       <table className="w-full min-w-[620px] text-left text-xs">
-                        <thead className="bg-slate-100/90 text-slate-700"><tr><th className="px-3 py-3 font-semibold">Sr. No.</th><th className="px-3 py-3 font-semibold">Subject</th><th className="px-3 py-3 font-semibold">Topics</th><th className="px-3 py-3 text-right font-semibold">Percentage mapped</th></tr></thead>
-                        <tbody className="divide-y divide-slate-200/80">{alignmentRows.length ? alignmentRows.map((row) => <tr key={row.srno} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{row.srno}</td><td className="px-3 py-3 font-semibold text-slate-900">{row.subject}</td><td className="px-3 py-3 text-slate-700">{row.topics.length ? row.topics.join(", ") : "Not provided"}<p className="mt-1 text-[10px] text-slate-500">Subject fit {row.subjectFit.toFixed(1)}% · Topic fit {row.topicFit.toFixed(1)}% · {row.evidenceCount} evidence span(s)</p></td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{row.percentage.toFixed(1)}%</td></tr>) : <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-600">No curriculum subject matches were returned.</td></tr>}</tbody>
+                        <thead className="bg-slate-100/90 text-slate-700"><tr><th className="px-3 py-3 font-semibold">Sr. No.</th><th className="px-3 py-3 font-semibold">Subject</th><th className="px-3 py-3 font-semibold">Topics</th><th className="px-3 py-3 text-right font-semibold">Share of total</th><th className="px-3 py-3 text-right font-semibold">Mean alignment</th></tr></thead>
+                        <tbody className="divide-y divide-slate-200/80">{alignmentRows.length ? alignmentRows.map((row) => <tr key={row.srno} className="align-top"><td className="px-3 py-3 tabular-nums text-slate-600">{row.srno}</td><td className="px-3 py-3 font-semibold text-slate-900">{row.subject}</td><td className="px-3 py-3 text-slate-700">{row.topics.length ? row.topics.join(", ") : "Not provided"}<p className="mt-1 text-[10px] text-slate-500">Subject fit {row.subjectFit.toFixed(1)}% · Topic fit {row.topicFit.toFixed(1)}% · {row.evidenceCount} evidence span(s)</p></td><td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{row.percentage.toFixed(1)}%</td><td className="px-3 py-3 text-right tabular-nums text-slate-700">{row.quality.toFixed(1)}%</td></tr>) : <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-600">No curriculum subject matches were returned.</td></tr>}</tbody>
                       </table>
                     </div>
                   </section>
