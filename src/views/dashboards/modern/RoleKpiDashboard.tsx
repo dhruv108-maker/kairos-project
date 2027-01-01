@@ -5,7 +5,7 @@ import {
   ChevronDown, FileCheck2, GraduationCap, RefreshCw,
   ShieldCheck
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiRequest, getRoleDashboard, type KairosAccount } from "@/api/kairos-client";
 import { useAuth } from "@/context/auth/AuthContext";
 import { useWorkspaceAppearance } from "@/context/WorkspaceAppearanceContext";
@@ -164,7 +164,6 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
   const [mentees,setMentees]=useState<Row[]|null>(null);
   const [externalAppCount,setExternalAppCount]=useState<number|null>(null);
   const [externalDueReminders,setExternalDueReminders]=useState<ReminderSummary[]>([]);
-  const [facultyInsights,setFacultyInsights]=useState<FacultyDS|null>(null);
   const [studentPerformance,setStudentPerformance]=useState<PerformanceResponse|null>(null);
   const [comprehensive,setComprehensive]=useState<ComprehensiveMetrics|null>(null);
   const [facultyComprehensive,setFacultyComprehensive]=useState<FacultyComprehensive|null>(null);
@@ -197,7 +196,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         setSummary(studentDemoData.summary);setApplications(studentDemoData.applications);setReports(studentDemoData.reports);
         setLogs(studentDemoData.logs);setPlacements(studentDemoData.placements);setResults(studentDemoData.results);
         setFeedback(studentDemoData.feedback);setMentees(null);setExternalAppCount(studentDemoData.externalAppCount);
-        setExternalDueReminders(studentDemoData.externalDueReminders);setFacultyInsights(null);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
+        setExternalDueReminders(studentDemoData.externalDueReminders);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(null);setCollectivePerformance(null);
       }else{
         setSummary(facultyDemoData.summary);setMentees(facultyDemoData.mentees);setReports(facultyDemoData.reports);
         setLogs(facultyDemoData.logs);setFeedback(facultyDemoData.feedback);setApplications(null);setPlacements(null);
@@ -244,7 +243,7 @@ export default function RoleKpiDashboard({role="student"}:{role?:Role}) {
         ]);
         const weeklyFeedback=await feedbackRows(feedbackList);
         setSummary(dashboard?.kpis??null);setMentees(dashboard?.mentees??null);setReports(reportData?.items??null);
-        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setFacultyInsights(dsData);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(collectiveData??null);
+        setLogs(logData?.items??null);setFeedback(weeklyFeedback);setApplications(null);setPlacements(null);setResults(null);setExternalAppCount(null);setExternalDueReminders([]);setStudentPerformance(null);setComprehensive(null);setFacultyComprehensive(comprehensiveData??null);setCollectivePerformance(collectiveData??null);
       } else {
         const [overview,placementData,reportData,collectiveData]=await Promise.all([
           getRoleDashboard(account) as Promise<Summary>,
